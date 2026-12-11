@@ -1,0 +1,53 @@
+# SpecSoft Loop: build plan (Mastra + TypeScript)
+
+This folder is the complete brief for building **SpecSoft Loop**, a website that turns a
+vague research idea into a clear, evidence-backed, user-confirmed research specification.
+It's written for the person or AI coding session that builds the project. Everything needed
+is in these files; the original requirements document (Vietnamese) is translated in `01`.
+
+## Files
+
+| File | What it covers |
+|---|---|
+| [01-requirements.md](01-requirements.md) | The assignment, translated to English: goals, the 10-step process, mandatory features, deliverables, grading signals |
+| [02-architecture.md](02-architecture.md) | Stack, repo layout, how Next.js, Mastra and Postgres fit together, runtime and deployment |
+| [03-data-model.md](03-data-model.md) | Database tables, zod domain schemas, card statuses, dependencies/staleness, versions and diffs, decision history |
+| [04-pipeline.md](04-pipeline.md) | Each of the 10 stages as Mastra workflows/agents/tools, the decision-point pattern, the revision loop |
+| [05-agents-tools-judges.md](05-agents-tools-judges.md) | Agents and prompts, scholarly search tools, citation verifier, GPU/cost estimator, the 5 independent judges and aggregation |
+| [06-evaluation.md](06-evaluation.md) | Baselines, test dataset, metrics, simulated user, Mastra datasets/experiments/scorers, evaluation report |
+| [07-ui.md](07-ui.md) | Screens, components and real-time updates |
+| [08-milestones.md](08-milestones.md) | Build order with tasks and acceptance criteria, testing strategy, deliverables checklist |
+| [09-mastra-reference.md](09-mastra-reference.md) | Verified Mastra 1.x API patterns used by this plan, and known pitfalls |
+
+## Key decisions (already made, don't re-litigate)
+
+1. **Framework: Mastra** (`@mastra/core` 1.89+), TypeScript end to end, embedded in a **Next.js** app.
+2. **The specification lives in our own Postgres tables**, not in Mastra run state. Workflows read
+   the spec, do one stage of work, write results back. Mastra storage holds run snapshots only.
+3. **One workflow per stage** (10 stage workflows + a revision workflow), orchestrated by a small
+   state machine in app code. No single multi-day workflow run.
+4. **Every user choice is a "decision point"**: a workflow step that suspends with typed options
+   (A/B/C/... + Edit + Other) and resumes with a typed answer. Each decision point also has
+   `auto` and `simulated` modes so the full pipeline can run unattended for evaluation.
+5. **Judges are independent**: run in parallel, separate contexts, different model families,
+   never see each other's output; an aggregator computes consensus and disagreement afterwards.
+6. **Nothing citation-related is trusted from the LLM**: every source is resolved against a
+   scholarly API, and every "this source supports this claim" must quote a span that is
+   checked to exist in the source text.
+7. **Evaluation is built in from the start** with Mastra datasets, experiments and scorers,
+   against at least two baselines (required deliverable).
+
+## Code status
+
+All Mastra code in this plan was type-checked against `@mastra/core` 1.89.0 (Dec 2026), and the
+core mechanics were run end to end with a scripted fake model: suspend inside a loop inside a
+nested workflow, resume from a fresh lookup by `runId`, reading the suspend payload for the UI,
+the `auto`/`simulated` decision modes, and five judges in parallel via `.foreach`.
+Snippets are patterns, not the full implementation.
+
+## How to start
+
+Read `01` → `02` → `03` → `04` once, then follow `08-milestones.md` in order. Keep
+`09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
+`node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
+prefer them over memory or older web examples.
