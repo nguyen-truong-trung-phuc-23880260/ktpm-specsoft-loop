@@ -1,6 +1,6 @@
 import type { MastraModelConfig } from '@mastra/core/llm'
 
-/** Every model ID lives here so experiments can swap them (05-agents-tools-judges.md). */
+/** Every model ID lives here so experiments can swap them (planning/05-agents-tools-judges.md). */
 export const MODELS = {
   generator: 'anthropic/claude-sonnet-5-5', // rephrase, decompose, gap, claims, experiments, revisions
   fast: 'anthropic/claude-haiku-5-5', // screening, extraction, simulated user, cheap checks

@@ -9,15 +9,15 @@ is in these files; the original requirements document (Vietnamese) is translated
 
 | File | What it covers |
 |---|---|
-| [01-requirements.md](01-requirements.md) | The assignment, translated to English: goals, the 10-step process, mandatory features, deliverables, grading signals |
-| [02-architecture.md](02-architecture.md) | Stack, repo layout, how Next.js, Mastra and Postgres fit together, runtime and deployment |
-| [03-data-model.md](03-data-model.md) | Database tables, zod domain schemas, card statuses, dependencies/staleness, versions and diffs, decision history |
-| [04-pipeline.md](04-pipeline.md) | Each of the 10 stages as Mastra workflows/agents/tools, the decision-point pattern, the revision loop |
-| [05-agents-tools-judges.md](05-agents-tools-judges.md) | Agents and prompts, scholarly search tools, citation verifier, GPU/cost estimator, the 5 independent judges and aggregation |
-| [06-evaluation.md](06-evaluation.md) | Baselines, test dataset, metrics, simulated user, Mastra datasets/experiments/scorers, evaluation report |
-| [07-ui.md](07-ui.md) | Screens, components and real-time updates |
-| [08-milestones.md](08-milestones.md) | Build order with tasks and acceptance criteria, testing strategy, deliverables checklist |
-| [09-mastra-reference.md](09-mastra-reference.md) | Verified Mastra 1.x API patterns used by this plan, and known pitfalls |
+| [01-requirements.md](planning/01-requirements.md) | The assignment, translated to English: goals, the 10-step process, mandatory features, deliverables, grading signals |
+| [02-architecture.md](planning/02-architecture.md) | Stack, repo layout, how Next.js, Mastra and Postgres fit together, runtime and deployment |
+| [03-data-model.md](planning/03-data-model.md) | Database tables, zod domain schemas, card statuses, dependencies/staleness, versions and diffs, decision history |
+| [04-pipeline.md](planning/04-pipeline.md) | Each of the 10 stages as Mastra workflows/agents/tools, the decision-point pattern, the revision loop |
+| [05-agents-tools-judges.md](planning/05-agents-tools-judges.md) | Agents and prompts, scholarly search tools, citation verifier, GPU/cost estimator, the 5 independent judges and aggregation |
+| [06-evaluation.md](planning/06-evaluation.md) | Baselines, test dataset, metrics, simulated user, Mastra datasets/experiments/scorers, evaluation report |
+| [07-ui.md](planning/07-ui.md) | Screens, components and real-time updates |
+| [08-milestones.md](planning/08-milestones.md) | Build order with tasks and acceptance criteria, testing strategy, deliverables checklist |
+| [09-mastra-reference.md](planning/09-mastra-reference.md) | Verified Mastra 1.x API patterns used by this plan, and known pitfalls |
 
 ## Key decisions (already made, don't re-litigate)
 
@@ -47,8 +47,8 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `08-milestones.md` in order. Keep
-`09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` in order. Keep
+`planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
 

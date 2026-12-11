@@ -1,4 +1,4 @@
-// App-owned tables (see 03-data-model.md; added in M1). They live in the `public`
+// App-owned tables (see planning/03-data-model.md; added in M1). They live in the `public`
 // schema. Mastra storage uses its own `mastra` schema in the same database, so
 // Prisma migrations never see or touch Mastra's tables.
 

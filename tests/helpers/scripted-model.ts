@@ -1,5 +1,5 @@
 /**
- * Deterministic stand-in for an LLM (08-milestones.md, testing strategy).
+ * Deterministic stand-in for an LLM (planning/08-milestones.md, testing strategy).
  * `respond` receives the prompt as JSON; its return value is sent back as JSON text,
  * which is also how structured output arrives.
  */
