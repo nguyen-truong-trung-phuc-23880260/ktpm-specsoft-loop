@@ -7,12 +7,12 @@
 | Web app | **Next.js** (App Router, TypeScript), Tailwind, shadcn/ui | One codebase for UI + API; Mastra embeds directly in route handlers |
 | AI runtime | **Mastra** `@mastra/core` ≥ 1.89 | Typed workflows with suspend/resume, agents with structured output, tools, scorers, datasets/experiments, Studio |
 | Database | **Postgres** (local Docker in dev; Neon/Supabase/RDS in prod) | App data + Mastra storage (`@mastra/pg`) in one database |
-| ORM | Drizzle ORM (or Prisma) | Typed SQL for app tables |
+| ORM | Prisma ORM | Typed SQL for app tables |
 | Validation | zod 4 | Same schemas for DB JSON, LLM structured output, API payloads and UI forms |
 | Graph UI | `@xyflow/react` (React Flow) | Card graph, claim↔evidence linking by drag-and-drop |
 | Diff | `diff` (jsdiff) + a small JSON diff | Version diffs |
 | Export | Markdown (canonical) → PDF via a headless renderer, + JSON | "Export final spec" |
-| Auth | Any (Auth.js, Clerk, Supabase Auth) | `userId` becomes Mastra `resourceId` |
+| Auth | Auth.js | `userId` becomes Mastra `resourceId` |
 | Node | ≥ 22.13 | Required by Mastra |
 
 Model access goes through Mastra's model router (`'provider/model'` strings); keep all model

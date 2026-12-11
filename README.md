@@ -51,3 +51,20 @@ Read `01` → `02` → `03` → `04` once, then follow `08-milestones.md` in ord
 `09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
+
+## Running the code
+
+Needs Node ≥ 22.13 and Docker.
+
+```bash
+npm install              # also generates the Prisma client
+cp .env.example .env     # add API keys, or set MODEL_OVERRIDE=ollama/<model>
+npm run db:up            # Postgres in Docker
+npm run dev              # web app on http://localhost:3000
+npm run studio           # Mastra Studio on http://localhost:4111, same database
+```
+
+Check the setup with `curl http://localhost:3000/api/health` and
+`curl -X POST http://localhost:3000/api/hello` (dev only).
+
+`npm test`, `npm run typecheck` and `npm run lint` need no database or API keys.
