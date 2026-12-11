@@ -6,7 +6,7 @@ automated tests. Prefer a thin end-to-end slice early (M3) over perfecting one s
 ## M0. Project setup
 - Next.js (App Router, TS, Tailwind, shadcn/ui), `npx mastra@latest init` into `src/mastra`.
 - `next.config.ts`: `serverExternalPackages: ['@mastra/*']`. Node ≥ 22.13.
-- Postgres via Docker Compose; Drizzle; `@mastra/pg` `PostgresStore` on the Mastra instance.
+- Postgres via Docker Compose; Prisma; `@mastra/pg` `PostgresStore` on the Mastra instance.
 - `src/config/models.ts`, `.env.example`, `MASTRA_TELEMETRY_DISABLED=1`.
 - Vitest + the **scripted model** test helper (below). CI: typecheck, lint, tests.
 - **Accept:** `next dev` and `mastra dev` both run against the same DB; a hello-world agent

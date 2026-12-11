@@ -68,7 +68,7 @@ specsoft-loop/
       gpu-profiles.ts             # RTX 3090 etc.
       pricing.ts                  # token prices for cost estimates
     db/
-      schema.ts                   # Drizzle tables
+      client.ts                   # Prisma client (prisma/schema.prisma holds the tables)
       repo/*.ts                   # load/save helpers used by workflows and routes
     domain/
       schemas.ts                  # zod domain schemas (03-data-model.md)

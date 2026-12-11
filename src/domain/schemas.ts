@@ -1,0 +1,127 @@
+import { z } from 'zod'
+
+export const CardType = z.enum([
+  'problem', 'research_question', 'gap_candidate', 'contribution', 'claim',
+  'evidence', 'constraint', 'open_question', 'assumption', 'baseline', 'metric', 'dataset', 'risk',
+])
+export type CardType = z.infer<typeof CardType>
+
+export const CardStatus = z.enum(['CONFIRMED', 'PROPOSED', 'MISSING', 'AMBIGUOUS', 'UNSUPPORTED', 'CONFLICT'])
+export type CardStatus = z.infer<typeof CardStatus>
+
+export const Card = z.object({
+  id: z.string(),
+  type: CardType,
+  title: z.string(),
+  body: z.string(),
+  status: CardStatus,
+  stale: z.boolean().default(false),
+  confidence: z.number().min(0).max(1).optional(),
+  sourceIds: z.array(z.string()).default([]),
+})
+export type Card = z.infer<typeof Card>
+
+export const ClaimEvidenceCard = z.object({
+  claimCardId: z.string(),
+  claim: z.string(),
+  scope: z.string(), // what the claim covers: domains, models, data
+  baselines: z.array(z.string()).min(1),
+  metrics: z.array(z.string()).min(1),
+  evidencePlan: z.string(), // which experiment produces the evidence
+  refutationCondition: z.string(), // when would we consider the claim false
+  experimentIds: z.array(z.string()),
+})
+export type ClaimEvidenceCard = z.infer<typeof ClaimEvidenceCard>
+
+export const EvidenceVerdict = z.enum(['SUPPORTS', 'PARTIAL', 'NOT_ENOUGH_INFO', 'CONTRADICTS'])
+
+// Decision points (see planning/04-pipeline.md)
+export const Option = z.object({
+  id: z.string(), // 'A', 'B', ...
+  title: z.string(),
+  explanation: z.string(),
+  example: z.string(),
+  recommended: z.boolean().default(false),
+})
+export const DecisionRequest = z.object({
+  decisionId: z.string(),
+  stage: z.string(),
+  question: z.string(),
+  context: z.string(),
+  options: z.array(Option).min(2),
+  allowEdit: z.boolean().default(true),
+  allowOther: z.boolean().default(true),
+})
+export type DecisionRequest = z.infer<typeof DecisionRequest>
+export const DecisionAnswer = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('select'), optionId: z.string() }),
+  z.object({ kind: z.literal('edit'), optionId: z.string(), text: z.string().min(1) }),
+  z.object({ kind: z.literal('other'), text: z.string().min(1) }),
+])
+export type DecisionAnswer = z.infer<typeof DecisionAnswer>
+export const DecisionMode = z.enum(['human', 'auto', 'simulated'])
+export type DecisionMode = z.infer<typeof DecisionMode>
+
+// Judges (see planning/05-agents-tools-judges.md)
+export const JudgeId = z.enum(['gap', 'contribution', 'experiment', 'evidence', 'readiness'])
+export const Finding = z.object({
+  issue: z.string(),
+  reason: z.string(),
+  severity: z.enum(['MAJOR', 'MINOR', 'SUGGESTION']),
+  suggestion: z.string(),
+  targetCardIds: z.array(z.string()),
+})
+export const JudgeReport = z.object({
+  judge: JudgeId,
+  model: z.string(),
+  findings: z.array(Finding),
+  scores: z.record(z.string(), z.number().min(1).max(10)),
+})
+
+// Projects and versions (M1)
+export const ProjectStatus = z.enum(['draft', 'in_review', 'confirmed'])
+export const VersionKind = z.enum(['working', 'snapshot', 'final'])
+export type VersionKind = z.infer<typeof VersionKind>
+export const Actor = z.enum(['system', 'user'])
+export type Actor = z.infer<typeof Actor>
+export const Stage = z.enum(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10'])
+
+export const LinkRelation = z.enum(['supported_by', 'verified_by', 'motivated_by', 'depends_on', 'conflicts_with'])
+
+export const CreateProjectInput = z.object({
+  title: z.string().trim().min(1).max(200),
+  ideaText: z.string().trim().min(1),
+  budgetTokens: z.number().int().positive().optional(),
+  budgetUsd: z.number().positive().optional(),
+})
+export type CreateProjectInput = z.infer<typeof CreateProjectInput>
+
+export const UpdateProjectInput = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    ideaText: z.string().trim().min(1),
+    status: ProjectStatus,
+    budgetTokens: z.number().int().positive().nullable(),
+    budgetUsd: z.number().positive().nullable(),
+  })
+  .partial()
+export type UpdateProjectInput = z.infer<typeof UpdateProjectInput>
+
+/** A user adds a card: always user-authored, hence CONFIRMED. */
+export const CreateCardInput = z.object({
+  type: CardType,
+  title: z.string().trim().min(1),
+  body: z.string().default(''),
+})
+export type CreateCardInput = z.infer<typeof CreateCardInput>
+
+export const UpdateCardInput = z
+  .object({ title: z.string().trim().min(1), body: z.string() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update')
+export type UpdateCardInput = z.infer<typeof UpdateCardInput>
+
+export const CreateSnapshotInput = z.object({
+  kind: z.enum(['snapshot', 'final']).default('snapshot'),
+  summary: z.string().default(''),
+})
