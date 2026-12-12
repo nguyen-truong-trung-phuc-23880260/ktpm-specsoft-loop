@@ -1,13 +1,6 @@
-import { Mastra } from '@mastra/core'
-import { PostgresStore } from '@mastra/pg'
-import { databaseUrl } from '@/db/url'
-import { helloAgent } from './agents/hello'
+import { createMastra } from './create'
 
-export const mastra = new Mastra({
-  agents: { hello: helloAgent },
-  storage: new PostgresStore({
-    id: 'mastra-storage',
-    connectionString: databaseUrl(),
-    schemaName: 'mastra', // keeps Mastra's tables out of Prisma's `public` schema
-  }),
-})
+export { createMastra }
+
+/** The instance used by the app and by Mastra Studio (`mastra dev` looks for this export). */
+export const mastra = createMastra()

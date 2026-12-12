@@ -61,6 +61,22 @@ export const DecisionAnswer = z.discriminatedUnion('kind', [
 export type DecisionAnswer = z.infer<typeof DecisionAnswer>
 export const DecisionMode = z.enum(['human', 'auto', 'simulated'])
 export type DecisionMode = z.infer<typeof DecisionMode>
+export const DecidedBy = z.enum(['user', 'auto', 'simulated-user'])
+export const DecisionResult = z.object({
+  decisionId: z.string(),
+  answer: DecisionAnswer,
+  decidedBy: DecidedBy,
+})
+export type DecisionResult = z.infer<typeof DecisionResult>
+/** What a stage feeds into `decisionStep`: the request plus the context needed to log it. */
+export const DecisionStepInput = z.object({
+  projectId: z.string(),
+  versionId: z.string().optional(),
+  request: DecisionRequest,
+  mode: DecisionMode,
+  userProfile: z.string().optional(),
+})
+export type DecisionStepInput = z.infer<typeof DecisionStepInput>
 
 // Judges (see planning/05-agents-tools-judges.md)
 export const JudgeId = z.enum(['gap', 'contribution', 'experiment', 'evidence', 'readiness'])

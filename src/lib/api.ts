@@ -1,6 +1,6 @@
 import { ZodError, type ZodType } from 'zod'
 import { CardRuleError } from '@/domain/card-rules'
-import { ConflictError, NotFoundError } from '@/db/repo/errors'
+import { BadRequestError, ConflictError, NotFoundError } from '@/db/repo/errors'
 import { getProject } from '@/db/repo/projects'
 
 /** Placeholder until Auth.js lands: every request acts as this user. */
@@ -12,6 +12,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     return await fn()
   } catch (error) {
     if (error instanceof ZodError) return Response.json({ error: 'Invalid input', issues: error.issues }, { status: 400 })
+    if (error instanceof BadRequestError) return Response.json({ error: error.message }, { status: 400 })
     if (error instanceof NotFoundError) return Response.json({ error: error.message }, { status: 404 })
     if (error instanceof ConflictError || error instanceof CardRuleError) {
       return Response.json({ error: error.message }, { status: 409 })

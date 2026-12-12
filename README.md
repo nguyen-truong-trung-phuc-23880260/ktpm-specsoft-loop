@@ -68,3 +68,11 @@ Check the setup with `curl http://localhost:3000/api/health` and
 `curl -X POST http://localhost:3000/api/hello` (dev only).
 
 `npm test`, `npm run typecheck` and `npm run lint` need no database or API keys.
+
+## Trying the decision-point framework (M2)
+
+With `npm run dev` running, create a project at <http://localhost:3000/projects/new>. Its
+workspace page has a dev-only **dummy stage** with three buttons: run it in `human` mode (it
+suspends and shows the `DecisionForm`; answer it and the run resumes, even after a server
+restart), or in `auto` / `simulated` mode (it completes by itself). `POST /api/eval/dataset`
+(dev only) loads the 5 evaluation use cases into a Mastra dataset visible in Studio.

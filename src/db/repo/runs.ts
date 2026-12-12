@@ -1,4 +1,5 @@
 import { db } from '../client'
+import { NotFoundError } from './errors'
 
 export type StageRunStatus = 'running' | 'suspended' | 'success' | 'failed'
 
@@ -47,4 +48,16 @@ export async function projectUsage(projectId: string) {
     tokens: (sum._sum.inputTokens ?? 0) + (sum._sum.outputTokens ?? 0),
     costUsd: sum._sum.costUsd ?? 0,
   }
+}
+
+/** A stage run of this project, by Mastra run id. Also proves the run belongs to the project. */
+export async function getStageRunByRunId(projectId: string, runId: string) {
+  const run = await db().stageRun.findFirst({ where: { projectId, runId } })
+  if (!run) throw new NotFoundError(`Run ${runId} not found in project ${projectId}`)
+  return run
+}
+
+/** A run of this stage that is still going or waiting for a decision. */
+export function findActiveStageRun(projectId: string, stage: string) {
+  return db().stageRun.findFirst({ where: { projectId, stage, status: { in: ['running', 'suspended'] } } })
 }
