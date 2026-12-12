@@ -1,20 +1,15 @@
 import { CardData, type Priority } from './card-data'
-import { shortCitation } from './paper'
-import { CELL_KEYS, CELL_LABELS, isShownAsFact, type CellStatus } from './related-work'
+import { CELL_KEYS, CELL_LABELS, isShownAsFact, type CellKey, type CellStatus } from './research'
 import type { Card, CardType, DecisionAnswer, DecisionRequest, LinkRelation } from './schemas'
+import type { SubjectKind } from './web-page'
 
-/** One row of the related-work matrix, as the renderer and the differ see it. */
-export type RelatedWorkData = {
+/** One row of the comparison table, as the renderer and the differ see it. */
+export type ResearchData = {
   id: string
-  title: string
-  authors: string[]
-  year: number | null
-  venue: string | null
-  doi?: string
-  arxiv?: string
-  credibilityLevel?: string
-  warnings: string[]
-  cells: Record<(typeof CELL_KEYS)[number], { text: string; quote: string; status: CellStatus }>
+  name: string
+  kind: SubjectKind
+  url: string
+  cells: Record<CellKey, { text: string; quote: string; status: CellStatus; url?: string; warnings: string[] }>
 }
 
 /** One decision the project has taken, as the history section shows it. */
@@ -31,7 +26,7 @@ export type DecisionData = {
 export type SpecData = {
   cards: Card[]
   links: { id: string; fromCardId: string; toCardId: string; relation: string }[]
-  relatedWork?: RelatedWorkData[]
+  research?: ResearchData[]
   rephrasing?: { plainLanguage: string; confirmed: boolean; glossary: { term: string; definition: string }[] } | null
   issues?: { id: string; description: string; status: string }[]
   decisions?: DecisionData[]
@@ -114,27 +109,35 @@ function historySection(decisions: DecisionData[] | undefined): string {
     .join('\n')
 }
 
+/** Text from models and web pages: one line, no raw HTML, no images that would load from elsewhere. */
+function inline(text: string): string {
+  return text.replace(/\s+/g, ' ').replace(/</g, '&lt;').replace(/!\[/g, '!\\[').trim()
+}
+
+function subjectLines(row: ResearchData): string[] {
+  const cells = CELL_KEYS.flatMap((key) => {
+    const c = row.cells[key]
+    if (c.status === 'NONE') return []
+    const label = CELL_LABELS[row.kind][key]
+    if (!isShownAsFact(c.status)) return [`  - ${label}: not verified against its page`]
+    const source = c.url ? `, source: ${c.url}` : ''
+    const warnings = c.warnings.length ? ` Warnings: ${c.warnings.join('; ')}.` : ''
+    return [`  - ${label}: ${inline(c.text)} (quote: "${inline(c.quote)}"${source})${warnings}`]
+  })
+  return [`- **${inline(row.name)}** (${row.url})`, ...cells]
+}
+
 /**
- * The matrix as Markdown. Only cells whose quote was found in the paper are written as facts;
- * the others are listed as "not verified", never as a claim about the paper.
+ * The comparison table as Markdown. Only cells whose quote was found on its page are written as
+ * facts; the others are listed as "not verified", never as a claim about the subject.
  */
-function relatedWorkSection(rows: RelatedWorkData[] | undefined): string {
+function researchSection(rows: ResearchData[] | undefined): string {
   if (!rows?.length) return PENDING
-  return [...rows]
-    .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-    .map((r) => {
-      const id = r.doi ? `doi:${r.doi}` : r.arxiv ? `arXiv:${r.arxiv}` : 'no identifier'
-      const head = `- **${shortCitation({ authors: r.authors, year: r.year })}**, ${r.title}${r.venue ? ` (${r.venue})` : ''} [${id}]${r.credibilityLevel ? ` Credibility: ${r.credibilityLevel}.` : ''}${r.warnings.length ? ` Warnings: ${r.warnings.join('; ')}.` : ''}`
-      const cells = CELL_KEYS.flatMap((k) => {
-        const c = r.cells[k]
-        if (c.status === 'NONE') return []
-        return isShownAsFact(c.status)
-          ? [`  - ${CELL_LABELS[k]}: ${c.text} (quote: "${c.quote}")`]
-          : [`  - ${CELL_LABELS[k]}: not verified against the paper`]
-      })
-      return [head, ...cells].join('\n')
-    })
-    .join('\n')
+  const group = (kind: SubjectKind, title: string) => {
+    const list = rows.filter((r) => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    return list.length ? `${title}:\n${list.flatMap(subjectLines).join('\n')}` : ''
+  }
+  return [group('product', 'Products'), group('technology', 'Technologies')].filter(Boolean).join('\n\n')
 }
 
 /**
@@ -148,7 +151,7 @@ export function renderSections(data: SpecData): RenderedSection[] {
     { title: 'Summary', markdown: summarySection(data.rephrasing) },
     { title: 'Problem, goals and success metrics', markdown: list('problem', 'goal', 'metric') },
     { title: 'Target users', markdown: list('target_user') },
-    { title: 'Market and technology research', markdown: relatedWorkSection(data.relatedWork) },
+    { title: 'Market and technology research', markdown: researchSection(data.research) },
     { title: 'Positioning and scope', markdown: scopeSection(data.cards) },
     { title: 'Functional requirements', markdown: list('requirement') },
     { title: 'Quality requirements', markdown: list('quality_requirement') },

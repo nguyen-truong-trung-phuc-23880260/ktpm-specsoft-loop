@@ -107,8 +107,8 @@ export function groupBySubject(pages: ScreenedPage[], now: Date): Subject[] {
     const ranked = group
       .map((p) => {
         const pageKind = classifyPage(p, { name }, others)
-        const { relevance: pageRelevance, subjectName: _name, subjectKind: _kind, ...hit } = p
-        return { pageRelevance, page: { ...hit, pageKind, trust: trustOf({ pageKind, publishedAt: p.publishedAt }, now) } }
+        const { url, title, snippet, publishedAt, score } = p
+        return { pageRelevance: p.relevance, page: { url, title, snippet, publishedAt, score, pageKind, trust: trustOf({ pageKind, publishedAt }, now) } }
       })
       .sort((a, b) => b.pageRelevance - a.pageRelevance || b.page.trust.score - a.page.trust.score || b.page.score - a.page.score)
       .map((r) => r.page)
@@ -233,4 +233,32 @@ export function selectPassages(text: string, options: { maxChars?: number; chunk
   for (let i = 1; i < chunks.length && chosen.size < budget; i++) chosen.add(i)
 
   return [...chosen].sort((a, b) => a - b).map((i) => ({ label: i === 0 ? 'Opening' : 'Further down', text: chunks[i] }))
+}
+
+/** Does the page talk about the subject at all? Part of the check that a source exists and fits. */
+export function mentionsSubject(text: string, name: string): boolean {
+  const words = name.replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  if (words.length === 0) return false
+  if (new RegExp(`(?<![\\p{L}\\p{N}])${words.join('[^\\p{L}\\p{N}]*')}(?![\\p{L}\\p{N}])`, 'iu').test(text)) return true
+  // "SimplePractice" written as "Simple Practice". Only for long names: short ones hide inside other words.
+  const slug = subjectKey(words.join(''))
+  return slug.length >= 8 && normalizeForMatch(text).text.includes(slug)
+}
+
+type SavedRow = { id: string; subjectName: string; addedBy: 'system' | 'user'; url: string }
+
+/**
+ * Which rows a save removes and which it adds. A stage run (`replaceSystem`) replaces the rows
+ * earlier runs made and never those the user added; adding by link replaces the row of the same
+ * subject or page.
+ */
+export function planReplace<T extends Omit<SavedRow, 'id'>>(existing: SavedRow[], incoming: T[], replaceSystem: boolean): { drop: string[]; add: T[] } {
+  const userSubjects = new Set(existing.filter((r) => r.addedBy === 'user').map((r) => subjectKey(r.subjectName)))
+  const add = incoming.filter((row) => row.addedBy === 'user' || !userSubjects.has(subjectKey(row.subjectName)))
+  const subjects = new Set(add.map((r) => subjectKey(r.subjectName)))
+  const urls = new Set(add.map((r) => r.url))
+  const drop = existing.filter((r) =>
+    replaceSystem && r.addedBy === 'system' ? true : add.some((a) => a.addedBy === 'user') && (subjects.has(subjectKey(r.subjectName)) || urls.has(r.url)),
+  )
+  return { drop: drop.map((r) => r.id), add }
 }

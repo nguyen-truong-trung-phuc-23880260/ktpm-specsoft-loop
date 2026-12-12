@@ -11,11 +11,11 @@ import { queryPlanner } from './agents/query-planner'
 import { screener } from './agents/screener'
 import { verifier } from './agents/verifier'
 import { rephraser } from './agents/rephraser'
-import { scholarTools } from './tools/scholar-tools'
+import { webTools } from './tools/web-tools'
 import { dummyStage } from './workflows/dummy-stage'
 import { s1Rephrase } from './workflows/s1-rephrase'
 import { s2Decompose } from './workflows/s2-decompose'
-import { s3RelatedWork } from './workflows/s3-related-work'
+import { s3Research } from './workflows/s3-research'
 
 /**
  * A factory so tests can build a second instance on the same database to simulate a server
@@ -24,8 +24,8 @@ import { s3RelatedWork } from './workflows/s3-related-work'
 export function createMastra(options: { storage?: MastraCompositeStore } = {}) {
   return new Mastra({
     agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier },
-    workflows: { dummyStage, s1Rephrase, s2Decompose, s3RelatedWork },
-    tools: scholarTools,
+    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research },
+    tools: webTools,
     storage:
       options.storage ??
       new PostgresStore({

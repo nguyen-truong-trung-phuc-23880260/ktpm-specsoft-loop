@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { EvidenceVerdict } from '@/domain/schemas'
-import { SupportOutput } from '@/domain/related-work'
+import { SupportOutput } from '@/domain/research'
 import { verifier } from '@/mastra/agents/verifier'
 import raw from './datasets/citation-support.v1.json'
 

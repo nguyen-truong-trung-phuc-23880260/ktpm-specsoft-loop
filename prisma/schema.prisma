@@ -57,7 +57,7 @@ model SpecVersion {
   children       SpecVersion[]       @relation("VersionParent")
   cards          Card[]
   cardLinks      CardLink[]
-  relatedWork    RelatedWorkRow[]
+  researchRows   ResearchRow[]
   evidenceChecks EvidenceCheck[]
   issues         Issue[]
   feasibility    FeasibilityReport[]
@@ -106,28 +106,23 @@ model CardLink {
   @@map("card_links")
 }
 
+// One row per web page. Project-level, shared by versions.
 model Source {
-  id             String   @id @default(uuid())
-  projectId      String   @map("project_id")
-  externalIds    Json     @default("{}") @map("external_ids") // doi, arxiv, s2, openalex
-  title          String
-  authors        Json     @default("[]")
-  year           Int?
-  venue          String?
-  venueType      String?  @map("venue_type")
-  isPeerReviewed Boolean? @map("is_peer_reviewed")
-  citationCount  Int?     @map("citation_count")
-  abstract       String?
-  oaUrl          String?  @map("oa_url")
-  retracted      Boolean  @default(false)
-  credibility    Json?
-  fetchedAt      DateTime @default(now()) @map("fetched_at")
+  id          String    @id @default(uuid())
+  projectId   String    @map("project_id")
+  url         String
+  domain      String
+  title       String
+  pageKind    String    @map("page_kind") // PageKind in src/domain/web-page.ts
+  publishedAt DateTime? @map("published_at")
+  trust       Json // { score, warnings }
+  fetchedAt   DateTime  @default(now()) @map("fetched_at")
 
-  project        Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  relatedWork    RelatedWorkRow[]
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  researchRows   ResearchRow[]
   evidenceChecks EvidenceCheck[]
 
-  @@index([projectId])
+  @@unique([projectId, url])
   @@map("sources")
 }
 
@@ -139,30 +134,31 @@ model SourceCache {
   @@map("source_cache")
 }
 
-model RelatedWorkRow {
-  id             String
-  versionId      String @map("version_id")
-  sourceId       String @map("source_id")
-  whatItDid      String @default("") @map("what_it_did")
-  feedbackUsed   String @default("") @map("feedback_used")
-  openProblem    String @default("") @map("open_problem")
-  evidenceQuotes Json   @default("{}") @map("evidence_quotes") // per cell: { text, quote, found, verdict, ... }
-  relevance      Float?
-  addedBy        String @default("system") @map("added_by") // system | user
+// The comparison table of S3: one row per product or technology.
+model ResearchRow {
+  id              String
+  versionId       String  @map("version_id")
+  subjectName     String  @map("subject_name")
+  subjectKind     String  @map("subject_kind") // product | technology
+  primarySourceId String  @map("primary_source_id")
+  cells           Json    @default("{}") // per cell: { text, quote, found, verdict, url, sourceId, ... }
+  relevance       Float?
+  stale           Boolean @default(false)
+  addedBy         String  @default("system") @map("added_by") // system | user
 
-  version SpecVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  source  Source      @relation(fields: [sourceId], references: [id])
+  version       SpecVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  primarySource Source      @relation(fields: [primarySourceId], references: [id])
 
   @@id([versionId, id])
-  @@map("related_work_rows")
+  @@map("research_rows")
 }
 
 model EvidenceCheck {
   id           String
   versionId    String   @map("version_id")
-  cardId       String?  @map("card_id") // a card with a checked statement, or null for a related-work cell
-  rowId        String?  @map("row_id") // the related_work_rows row of a matrix cell
-  field        String? // which cell: what_it_did | feedback_used | open_problem
+  cardId       String?  @map("card_id") // a card with a checked statement, or null for a table cell
+  rowId        String?  @map("row_id") // the research_rows row of a table cell
+  field        String? // which cell: what_it_does | audience | pricing | limitation
   statement    String   @default("") // what is claimed to be in the source
   sourceId     String   @map("source_id")
   quote        String

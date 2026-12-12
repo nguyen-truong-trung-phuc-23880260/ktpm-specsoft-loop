@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupBySubject, MAX_PRODUCTS, MAX_QUERIES, MAX_TECHNOLOGIES, selectPassages, tidyQueries, type ScreenedPage } from '@/domain/research'
+import { groupBySubject, MAX_PRODUCTS, MAX_QUERIES, MAX_TECHNOLOGIES, mentionsSubject, planReplace, selectPassages, tidyQueries, type ScreenedPage } from '@/domain/research'
 
 const NOW = new Date('2026-12-12T00:00:00Z')
 const page = (url: string, subjectName: string, over: Partial<ScreenedPage> = {}): ScreenedPage => ({
@@ -75,5 +75,36 @@ describe('selectPassages', () => {
     expect(joined).toContain('$29 per month')
     expect(joined).toContain("doesn't send two-way messages")
     expect(joined.length).toBeLessThanOrEqual(3002)
+  })
+})
+
+describe('mentionsSubject', () => {
+  it('finds a name as words, however it is spaced, but not inside another word', () => {
+    expect(mentionsSubject('Try Cal.com today', 'Cal.com')).toBe(true)
+    expect(mentionsSubject('Simple Practice is billed monthly', 'SimplePractice')).toBe(true)
+    expect(mentionsSubject('Open your calendar', 'Cal')).toBe(false)
+    expect(mentionsSubject('A page about something else', 'Remindly (app)')).toBe(false)
+  })
+})
+
+describe('planReplace', () => {
+  const existing = [
+    { id: 'sys', subjectName: 'Remindly', addedBy: 'system' as const, url: 'https://remindly.example/' },
+    { id: 'mine', subjectName: 'ClinicPing', addedBy: 'user' as const, url: 'https://clinicping.example/' },
+  ]
+  const row = (subjectName: string, addedBy: 'system' | 'user', url = `https://${subjectName}.example/x`) => ({ subjectName, addedBy, url })
+
+  it("replaces the system rows on a re-run and leaves the user's row, also when the run finds it again", () => {
+    expect(planReplace(existing, [row('clinicping', 'system'), row('Other', 'system')], true)).toEqual({ drop: ['sys'], add: [row('Other', 'system')] })
+  })
+
+  it('lets a link the user adds replace the row of the same subject or page', () => {
+    expect(planReplace(existing, [row('remindly', 'user')], false).drop).toEqual(['sys'])
+    expect(planReplace(existing, [row('Renamed', 'user', 'https://clinicping.example/')], false).drop).toEqual(['mine'])
+    expect(planReplace(existing, [row('New', 'user')], false).drop).toEqual([])
+  })
+
+  it('removes nothing when a run keeps the earlier rows and has none to add', () => {
+    expect(planReplace(existing, [], false)).toEqual({ drop: [], add: [] })
   })
 })

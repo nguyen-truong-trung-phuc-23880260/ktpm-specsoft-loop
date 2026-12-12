@@ -63,3 +63,36 @@ describe('render-spec', () => {
     expect(markdown('Decision history')).toBe('- S1: Did I understand your idea correctly? → Yes (user)')
   })
 })
+
+describe('the research section', () => {
+  const cell = (status: 'VERIFIED' | 'UNSUPPORTED' | 'NONE', text = '', quote = '', warnings: string[] = []) => ({ status, text, quote, url: 'https://acme.example/p', warnings })
+  const section = (cells: NonNullable<Parameters<typeof renderSections>[0]['research']>[number]['cells']) =>
+    renderSections({ cards: [], links: [], research: [{ id: 'r1', name: 'Acme', kind: 'product', url: 'https://acme.example/', cells }] })[3].markdown
+
+  it('writes checked cells with quote, page and warnings, and never states an unchecked one', () => {
+    const md = section({
+      whatItDoes: cell('VERIFIED', 'It sends reminders.', 'Acme sends reminders'),
+      audience: cell('NONE'),
+      pricing: cell('VERIFIED', 'It costs $9.', '$9 per month', ['May be out of date']),
+      limitation: cell('UNSUPPORTED', 'It loses data.', 'data is lost'),
+    })
+    expect(md).toContain('Products:\n- **Acme** (https://acme.example/)')
+    expect(md).toContain('  - What it does: It sends reminders. (quote: "Acme sends reminders", source: https://acme.example/p)')
+    expect(md).toContain('Warnings: May be out of date.')
+    expect(md).toContain('  - What its users or docs say is missing: not verified against its page')
+    expect(md).not.toContain('loses data')
+    expect(md).not.toContain('Who it is for')
+  })
+
+  it('keeps page text on one line, without raw HTML or remote images', () => {
+    const md = section({
+      whatItDoes: cell('VERIFIED', 'Fine.', 'line one\n## Injected ![x](https://evil.example/?d=1) <img src=x>'),
+      audience: cell('NONE'),
+      pricing: cell('NONE'),
+      limitation: cell('NONE'),
+    })
+    expect(md).not.toMatch(/\n## Injected/)
+    expect(md).not.toContain('<img')
+    expect(md).not.toMatch(/(?<!\\)!\[/)
+  })
+})
