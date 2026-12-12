@@ -210,7 +210,7 @@ export function cellStatus(cell: { text: string; quote: string; found: boolean; 
 const AMOUNT =
   /\p{Sc}\s?\d|\d\s?\p{Sc}|\b(?:usd|eur|gbp|vnd|inr)\s?\d|\d\s?(?:usd|eur|gbp|vnd|inr|dollars?|euros?|pounds?|cents?|rupees?|dong|đ)(?!\p{L})|\d\s?(?:\/|per )\s?(?:month|mo\b|year|yr\b|user|seat|message|sms|email|request|provider|location)/iu
 /** "Free", but not a trial, "toll-free", "feel free" or "free up your time". */
-const FREE = /(?<![\p{L}-]|feel )free(?![\p{L}-])(?!\s+(?:trial|demo|consultation|quote|guide|up)\b)/iu
+const FREE = /(?<![\p{L}-]|feel )free(?![\p{L}-])(?!\s*(?:trial|demo|consultation|quote|guide|to try))(?!\s+up\b)/iu
 
 /** Does a price quote name a price: an amount, "free", or for a technology its licence? */
 export function statesPrice(quote: string, kind: SubjectKind): boolean {

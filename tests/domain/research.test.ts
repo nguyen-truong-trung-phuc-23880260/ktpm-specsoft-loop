@@ -141,7 +141,7 @@ describe('statesPrice', () => {
     for (const quote of ['Starter costs $29 per month', '10 EUR a month', 'from 199.000đ', 'it is 45 per user', 'Free plan with 10,000 events', 'free for one doctor']) {
       expect(statesPrice(quote, 'product'), quote).toBe(true)
     }
-    for (const quote of ['Scalable pricing for practices of all sizes', 'just a small rate for each message sent', 'Start your free trial today', 'Call our toll-free number', 'free up your staff', '500 appointments per month']) {
+    for (const quote of ['Scalable pricing for practices of all sizes', 'just a small rate for each message sent', 'Start your free trial today', 'Call our toll-free number', 'free up your staff', 'Start Free TrialBook', "it's free to try", '500 appointments per month']) {
       expect(statesPrice(quote, 'product'), quote).toBe(false)
     }
   })
