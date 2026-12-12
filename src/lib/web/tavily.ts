@@ -45,7 +45,8 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
 }
 
 export function createTavily(deps: HttpDeps & { apiKey?: string }): WebPort {
-  const http = createHttp({ ...deps, intervals: { 'api.tavily.com': 300, ...deps.intervals } })
+  // A short rate limit is worth waiting out (1 + 2 + 4 + 8 s): a lost search leaves a gap in the table.
+  const http = createHttp({ ...deps, maxRetries: deps.maxRetries ?? 4, intervals: { 'api.tavily.com': 300, ...deps.intervals } })
   const headers: Record<string, string> = deps.apiKey ? { authorization: `Bearer ${deps.apiKey}` } : { 'x-tavily-access-mode': 'keyless' }
   const pageKey = (url: string) => `PAGE ${url}`
 

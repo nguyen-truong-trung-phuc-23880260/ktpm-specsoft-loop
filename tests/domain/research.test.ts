@@ -108,3 +108,14 @@ describe('planReplace', () => {
     expect(planReplace(existing, [], false)).toEqual({ drop: [], add: [] })
   })
 })
+
+describe('selectPassages with a subject', () => {
+  it('reads the section about the subject, also when other sections have more price words', () => {
+    const filler = (name: string, extra = '') => `${name}. ${extra}${'Some words about this tool. '.repeat(40)}`.slice(0, 1000).padEnd(1000, '.')
+    const sections = ['Intro', 'Other A', 'Other B', 'Other C', 'Acme Care', 'Other D'].map((n) => filler(n, n.startsWith('Other') ? 'Pricing: $10 per month, free plan, limits apply. ' : ''))
+    const text = sections.join('')
+    const read = (subject?: string) => selectPassages(text, { maxChars: 3000, chunk: 1000, subject }).map((p) => p.text).join()
+    expect(read()).not.toContain('Acme Care')
+    expect(read('Acme Care')).toContain('Acme Care')
+  })
+})

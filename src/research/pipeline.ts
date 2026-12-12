@@ -96,7 +96,7 @@ function extractionPrompt(idea: string, subject: { name: string; kind: SubjectKi
     `The user's idea (context only):\n${idea}`,
     `Subject: ${subject.name}\nKind: ${subject.kind}`,
     ...pages.map((p) => {
-      const passages = selectPassages(p.text).map((s) => (s.label === 'Text' ? s.text : `[${s.label}]\n${s.text}`))
+      const passages = selectPassages(p.text, { subject: subject.name }).map((s) => (s.label === 'Text' ? s.text : `[${s.label}]\n${s.text}`))
       return pageBlock(p.id, p.url, `Title: ${p.title}\nPage kind: ${p.pageKind.replace('_', ' ')}\n\n${passages.join('\n\n')}`)
     }),
   ].join('\n\n')

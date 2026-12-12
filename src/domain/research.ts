@@ -211,10 +211,11 @@ export type CheckInput = z.infer<typeof CheckInput>
 const CUES = /[$€£]|\b(pric(?:e|es|ed|ing)|plans?|per (?:month|user|year|message)|free|tiers?|licen[cs]e|limits?|limited|limitations?|missing|lacks?|wish(?:es)?|doesn['’]?t|does not|can['’]?t|cannot|no way to|unfortunately|however|built for|designed for|ideal for)\b/gi
 
 /**
- * Which parts of a page the extractor reads: the opening, and the passages that talk about prices,
- * plans, limits and what is missing. Quotes are still checked against the whole page.
+ * Which parts of a page the extractor reads: the opening, then the passages that talk about prices,
+ * plans, limits and what is missing. Those near the subject's name come first, so a long page about
+ * many products is read at the right place. Quotes are still checked against the whole page.
  */
-export function selectPassages(text: string, options: { maxChars?: number; chunk?: number } = {}): { label: string; text: string }[] {
+export function selectPassages(text: string, options: { maxChars?: number; chunk?: number; subject?: string } = {}): { label: string; text: string }[] {
   const maxChars = options.maxChars ?? 5000
   const size = options.chunk ?? 1000
   const flat = text.replace(/[ \t]+/g, ' ').trim()
@@ -224,10 +225,12 @@ export function selectPassages(text: string, options: { maxChars?: number; chunk
   for (let i = 0; i < flat.length; i += size) chunks.push(flat.slice(i, i + size))
   const budget = Math.max(1, Math.floor(maxChars / size))
   const chosen = new Set([0])
+  // A section often runs on past the chunk that names it.
+  const isNear = (i: number) => !!options.subject && mentionsSubject(`${chunks[i - 1].slice(-size / 2)}${chunks[i]}`, options.subject)
   const scored = chunks
-    .map((c, i) => ({ i, score: c.match(CUES)?.length ?? 0 }))
-    .filter((c) => c.i > 0 && c.score > 0)
-    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .map((c, i) => ({ i, near: i > 0 && isNear(i), score: c.match(CUES)?.length ?? 0 }))
+    .filter((c) => c.i > 0 && (c.near || c.score > 0))
+    .sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score || a.i - b.i)
   for (const c of scored) if (chosen.size < budget) chosen.add(c.i)
   // A page without any cue word is read from the top.
   for (let i = 1; i < chunks.length && chosen.size < budget; i++) chosen.add(i)
