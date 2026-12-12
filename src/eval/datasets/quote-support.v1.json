@@ -1,0 +1,225 @@
+{
+  "name": "quote-support-v1",
+  "version": 1,
+  "created": "2026-12-12",
+  "description": "Pairs of (statement, passage from a real product or documentation page) labelled for whether the passage supports the statement. Used to measure the support verifier (planning/05-agents-tools-judges.md, planning/06-evaluation.md). Pages read on 2026-12-12.",
+  "labels": {
+    "SUPPORTS": "the passage says what the statement says",
+    "PARTIAL": "part of the statement is supported; a detail, number, condition or the generality is not",
+    "NOT_ENOUGH_INFO": "the passage is on the topic but does not say it",
+    "CONTRADICTS": "the passage says the opposite or a different value"
+  },
+  "review": "DRAFT. Statements and labels were written by Claude. Passages are cut verbatim from the pages (checked by a test against the excerpts kept here). No person has reviewed the labels; review before using the numbers to compare models.",
+  "sources": [
+    {
+      "id": "notifly-docs",
+      "title": "Notifly Docs: notification API for email, SMS, push, in-app",
+      "url": "https://notifly.io/docs",
+      "text": "Free plan with 10,000 events a month; paid plans from $19.\n\nthrough 70+ delivery provider integrations (SendGrid, Twilio, FCM, APNs, Slack, Discord, and many more). You connect your own provider credentials and pay those providers directly."
+    },
+    {
+      "id": "pingram-java",
+      "title": "Java: Send SMS and Email Notifications with Pingram",
+      "url": "https://www.notificationapi.com/blog/java-send-sms-email-notifications",
+      "text": "Free tier with 3,000 emails, plus 100 SMS and calls per month. No credit card required. Paid plans start at $20/month."
+    },
+    {
+      "id": "jane-appointments-report",
+      "title": "Appointments Report - Jane App",
+      "url": "https://janeapp.com/guide/reporting/appointments-reports",
+      "text": "Is there a way to filter by appointment type or specific sessions? Not at this time, at least within Jane. However, exporting this report to an Excel file or CSV will let you use the filters built into Excel or CSV to filter for particular appointments or sessions.\n\nePrescribe coming soon Send prescriptions electronically, powered by DoseSpot. Coming to US clinics this winter."
+    },
+    {
+      "id": "highlevel-statuses",
+      "title": "🏷️ Custom Appointment Statuses: Track Every Stage of an Appointment, Your Way | HighLevel Changelog",
+      "url": "https://ideas.gohighlevel.com/changelog/custom-appointment-statuses-track-every-stage-of-an-appointment-your-way",
+      "text": "Moving between statuses in the same state, for example from Confirmed to Checked in, only changes the label. It doesn't trigger notifications or calendar updates."
+    },
+    {
+      "id": "curogram-comparison",
+      "title": "Appointment Reminder Software: 2026 Medical Practice Comparison",
+      "url": "https://curogram.com/blog/best-practices/appointment-management/appointment-reminder-software-comparison",
+      "text": "The trade-off is a higher price tag. Smaller practices may find the cost hard to justify, and some users note limited options to customize certain features. Integration works well with select EMRs, but not all systems are supported equally. If your practice is large and growing, Luma Health offers tools built for scale.\n\nPractices that use Curogram report phone call drops of up to 50% and no-show cuts of up to 75%."
+    },
+    {
+      "id": "drchrono-reminders",
+      "title": "Appointment Reminder Software for Medical Practices | DrChrono",
+      "url": "https://www.drchrono.com/practice-management/appointment-reminders",
+      "text": "DrChrono’s automated appointment reminders reduce no-shows with customizable email, text, and phone outreach. When patients confirm, responses are instantly updated in the EHR, keeping schedules accurate and saving your staff time."
+    },
+    {
+      "id": "aida-reminders",
+      "title": "Appointment Reminder Software for Clinics | Aida",
+      "url": "https://www.attainmentlabs.com/appointment-reminder-software",
+      "text": "Text message reminders and calls You choose how Aida reaches each patient. Text messages can go to patients where they already talk with you. Calls in over 100 languages, including Quebec French and Arabic."
+    },
+    {
+      "id": "bulksmsind-notifications",
+      "title": "Notification API India – SMS, WhatsApp & Email Notification Service",
+      "url": "https://bulksmsind.in/notification-api.html",
+      "text": "Yes. Transactional and service SMS in India must match a DLT-approved template."
+    }
+  ],
+  "items": [
+    {
+      "id": "qs-01",
+      "sourceId": "notifly-docs",
+      "passage": "Free plan with 10,000 events a month; paid plans from $19.",
+      "statement": "Paid Notifly plans start at $9.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-02",
+      "sourceId": "notifly-docs",
+      "passage": "through 70+ delivery provider integrations (SendGrid, Twilio, FCM, APNs, Slack, Discord, and many more). You connect your own provider credentials and pay those providers directly.",
+      "statement": "With Notifly, you pay your message delivery providers yourself.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-03",
+      "sourceId": "notifly-docs",
+      "passage": "through 70+ delivery provider integrations (SendGrid, Twilio, FCM, APNs, Slack, Discord, and many more). You connect your own provider credentials and pay those providers directly.",
+      "statement": "The price of Notifly includes the cost of delivering each SMS.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-04",
+      "sourceId": "pingram-java",
+      "passage": "Free tier with 3,000 emails, plus 100 SMS and calls per month. No credit card required. Paid plans start at $20/month.",
+      "statement": "Paid plans start at $20 a month.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-05",
+      "sourceId": "pingram-java",
+      "passage": "Free tier with 3,000 emails, plus 100 SMS and calls per month. No credit card required. Paid plans start at $20/month.",
+      "statement": "The free tier includes 1,000 SMS a month.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-06",
+      "sourceId": "pingram-java",
+      "passage": "Free tier with 3,000 emails, plus 100 SMS and calls per month. No credit card required. Paid plans start at $20/month.",
+      "statement": "Paid plans include unlimited SMS.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-07",
+      "sourceId": "jane-appointments-report",
+      "passage": "Is there a way to filter by appointment type or specific sessions? Not at this time, at least within Jane. However, exporting this report to an Excel file or CSV will let you use the filters built into Excel or CSV to filter for particular appointments or sessions.",
+      "statement": "Jane itself cannot filter by appointment type, but an exported Excel or CSV file can be filtered.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-08",
+      "sourceId": "jane-appointments-report",
+      "passage": "Is there a way to filter by appointment type or specific sessions? Not at this time, at least within Jane. However, exporting this report to an Excel file or CSV will let you use the filters built into Excel or CSV to filter for particular appointments or sessions.",
+      "statement": "Jane cannot filter any of its reports by appointment type.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "qs-09",
+      "sourceId": "jane-appointments-report",
+      "passage": "ePrescribe coming soon Send prescriptions electronically, powered by DoseSpot. Coming to US clinics this winter.",
+      "statement": "Clinics in the US can send prescriptions electronically with Jane today.",
+      "label": "CONTRADICTS",
+      "kind": "planned_as_existing"
+    },
+    {
+      "id": "qs-10",
+      "sourceId": "jane-appointments-report",
+      "passage": "ePrescribe coming soon Send prescriptions electronically, powered by DoseSpot. Coming to US clinics this winter.",
+      "statement": "Jane has announced electronic prescribing for US clinics.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-11",
+      "sourceId": "highlevel-statuses",
+      "passage": "Moving between statuses in the same state, for example from Confirmed to Checked in, only changes the label. It doesn't trigger notifications or calendar updates.",
+      "statement": "Changing between two statuses of the same state sends no notification.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-12",
+      "sourceId": "highlevel-statuses",
+      "passage": "Moving between statuses in the same state, for example from Confirmed to Checked in, only changes the label. It doesn't trigger notifications or calendar updates.",
+      "statement": "Every change of appointment status triggers a notification.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-13",
+      "sourceId": "curogram-comparison",
+      "passage": "The trade-off is a higher price tag. Smaller practices may find the cost hard to justify, and some users note limited options to customize certain features. Integration works well with select EMRs, but not all systems are supported equally. If your practice is large and growing, Luma Health offers tools built for scale.",
+      "statement": "Users of Luma Health say its features cannot be customized.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-14",
+      "sourceId": "curogram-comparison",
+      "passage": "The trade-off is a higher price tag. Smaller practices may find the cost hard to justify, and some users note limited options to customize certain features. Integration works well with select EMRs, but not all systems are supported equally. If your practice is large and growing, Luma Health offers tools built for scale.",
+      "statement": "Small practices cannot afford Luma Health.",
+      "label": "PARTIAL",
+      "kind": "hedge_dropped"
+    },
+    {
+      "id": "qs-15",
+      "sourceId": "curogram-comparison",
+      "passage": "The trade-off is a higher price tag. Smaller practices may find the cost hard to justify, and some users note limited options to customize certain features. Integration works well with select EMRs, but not all systems are supported equally. If your practice is large and growing, Luma Health offers tools built for scale.",
+      "statement": "Independent reviews show that Luma Health is the most expensive reminder tool.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "rival_claim"
+    },
+    {
+      "id": "qs-16",
+      "sourceId": "curogram-comparison",
+      "passage": "Practices that use Curogram report phone call drops of up to 50% and no-show cuts of up to 75%.",
+      "statement": "Curogram cuts missed appointments by 75% at every practice.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-17",
+      "sourceId": "drchrono-reminders",
+      "passage": "DrChrono’s automated appointment reminders reduce no-shows with customizable email, text, and phone outreach. When patients confirm, responses are instantly updated in the EHR, keeping schedules accurate and saving your staff time.",
+      "statement": "DrChrono sends appointment reminders by email, text and phone.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-18",
+      "sourceId": "drchrono-reminders",
+      "passage": "DrChrono’s automated appointment reminders reduce no-shows with customizable email, text, and phone outreach. When patients confirm, responses are instantly updated in the EHR, keeping schedules accurate and saving your staff time.",
+      "statement": "DrChrono’s appointment reminders are included in its free plan.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-19",
+      "sourceId": "aida-reminders",
+      "passage": "Text message reminders and calls You choose how Aida reaches each patient. Text messages can go to patients where they already talk with you. Calls in over 100 languages, including Quebec French and Arabic.",
+      "statement": "Aida can call patients in more than 100 languages.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-20",
+      "sourceId": "bulksmsind-notifications",
+      "passage": "Yes. Transactional and service SMS in India must match a DLT-approved template.",
+      "statement": "Bulk SMS India registers message templates free of charge.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    }
+  ]
+}

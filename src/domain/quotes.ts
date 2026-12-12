@@ -1,5 +1,5 @@
 /**
- * Quote grounding (planning/05-agents-tools-judges.md, "Citation and evidence checking", layer 2):
+ * Quote grounding (planning/05-agents-tools-judges.md, "Evidence checking", layer 2):
  * a statement "source S says X" must come with a quote, and the quote must be found in the source text.
  * Matching ignores case, spacing, punctuation, hyphenation, ligatures and accents, and tolerates a few
  * character errors (page extraction and model copying are both imperfect). What is stored and shown is

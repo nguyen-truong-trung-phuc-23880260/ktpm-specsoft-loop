@@ -1,5 +1,5 @@
 import type { Mastra } from '@mastra/core'
-import { CITATION_DATASET_NAME, loadCitationDataset } from './citation-support'
+import { QUOTE_SUPPORT_DATASET_NAME, loadQuoteSupportDataset } from './quote-support'
 import { loadUseCases, USE_CASES_DATASET_NAME } from './use-cases'
 
 /**
@@ -37,16 +37,16 @@ export async function ensureUseCaseDataset(mastra: Mastra): Promise<string> {
 }
 
 /**
- * Makes sure the Mastra dataset `citation-support-v1` exists and holds the citation-support pairs.
- * Item input is what the verifier receives; ground truth is the human-readable label.
+ * Makes sure the Mastra dataset `quote-support-v1` exists and holds the quote-support pairs.
+ * Item input is what the verifier receives; ground truth is its label.
  */
-export async function ensureCitationDataset(mastra: Mastra): Promise<string> {
-  const data = loadCitationDataset()
-  const { datasets } = await mastra.datasets.list({ perPage: false, filters: { name: CITATION_DATASET_NAME } })
-  const existing = datasets.find((d) => d.name === CITATION_DATASET_NAME)
+export async function ensureQuoteSupportDataset(mastra: Mastra): Promise<string> {
+  const data = loadQuoteSupportDataset()
+  const { datasets } = await mastra.datasets.list({ perPage: false, filters: { name: QUOTE_SUPPORT_DATASET_NAME } })
+  const existing = datasets.find((d) => d.name === QUOTE_SUPPORT_DATASET_NAME)
   const dataset = existing
     ? await mastra.datasets.get({ id: existing.id })
-    : await mastra.datasets.create({ name: CITATION_DATASET_NAME, description: data.description })
+    : await mastra.datasets.create({ name: QUOTE_SUPPORT_DATASET_NAME, description: data.description })
 
   const { items } = (await dataset.listItems({ page: 0, perPage: 500 })) as { items: Array<{ metadata?: unknown }> }
   const have = new Set(items.map((i) => (i.metadata as { itemId?: string } | undefined)?.itemId))

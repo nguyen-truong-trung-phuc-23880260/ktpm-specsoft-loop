@@ -2,14 +2,14 @@ import { z } from 'zod'
 import { EvidenceVerdict } from '@/domain/schemas'
 import { SupportOutput } from '@/domain/research'
 import { verifier } from '@/mastra/agents/verifier'
-import raw from './datasets/citation-support.v1.json'
+import raw from './datasets/quote-support.v1.json'
 
 /**
- * Citation-support pairs (planning/06-evaluation.md): a statement, a passage from a real paper and
- * whether the passage supports the statement. It measures the verifier that decides which matrix
- * cells may be shown as facts.
+ * Quote-support pairs (planning/06-evaluation.md): a statement, a passage from a real product or
+ * documentation page and whether the passage supports the statement. It measures the verifier that
+ * decides which table cells may be shown as facts.
  */
-export const CitationItem = z.object({
+export const QuoteSupportItem = z.object({
   id: z.string(),
   sourceId: z.string(),
   passage: z.string().min(20),
@@ -18,25 +18,25 @@ export const CitationItem = z.object({
   /** How a wrong statement was made wrong (number_changed, overgeneralised, ...), or "faithful". */
   kind: z.string(),
 })
-export type CitationItem = z.infer<typeof CitationItem>
+export type QuoteSupportItem = z.infer<typeof QuoteSupportItem>
 
-export const CitationDataset = z.object({
+export const QuoteSupportDataset = z.object({
   name: z.string(),
   version: z.number(),
   created: z.string(),
   description: z.string(),
   labels: z.record(z.string(), z.string()),
   review: z.string(),
-  sources: z.array(z.object({ id: z.string(), title: z.string(), url: z.string(), abstract: z.string() })),
-  items: z.array(CitationItem),
+  sources: z.array(z.object({ id: z.string(), title: z.string(), url: z.string(), text: z.string() })),
+  items: z.array(QuoteSupportItem),
 })
-export type CitationDataset = z.infer<typeof CitationDataset>
+export type QuoteSupportDataset = z.infer<typeof QuoteSupportDataset>
 
-export const CITATION_DATASET_NAME = 'citation-support-v1'
+export const QUOTE_SUPPORT_DATASET_NAME = 'quote-support-v1'
 
 /** The dataset, validated: unique ids, every item points at a listed source, and every passage is verbatim from it. */
-export function loadCitationDataset(): CitationDataset {
-  const data = CitationDataset.parse(raw)
+export function loadQuoteSupportDataset(): QuoteSupportDataset {
+  const data = QuoteSupportDataset.parse(raw)
   const sources = new Map(data.sources.map((s) => [s.id, s]))
   const ids = new Set<string>()
   for (const item of data.items) {
@@ -44,7 +44,7 @@ export function loadCitationDataset(): CitationDataset {
     ids.add(item.id)
     const source = sources.get(item.sourceId)
     if (!source) throw new Error(`${item.id}: unknown source ${item.sourceId}`)
-    if (!source.abstract.includes(item.passage)) throw new Error(`${item.id}: the passage is not a verbatim part of ${source.title}`)
+    if (!source.text.includes(item.passage)) throw new Error(`${item.id}: the passage is not a verbatim part of ${source.title}`)
   }
   return data
 }
@@ -71,7 +71,7 @@ export type Report = {
 
 const ratio = (a: number, b: number) => (b === 0 ? 0 : a / b)
 
-export function scoreVerdicts(items: CitationItem[], predicted: Map<string, Verdict>): Report {
+export function scoreVerdicts(items: QuoteSupportItem[], predicted: Map<string, Verdict>): Report {
   const confusion = Object.fromEntries(VERDICTS.map((l) => [l, Object.fromEntries(VERDICTS.map((p) => [p, 0]))])) as Report['confusion']
   let correct = 0
   let missing = 0
@@ -102,10 +102,10 @@ export function scoreVerdicts(items: CitationItem[], predicted: Map<string, Verd
 
 export type Judge = (batch: { id: string; statement: string; quote: string; passage: string }[]) => Promise<{ id: string; verdict: Verdict }[]>
 
-/** Runs a judge over the dataset in batches of three, the size of a matrix row, and scores it. */
-export async function evaluateJudge(judge: Judge, options: { items?: CitationItem[]; batchSize?: number } = {}): Promise<Report> {
-  const items = options.items ?? loadCitationDataset().items
-  const size = options.batchSize ?? 3
+/** Runs a judge over the dataset in batches of four, the cells of a table row, and scores it. */
+export async function evaluateJudge(judge: Judge, options: { items?: QuoteSupportItem[]; batchSize?: number } = {}): Promise<Report> {
+  const items = options.items ?? loadQuoteSupportDataset().items
+  const size = options.batchSize ?? 4
   const predicted = new Map<string, Verdict>()
   for (let i = 0; i < items.length; i += size) {
     const batch = items.slice(i, i + size)

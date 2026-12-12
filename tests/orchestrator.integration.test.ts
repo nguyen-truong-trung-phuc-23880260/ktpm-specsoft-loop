@@ -156,17 +156,17 @@ describe.skipIf(!available)('orchestrator and decision routes (needs Postgres)',
 
     const reader = res.body!.getReader()
     const decoder = new TextDecoder()
-    publish({ type: 'progress', projectId: project.id, stage: 'dummy', runId: 'r1', message: 'Screening paper 7/20' })
+    publish({ type: 'progress', projectId: project.id, stage: 'dummy', runId: 'r1', message: 'Screening page 7/20' })
     publish({ type: 'progress', projectId: 'another-project', stage: 'dummy', runId: 'r2', message: 'not for this stream' })
 
     let text = ''
-    while (!text.includes('Screening paper 7/20')) {
+    while (!text.includes('Screening page 7/20')) {
       const { value, done } = await reader.read()
       if (done) break
       text += decoder.decode(value)
     }
     expect(text).toContain('event: progress')
-    expect(text).toContain('"message":"Screening paper 7/20"')
+    expect(text).toContain('"message":"Screening page 7/20"')
     expect(text).not.toContain('not for this stream')
 
     abort.abort()

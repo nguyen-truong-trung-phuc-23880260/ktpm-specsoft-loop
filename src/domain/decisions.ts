@@ -23,7 +23,7 @@ export function answerProblem(request: DecisionRequest, answer: DecisionAnswer):
   return null
 }
 
-/** The simulated user may hallucinate an option id: fall back to the auto answer instead of crashing a run. */
+/** The simulated user may make up an option id: fall back to the auto answer instead of crashing a run. */
 export function sanitizeSimulatedAnswer(request: DecisionRequest, answer: DecisionAnswer): DecisionAnswer {
   return answerProblem(request, answer) ? autoAnswer(request) : answer
 }
