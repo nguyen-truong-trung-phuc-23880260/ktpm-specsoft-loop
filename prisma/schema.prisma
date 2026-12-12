@@ -142,8 +142,9 @@ model RelatedWorkRow {
   whatItDid      String @default("") @map("what_it_did")
   feedbackUsed   String @default("") @map("feedback_used")
   openProblem    String @default("") @map("open_problem")
-  evidenceQuotes Json   @default("[]") @map("evidence_quotes")
+  evidenceQuotes Json   @default("{}") @map("evidence_quotes") // per cell: { text, quote, found, verdict, ... }
   relevance      Float?
+  addedBy        String @default("system") @map("added_by") // system | user
 
   version SpecVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   source  Source      @relation(fields: [sourceId], references: [id])
@@ -155,7 +156,10 @@ model RelatedWorkRow {
 model EvidenceCheck {
   id           String
   versionId    String   @map("version_id")
-  cardId       String   @map("card_id")
+  cardId       String?  @map("card_id") // a claim card, or null for a related-work cell
+  rowId        String?  @map("row_id") // the related_work_rows row of a matrix cell
+  field        String? // which cell: what_it_did | feedback_used | open_problem
+  statement    String   @default("") // what is claimed to be in the source
   sourceId     String   @map("source_id")
   quote        String
   quoteFound   Boolean  @map("quote_found")

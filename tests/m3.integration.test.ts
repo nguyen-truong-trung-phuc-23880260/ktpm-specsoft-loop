@@ -180,7 +180,7 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
 
   it('every use case runs S1 and S2 unattended in auto mode, and the system confirms nothing', async () => {
     script()
-    const runs = await runAllUseCases({ mode: 'auto', userId })
+    const runs = await runAllUseCases({ mode: 'auto', userId, stages: ['s1', 's2'] })
     expect(runs).toHaveLength(5)
     expect(runs.every((r) => r.ok && r.outcomes.map((o) => o.status).join() === 'success,success')).toBe(true)
     for (const run of runs) {
@@ -194,7 +194,7 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
   it('simulated mode answers from the use case profile', async () => {
     const agents = script({ simulate: (user) => (user.includes('items') ? { answers: [{ decisionId: 's2-q-1', answer: { kind: 'select', optionId: 'B' } }] } : { kind: 'select', optionId: 'A' }) })
     const [useCase] = loadUseCases()
-    const [run] = await runAllUseCases({ mode: 'simulated', userId, useCases: [useCase] })
+    const [run] = await runAllUseCases({ mode: 'simulated', userId, useCases: [useCase], stages: ['s1', 's2'] })
     expect(run.ok).toBe(true)
     expect(run.decisions.byActor).toEqual({ 'simulated-user': 2, auto: 1 })
     expect(agents.calls.simulated).toHaveLength(2)

@@ -1,227 +1,248 @@
 # 04. Pipeline: the 10 stages in Mastra
 
 Each stage is a Mastra workflow `sN-*` with input `{ projectId, versionId, mode, userProfile? }`.
-It loads context from the DB, does its work with agents/tools, asks the user through decision
+It loads context from the DB, does its work with agents and code, asks the user through decision
 points, and saves results to the DB. The orchestrator (`src/orchestrator/stages.ts`) starts
 stages in order and on demand.
 
+| Stage | Workflow id | Needs | Result |
+|---|---|---|---|
+| S1 Rephrase | `s1-rephrase` | – | Confirmed plain-language reading |
+| S2 Decompose | `s2-decompose` | S1 | Product cards, clarified |
+| S3 Research | `s3-research` | S2 | Comparison table with checked quotes |
+| S4 Opportunity and scope | `s4-scope` | S2 (S3 recommended) | Differentiator, MVP scope, non-goals |
+| S5 Requirements | `s5-requirements` | S4 | Functional and quality requirements |
+| S6 Design | `s6-design` | S5 | Technology choices, components, data, API, screens |
+| S7 Plan and feasibility | `s7-plan` | S6 | Milestones, tasks, estimate |
+| S8 Assemble | `s8-assemble` | S7 | Rendered spec + snapshot |
+| S9 Judges | `s9-judges` | S8 | Reports and aggregate |
+| S10 Revise | `s10-revise` | S9 | Revised spec, final version |
+
+S4 does not require S3, because an internal tool or a course project may not need market
+research. Without research rows no differentiator can be verified, so none is recommended, and
+the spec says that no research was done.
+
 ## The decision-point pattern (used by every stage)
 
-Every place the user must "choose / edit / Other" is the same step type. It has three modes:
+Every place where the user must "choose / edit / Other" is the same step type
+(`src/mastra/workflows/shared/decision-step.ts`, built in M2). It has three modes:
 
 - `human`: suspend with the `DecisionRequest`; the UI renders it; the answer resumes the run.
 - `auto`: pick the `recommended` option (or the first). Used by baselines and quick runs.
 - `simulated`: a **simulated-user agent** with a hidden intent profile answers. Used by
   evaluation experiments, because experiments can't answer a suspended step.
 
-Verified pattern (`src/mastra/workflows/shared/decision-step.ts`):
+Each request and answer is also recorded in the `decisions` table (before suspending, and when
+answered), so the decision history doesn't depend on Mastra internals.
 
-```ts
-export function decisionStep(id: string) {
-  return createStep({
-    id,
-    inputSchema: z.object({ request: DecisionRequest, mode: DecisionMode, userProfile: z.string().optional() }),
-    suspendSchema: DecisionRequest,
-    resumeSchema: DecisionAnswer,
-    outputSchema: DecisionResult, // { decisionId, answer, decidedBy }
-    execute: async ({ inputData, resumeData, suspend }) => {
-      const { request, mode, userProfile } = inputData
-      if (resumeData) return { decisionId: request.decisionId, answer: resumeData, decidedBy: 'user' as const }
-      if (mode === 'human') return await suspend(request)          // snapshot saved; run waits
-      if (mode === 'auto') {
-        const pick = request.options.find(o => o.recommended) ?? request.options[0]
-        return { decisionId: request.decisionId, answer: { kind: 'select' as const, optionId: pick.id }, decidedBy: 'auto' as const }
-      }
-      const res = await simulatedUser.generate(
-        `Profile:\n${userProfile}\n\nDecision:\n${JSON.stringify(request)}`,
-        { structuredOutput: { schema: DecisionAnswer } },
-      )
-      return { decisionId: request.decisionId, answer: res.object, decidedBy: 'simulated-user' as const }
-    },
-  })
-}
-```
+**Serving a pending decision and resuming it** works across HTTP requests and server restarts:
+`getPendingDecision` and `answerDecision` in `src/orchestrator/stages.ts` (read the run with
+`getWorkflowRunById`, find the step with `createWorkflowStateReader(...).getSuspendedStep()`,
+resume with `createRun({ runId })` + `resumeStream({ step: path, resumeData })`).
 
-Also record each request/answer in the `decisions` table (before suspending, and when
-answered) so decision history doesn't depend on Mastra internals.
+**Batching questions:** when a stage has several small questions, use one
+`BatchDecisionRequest` (`batchDecisionStep`): one screen with several questions, never many
+pauses in a row.
 
-**Serving a pending decision to the UI and resuming it** (works across HTTP requests and server
-restarts; verified):
+**Question budget (graded: "reduce unnecessary questions"):** before asking, `prioritizeQuestions`
+(`src/domain/question-priority.ts`) scores each candidate question by *impact* (how many cards
+depend on it, weighted by type) × *uncertainty* (the checker's own estimate). At most 5 questions
+above the threshold are asked. The rest are answered with the recommended option and shown as
+"assumed, click to change". Asked and assumed counts are an evaluation metric.
 
-```ts
-// GET /api/projects/[id]/decisions/[runId]
-const state = await workflow.getWorkflowRunById(runId)
-const step = state?.status === 'suspended' ? createWorkflowStateReader(state).getSuspendedStep() : undefined
-const { __workflow_meta, ...request } = step?.suspendPayload ?? {}   // strip Mastra's internal key
-return Response.json({ request, path: step?.path })                  // path e.g. ['rephrase-round','confirm-rephrase']
+**Chat during a decision:** the assistant sees the pending request and can suggest an answer,
+which the UI puts into the form as a draft. Only the form submits it, through the normal route.
 
-// POST /api/projects/[id]/decisions/[runId]  body: DecisionAnswer
-const answer = DecisionAnswer.parse(await req.json())
-const state = await workflow.getWorkflowRunById(runId)
-if (state?.status !== 'suspended') return new Response('Not waiting for a decision', { status: 409 })
-const step = createWorkflowStateReader(state).getSuspendedStep()
-const run = await workflow.createRun({ runId })
-const result = await run.resume({ step: step?.path, resumeData: answer })
-```
-
-**Batching questions:** when a stage has many small questions (S2 clarifications, S4/S10
-issues), use `.foreach(decisionStep, …)` over a list, or one decision whose request contains
-several items. Prefer **one screen with several questions** over many sequential pauses.
-With `.foreach`, each pending iteration has its own resume label; pass `forEachIndex` on
-resume (see 09-mastra-reference.md).
-
-**Question budget (graded: "reduce unnecessary questions"):** before asking, a
-`prioritizeQuestions` step scores each candidate question by *impact* (how many downstream
-cards depend on it) × *uncertainty* (model confidence / disagreement between two samples).
-Questions below a threshold are auto-resolved with the recommended option, shown to the user
-as "assumed, click to change" instead of blocking. Count asked vs. auto-resolved questions per
-project (evaluation metric).
-
-## Stage-by-stage
+## Stage by stage
 
 ### S1. Rephrase (Step 1)
 
-- **Agent:** `rephraser` (structured output `Rephrasing`: `plainLanguage`, `components[]`,
-  `flow[]` (edges for a concept diagram), `glossary[]`, `assumptions[]`).
-- **Decision:** "Did I understand your idea correctly?" Options: A Confirm; B Show a different
-  rephrasing/example; + Edit (user rewrites); + Other (own interpretation).
-- **Loop:** `.dountil(rephraseRound, confirmed || attempt >= 5)`; feedback from B/Edit/Other
-  is passed into the next round. (This exact structure is verified; see the snippet in 09.)
-- **Writes:** `projects.rephrasing`, decision rows. The concept-map data feeds a React Flow
-  diagram (creative option).
+Built in M3; only the wording changes.
+
+- **Agent:** `rephraser` → `Rephrasing` (`plainLanguage`, `components[]`, `flow[]` (edges of the
+  concept diagram), `glossary[]`, `assumptions[]`). Components are the actors and main parts of
+  the app; the flow is the main user journey.
+- **Decision:** "Did I understand your idea correctly?" A: Yes. B: Show a different rephrasing or
+  an example. Plus Edit and Other.
+- **Loop:** `.dountil(round, confirmed || attempt >= 5)`; feedback goes into the next round.
+- **Writes:** `projects.rephrasing`, decision rows.
 
 ### S2. Decompose into cards (Step 2)
 
-1. `decomposer` agent → cards of all core types (problem, RQ, gap_candidate, contribution,
-   claim, evidence, constraint, open_question; plus domain-specific types it proposes), each
-   with `status` = PROPOSED, or MISSING/AMBIGUOUS when it can't fill one.
-2. `ambiguity-checker` agent → issues of kind `ambiguous` / `missing` / `conflict` with the
-   concrete clarifying question (like the brief's list: "How is hallucination defined?").
-3. `prioritizeQuestions` (question budget, above).
-4. Decision batch: each kept question gets 2–4 options with explanation + example, plus Edit/Other.
-5. Apply answers → cards become CONFIRMED (user) or stay PROPOSED; save.
-- **Constraint cards** capture resources early (GPU model, VRAM, API budget, time), so S7
-  has inputs.
+1. `decomposer` → cards of the S2 types, with links. Core types that must exist: `problem`,
+   `target_user`, `goal`, `metric`, `feature`, `constraint`, `open_question`. A type the model
+   leaves out becomes a `MISSING` placeholder. The output schema only allows S2 types, so the
+   model can't jump ahead to requirements or endpoints.
+2. The user's `resources` already exist as `CONFIRMED` `constraint` cards: `createProject` writes
+   them, because the user typed them in. The decomposer sees them and adds only constraints that the
+   idea text mentions. A resource the user left empty becomes a `MISSING` constraint.
+3. `ambiguity-checker` → issues `ambiguous` / `missing` / `conflict`, each with one clarifying
+   question ("What counts as a missed appointment?") and 2 to 4 options.
+4. `prioritizeQuestions`, then one decision batch.
+5. Answers are applied: the user's answers make cards `CONFIRMED`; auto and simulated answers
+   leave them `PROPOSED`.
 
-### S3. Related work (Step 3)
+### S3. Market and technology research (Step 3)
 
-A workflow, not a single agent, so each part is testable and measurable:
+A workflow, not one agent, so each part can be tested and measured:
 
-1. `query-planner` agent → 5–10 search queries (keywords + synonyms + method names), each tied
-   to the card it serves.
-2. `.foreach(searchQuery, { concurrency: 4 })` calling tools for **Semantic Scholar, OpenAlex,
-   arXiv** (and Crossref for DOI metadata). Cache every response.
-3. **Deduplicate** by DOI / arXiv ID / normalized title.
-4. **Credibility score** (deterministic, `src/domain/credibility.ts`): peer-reviewed venue vs.
-   preprint, citation count (normalized by age), recency, retraction flag, metadata
-   completeness. Warnings: "older than N years", "preprint", "retracted".
-5. `screener` agent: relevance 0–3 per paper against the cards, using title + abstract; keep
-   the top N (e.g. 15–25).
-6. `.foreach(extractRow)`: per kept paper, an `extractor` agent fills the matrix row
-   (what it did, feedback/signal used, what still needs research) **and must give a supporting
-   quote for each cell**, taken from the abstract or open-access full text.
-7. **Quote verification** (deterministic): normalized substring/fuzzy match of each quote in
-   the fetched text. Cells whose quote isn't found are marked `UNSUPPORTED` and not shown as
-   facts.
-8. Save `sources`, `related_work_rows`, `evidence_checks`.
-- **Decision (optional):** let the user remove irrelevant papers or add a paper by DOI/arXiv ID
-  (the add path goes through the same resolve + extract + verify steps).
+1. `query-planner` → up to 8 queries, each with a purpose: `product` (existing products),
+   `complaint` (what users say is missing), `technology` (services and libraries that a feature
+   needs). Generic keywords only, no names or private details from the idea.
+2. `.foreach(search, { concurrency: 3 })` through `web().search` (8 results each).
+3. **Clean up in code** (`src/domain/web-page.ts`): normalize URLs (drop fragments and tracking
+   parameters), merge duplicates.
+4. `screener`, in batches → per page: relevance 0–3, and the `subject` it is about (name +
+   `product` / `technology`). Pages are judged by title and snippet.
+5. **Group and select in code:** group pages by subject, keep at most 8 products and 5
+   technologies, at most 3 pages each. Prefer one official page plus independent ones. Then
+   classify every page (`official`, `docs`, `repository`, `review`, `forum`, `news`,
+   `vendor_comparison`, `other`) and compute its trust score and warnings.
+6. `web().readPages`. A page that can't be read, or whose text never mentions the subject's name,
+   is dropped and listed with the reason. This is the "does this source exist" check.
+7. `.foreach(buildRow, { concurrency: 3 })`: the `extractor` fills four cells from the pages of
+   one subject, each with a **quote and the page it came from**:
 
-### S4. Research gap (Step 4)
+   | Cell | Product | Technology |
+   |---|---|---|
+   | `whatItDoes` | What it does | What it does |
+   | `audience` | Who it is for | When it fits |
+   | `pricing` | Price | Licence or price |
+   | `limitation` | What its users or docs say is missing | Known limits |
 
-1. `gap-finder` agent → 2–4 gap candidates. Each must be structured as:
-   `priorWorkAchieved` (with source IDs), `remainingLimitation` (with source IDs),
-   `whyItMatters`, `testableBy` (an experiment sketch).
-2. **Gap verification:** every statement with source IDs goes through the evidence checker
-   (05). A gap whose "limitation" isn't supported by at least one verified quote is marked
-   UNSUPPORTED and can't be recommended. This implements "the gap must be proven with
-   literature, not the LLM's opinion."
-3. **Decision:** direction of contribution: A algorithm, B verifier, C human-in-the-loop,
-   D combination (asks main + secondary), E Other. Options are generated for the specific idea,
-   following that template.
+8. **Quote check** (code), then **support check** (`verifier`), as described in `05`. A cell
+   whose quote isn't in the page is `UNSUPPORTED` and is never shown as a fact.
+9. Save `sources`, `research_rows`, `evidence_checks`.
 
-### S5. Contributions and claims (Step 5)
+- The stage asks nothing. The user can remove a row or **add one by link** at any time: same
+  reading, extraction and checks. A page that can't be read is refused (422); if the provider is
+  down the answer is 503, so an outage is never reported as a bad link.
+- Rows that the user added survive a re-run.
+- A provider failure is listed in the stage's notes. The stage fails only if no search works.
 
-1. `contribution-writer` → contributions, each with a **verification method**.
-2. `claim-writer` → `ClaimEvidenceCard`s: claim, scope, baselines, metrics, evidence plan,
-   **refutation condition**.
-3. **Exaggeration check** (rule + LLM): compare claim scope against planned evidence scope
-   (domains, models, datasets); flag e.g. "works across domains" with one domain → issue
-   `exaggerated` → decision (narrow / extend experiments / turn into RQ / Other). This is the
-   same pattern as the brief's Step 10 example, caught earlier.
-4. Decision batch for any open issues; save.
+### S4. Opportunity and scope (Step 4)
 
-### S6. Experiment design (Step 6)
+1. `opportunity-finder` → 2 to 4 `differentiator` candidates: what exists today, the unmet need,
+   why it matters, for whom, and how to test it cheaply. Market statements must name the research
+   cells they rest on.
+2. **Verification:** every such statement goes through the evidence checker. A candidate is
+   `UNSUPPORTED`, and can't be recommended, unless at least one `unmetNeed` statement has a check
+   with a found quote, the verdict `SUPPORTS`, and a source that is **not** a
+   `vendor_comparison` page. (A company's page about its rivals' weak points is advertising.)
+3. **Decision:** the direction. 2 to 4 options written for this idea, following the pattern A
+   missing capability, B neglected group, C simpler or cheaper, D own use or learning; plus Other.
+   D needs no market evidence and is recommended when nothing is supported.
+4. `scope-planner` → a priority for every feature, with a reason that refers to a goal or a
+   constraint.
+5. **Decision batch:** the features whose priority is uncertain (question budget applies); the
+   others are listed as assumed. `not_now` features become `out_of_scope` cards.
 
-1. `experiment-designer` → experiments: baseline comparison, quality metrics, ablations,
-   generalization (the brief's four types), each with steps, datasets, metrics, controls.
-2. **Fairness checker** (deterministic): all compared methods share model, dataset, token
-   budget, number of LLM calls and run conditions; every claim has ≥1 experiment; every
-   contribution is covered by an ablation; held-out data exists. Violations → issues.
-3. Decision batch for issues and choices (e.g. which baselines to include).
+### S5. Requirements (Step 5)
 
-### S7. Feasibility (Step 7)
+1. `requirement-writer`, one call per feature in scope → `requirement` cards (story, priority,
+   acceptance criteria, edge cases) linked with `refines`. One extra call → `quality_requirement`
+   cards for the whole app.
+2. **Checks in code** (`src/domain/requirement-checks.ts`):
+   - *Vague:* words such as fast, easy, user-friendly, secure, scalable, reliable, "etc.", without
+     a number or a checkable condition next to them → issue `vague`.
+   - *Missing:* a "must" feature without a requirement; a requirement without acceptance criteria;
+     personal data in the idea but no privacy requirement → issue `missing`.
+   - *Over-scoped:* a "must" requirement on a feature that is not a "must" → issue `over_scoped`.
+3. `requirement-checker` agent → contradictions and double meanings that code can't see
+   (`conflict`, `ambiguous`), and 2 to 4 concrete rewrites for every `vague` issue, for example
+   "within 2 seconds on a 4G phone".
+4. Prioritize, ask one decision batch, apply answers.
 
-1. `estimate_compute` **tool (code, not LLM)** computes VRAM, GPU-hours, API tokens and cost,
-   wall time from the experiment design + constraint cards + `config/gpu-profiles.ts`
-   (formulas in 05).
-2. `feasibility-advisor` agent explains the result and, if `exceeds`/`tight`, proposes
-   scale-down options (smaller/quantized model, fewer candidates/rounds, smaller dev set,
-   evaluation cascade, early stopping), each re-estimated with the tool.
-3. Decision: pick a configuration (or Other). Save `feasibility_reports`.
+### S6. Technical design (Step 6)
+
+1. `tech-advisor` → for each area that needs a choice (app platform, backend, database, hosting,
+   external services), 2 to 4 options. Constraint cards limit the options. A statement about a
+   technology needs a check from S3, or is marked "general knowledge, not checked".
+2. **Decision batch:** the important technology choices.
+3. `solution-designer` → `component`, `entity`, `endpoint`, `screen` cards and their links
+   (`implemented_by`, `uses`). It produces only what the app needs: a command-line tool has no
+   screens.
+4. **Checks in code** (`src/domain/design-checks.ts`), violations become `uncovered` or `conflict`
+   issues:
+   - every "must" requirement has at least one `implemented_by` link, and every quality
+     requirement is covered by a component or a technology choice;
+   - every link points to an existing card; every endpoint and screen uses something that exists;
+   - no two endpoints share method + path; no entity is unused;
+   - an entity with `personalData` has a retention rule, and every endpoint that uses it has
+     `auth`;
+   - nothing in the design serves only a `not_now` feature.
+5. One automatic repair round (the designer sees the violations). What remains goes into a
+   decision batch.
+
+### S7. Plan and feasibility (Step 7)
+
+1. `planner` → `milestone` and `task` cards: hours (low / likely / high), "done when",
+   `depends_on` and `delivered_by` links. The first milestone must be a thin version that works
+   from end to end.
+2. **Check in code:** every "must" requirement has a task; no dependency cycles.
+3. `estimatePlan` (code, not LLM; formulas in `05`) → effort, calendar time, running cost, and a
+   verdict against the user's constraints.
+4. If `tight` or `exceeds`: `plan-advisor` proposes ways to shrink the plan (postpone "should" or
+   "could" features, a simpler technology, an existing service in place of own code). **Each is
+   re-estimated by the same code**, so the numbers never come from the LLM.
+5. **Decision:** keep the plan, pick a smaller one, or Other. Save `feasibility_reports`.
+   Postponed features go back to `not_now`, and what depended on them is marked stale.
 
 ### S8. Assemble the spec (Step 8)
 
-Deterministic: `render-spec.ts` renders the 14 sections from the DB (see 03). An optional
-`editor` agent smooths prose **without changing facts**: it only edits text fields and must
-keep card IDs and citations; diff its output and reject changes that add/remove citations or
-numbers. Create a **snapshot version**.
+Deterministic: `render-spec.ts` renders the 15 sections from the DB. An optional `editor` agent
+smooths the prose **without changing facts**: it edits text fields only; code rejects its output
+if a card key, number, link or quote was added or removed. Then create a **snapshot**.
 
 ### S9. Independent judges (Step 9)
 
-Workflow `s9-judges` (verified structure):
-
 ```ts
-createWorkflow({ id: 'stage-9-judges', ... })
+createWorkflow({ id: 's9-judges', ... })
   .map(async ({ inputData }) => inputData.judges.map(judge => ({ judge, specMarkdown: inputData.specMarkdown })))
   .foreach(runJudge, { concurrency: 5 })   // independent, parallel, order preserved
   .then(aggregateJudges)
   .commit()
 ```
 
-- Each judge gets only the spec + its own rubric (+ rule-based check results relevant to it,
-  e.g. the Evidence judge gets `evidence_checks`). It never sees other judges' output.
-- `aggregateJudges` clusters findings across judges, computes consensus (raised by ≥2 judges)
-  vs. disagreement (one judge MAJOR, others silent or opposite), and agreement statistics.
-  Details in 05.
+- Each judge gets only the spec, its own rubric, and the rule-based results that belong to it. It
+  never sees another judge's output.
+- `aggregateJudges` groups similar findings and computes consensus and disagreement. Details in `05`.
 
 ### S10. Revision loop (Step 10)
 
-Workflow `s10-revise`:
+1. `revision-planner` creates one decision per MAJOR or consensus finding (MINOR ones grouped):
+   the issue, the reason, and options such as narrow the requirement / extend the design /
+   postpone / Other.
+2. Decision batch.
+3. `patcher` turns the answers into a `SpecPatch`. Code checks it and saves it as a
+   `change_proposals` row with origin `revision`, accepted by the decision that caused it, and
+   applies it with **the same code as chat proposals**. Dependents become stale.
+4. Snapshot, then show the diff against the previous snapshot.
+5. **Re-run only the checks that are needed:** for the stale items, run the evidence,
+   requirement and design checks and the estimate.
+6. **Judges re-check:** only judges whose area changed (mapping in `05`), plus Build Readiness.
+7. Decision: "Confirm final version" / "Revise more" / Other. Loop with
+   `.dountil(round, confirmed || round >= maxRounds)`.
+8. On confirm: snapshot with `kind = 'final'`, project status `confirmed`, export enabled.
 
-1. From the aggregate, `revision-planner` agent creates one decision per MAJOR/consensus
-   finding (and grouped MINOR ones): the issue, why, options (e.g. narrow claim / extend
-   experiments / convert to RQ / Other), each with explanation + example.
-2. Decision batch (human).
-3. `apply-revision` step: applies answers as structured patches to cards/experiments (agent
-   proposes the patch in structured form; code applies it), marks dependent items stale.
-4. **Show changes:** create a snapshot and compute the diff vs. the previous snapshot; the UI
-   shows it.
-5. **Re-run related verifiers only:** evidence checks, exaggeration/fairness checks and
-   feasibility estimates for stale items.
-6. **Judges re-check:** re-run only judges whose rubric covers the changed sections
-   (mapping in 05), plus the Readiness judge.
-7. Decision: "Confirm final version" / "Revise more" / "Other". Loop with
-   `.dountil(revisionRound, confirmed || round >= maxRounds)`.
-8. On confirm: snapshot with `kind = 'final'`, project status `confirmed`, enable export.
+## Chat and proposals (any time)
+
+Not a stage and not a workflow: one agent call per message (see `02`, "Chat path", and `05`,
+"The assistant"). What matters for the pipeline:
+
+- Accepting a proposal goes through the same path as an inline card edit: apply as the user, mark
+  direct dependents stale, publish `data-changed`.
+- Proposals can be *made* at any time. They can be *accepted* only when no stage is running or
+  waiting.
+- After the project is confirmed, chat still answers questions but can't propose changes.
 
 ## Orchestrator responsibilities (`src/orchestrator/stages.ts`)
 
-- Stage order and prerequisites (S3 needs confirmed S1 and S2 core cards, etc.).
-- `startStage(projectId, stage, mode)` → creates a run (`resourceId = userId`), stores
-  `stage_runs`, streams progress, updates status on finish.
-- `answerDecision(projectId, runId, answer)` → resume (pattern above).
-- `onUserEdit(projectId, cardId, patch)` → save, mark stale via dependency graph, suggest
-  which stages/verifiers to re-run.
-- Budget checks before each stage; usage accounting after.
-- `runAll(projectId, mode)` for `auto`/`simulated` modes (used by evaluation and baselines).
+- Stage order and prerequisites (the table above).
+- `startStage(projectId, stage, mode)`: create the run, store `stage_runs`, forward progress,
+  update the status when it ends.
+- `answerDecision(projectId, runId, answer)`: validate and resume.
+- `applyUserChange(projectId, patch, origin)`: used by card edits and accepted proposals; saves,
+  marks stale, says what to re-run. *(M5)*
+- Budget check before each stage and chat reply; usage accounting after.
+- `runAll(projectId, mode)` for `auto` / `simulated` (evaluation and baselines).

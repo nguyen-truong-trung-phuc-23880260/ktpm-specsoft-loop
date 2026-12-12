@@ -5,11 +5,13 @@ import { BatchDecisionForm } from '@/components/batch-decision-form'
 import { CardBoard } from '@/components/card-board'
 import type { CardLinkView } from '@/components/card-graph'
 import { DecisionForm } from '@/components/decision-form'
+import { RelatedWorkMatrix } from '@/components/related-work-matrix'
 import { RephraseView } from '@/components/rephrase-view'
 import { Button } from '@/components/ui/button'
 import { RephrasingRecord } from '@/domain/rephrase'
 import type { AnyDecisionAnswer, Card, DecisionMode, PendingRequest } from '@/domain/schemas'
 import { isBatchRequest } from '@/domain/schemas'
+import type { MatrixRow } from '@/related-work/store'
 
 type StageRun = { id: string; stage: string; runId: string; status: string; mode: string; error: string | null }
 type Pending = { runId: string; stage: string; request: PendingRequest }
@@ -17,6 +19,7 @@ type Pending = { runId: string; stage: string; request: PendingRequest }
 const STEPS = [
   { id: 's1', title: '1. Rephrase', blurb: 'Say the idea back in plain language until you confirm it.' },
   { id: 's2', title: '2. Decompose', blurb: 'Break the idea into cards and ask what is unclear.' },
+  { id: 's3', title: '3. Related work', blurb: 'Find real papers and check every statement against a quote from them.' },
 ] as const
 
 const EVENTS = ['stage-started', 'progress', 'decision-pending', 'decision-answered', 'stage-finished', 'stage-failed', 'data-changed']
@@ -44,6 +47,7 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [rephrasing, setRephrasing] = useState<RephrasingRecord | null>(null)
   const [cards, setCards] = useState<Card[]>([])
   const [links, setLinks] = useState<CardLinkView[]>([])
+  const [matrix, setMatrix] = useState<MatrixRow[]>([])
   const [log, setLog] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
@@ -51,17 +55,19 @@ export function Workspace({ projectId }: { projectId: string }) {
 
   const refresh = useCallback(async () => {
     try {
-      const [list, project, cardList, linkList] = await Promise.all([
+      const [list, project, cardList, linkList, matrixRows] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
         call<{ rephrasing: unknown }>(`/api/projects/${projectId}`),
         call<Card[]>(`/api/projects/${projectId}/cards`),
         call<CardLinkView[]>(`/api/projects/${projectId}/links`),
+        call<MatrixRow[]>(`/api/projects/${projectId}/related-work`),
       ])
       setRuns(list)
       const parsed = RephrasingRecord.safeParse(project.rephrasing)
       setRephrasing(parsed.success ? parsed.data : null)
       setCards(cardList)
       setLinks(linkList)
+      setMatrix(matrixRows)
       const waiting = list.find((r) => r.status === 'suspended')
       if (!waiting) return setPending(null)
       const { request } = await call<{ request: PendingRequest }>(`/api/projects/${projectId}/decisions/${waiting.runId}`)
@@ -130,7 +136,8 @@ export function Workspace({ projectId }: { projectId: string }) {
         <ol className="flex flex-col gap-2">
           {STEPS.map((step) => {
             const state = stepState(runs, step.id)
-            const blocked = step.id === 's2' && !succeeded('s1')
+            const needs = step.id === 's2' ? 's1' : step.id === 's3' ? 's2' : null
+            const blocked = needs !== null && !succeeded(needs)
             return (
               <li key={step.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
                 <div className="flex flex-col">
@@ -144,7 +151,7 @@ export function Workspace({ projectId }: { projectId: string }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm ${state.tone}`}>{state.label}</span>
-                  <Button type="button" size="sm" variant="outline" disabled={blocked || active} title={blocked ? 'Finish step 1 first' : undefined} onClick={() => void start(step.id, mode)}>
+                  <Button type="button" size="sm" variant="outline" disabled={blocked || active} title={blocked ? `Finish step ${needs?.slice(1)} first` : undefined} onClick={() => void start(step.id, mode)}>
                     {state.label === 'Not started' ? 'Start' : 'Run again'}
                   </Button>
                 </div>
@@ -168,6 +175,8 @@ export function Workspace({ projectId }: { projectId: string }) {
         ))}
 
       {rephrasing && <RephraseView rephrasing={rephrasing} />}
+
+      {(matrix.length > 0 || succeeded('s2')) && <RelatedWorkMatrix projectId={projectId} rows={matrix} onChange={() => void refresh()} />}
 
       <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} />
 

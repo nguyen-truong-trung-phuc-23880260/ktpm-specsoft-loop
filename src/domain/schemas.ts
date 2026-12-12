@@ -34,6 +34,7 @@ export const ClaimEvidenceCard = z.object({
 export type ClaimEvidenceCard = z.infer<typeof ClaimEvidenceCard>
 
 export const EvidenceVerdict = z.enum(['SUPPORTS', 'PARTIAL', 'NOT_ENOUGH_INFO', 'CONTRADICTS'])
+export type EvidenceVerdict = z.infer<typeof EvidenceVerdict>
 
 // Decision points (see planning/04-pipeline.md)
 export const Option = z.object({

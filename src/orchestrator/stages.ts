@@ -48,6 +48,7 @@ export const PIPELINE_ORDER: readonly PipelineStage[] = Stage.options
 const REGISTRY: Partial<Record<StageId, StageDefinition>> = {
   s1: { workflow: 's1Rephrase', title: 'Rephrase', pipeline: true },
   s2: { workflow: 's2Decompose', title: 'Decompose into cards', pipeline: true, requires: ['s1'] },
+  s3: { workflow: 's3RelatedWork', title: 'Related work', pipeline: true, requires: ['s2'] },
   dummy: { workflow: 'dummyStage', title: 'Dummy stage (framework check)', pipeline: false, devOnly: true },
 }
 

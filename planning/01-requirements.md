@@ -1,82 +1,76 @@
-# 01. Requirements (English translation of the assignment)
-
-Source: "ĐỒ ÁN: SPECSOFT LOOP" (Vietnamese). This is a faithful translation and
-restructuring; nothing is added except clearly marked notes.
+# 01. Requirements
 
 ## Summary
 
-**SpecSoft Loop: refining research ideas through evidence and confirmation loops.**
+**SpecSoft Loop: refining app ideas into buildable specifications, through questions, evidence
+and confirmation loops.**
 
-Build a website that helps a user turn a vague research idea into a clear, verifiable research
-specification. The system:
+Build a website that helps a user turn a rough app idea into a clear specification that a
+development team, or an AI coding agent, can build from. The system:
 
 1. rephrases the idea,
-2. decomposes it into problem – gap – contribution – claim – evidence,
-3. researches related work,
-4. proposes options with explanations and examples for the user to confirm,
-5. builds an experiment plan that fits the available resources.
+2. splits it into small cards (problem, users, goals, features, constraints, ...),
+3. researches existing products and candidate technologies,
+4. proposes options with explanations and examples for the user to choose from,
+5. writes testable requirements, a technical design and a build plan that fits the user's
+   resources.
 
-The spec is then reviewed by **several independent judges** to detect weak gaps, over-broad
-claims, unsuitable citations or insufficient experiments. **The user decides** what to revise
-before confirming the final version.
+**Several independent judges** then review the spec for vague requirements, missing pieces,
+unsupported statements and unbuildable plans. **The user decides** what to change before
+confirming the final version. An **AI chat** is available beside every step: the user can ask
+questions, discuss options and request changes.
 
 Creativity is encouraged at every step, but **every improvement must be proven with data, a
 verifier, or a comparison against a baseline**.
 
 ## 1. Why this matters
 
-An initial research idea usually leaves open:
+A first app idea usually leaves open:
 
-- What exactly is the research problem?
-- How far has prior work gone?
-- Does the research gap really exist?
-- Where is the new contribution?
-- Which claims need to be proven?
-- Which experiments are enough to verify those claims?
-- Is the plan feasible with the available resources?
+- Who is it for, and what problem does it solve for them?
+- What do existing products already do? Why would anyone use this one?
+- What belongs in the first version, and what does not?
+- How do we know that a feature is finished and correct?
+- Which data, screens, APIs and technologies are needed?
+- Can this team build it in the time and budget they have?
 
-If the initial specification is unclear, an AI or a research team may go in the wrong
-direction, claim contributions that are too broad, or design unconvincing experiments.
-
-The website moves the user through:
+If the specification is unclear, a team or an AI coding agent fills the holes with guesses and
+builds the wrong thing. The website moves the user through:
 
 ```
-Vague idea → Clear research spec → Backed by sources → Experiment plan
+Rough idea → Clear scope → Checked against the market → Testable requirements → Design and plan
           → Independent critique → Confirmed by the user
 ```
 
-The system does **not** guarantee acceptance at AAAI, NeurIPS or ICML. It only assesses how
-ready the idea is, against criteria such as **originality, significance, soundness, clarity
-and reproducibility**.
-
-(The original document includes illustrative screenshots; students do not need to copy them.)
+The system does **not** guarantee commercial success. It assesses how ready the specification is
+to build from: **clarity, completeness, consistency, feasibility and testability**.
 
 ## 2. Goals: the website must help the user to
 
-1. Rephrase the research idea in plain language.
-2. Split the idea into problem, research question, gap, contribution, claim and evidence.
-3. Research related work from credible sources.
-4. Detect content that is missing, ambiguous or not yet supported by evidence.
-5. Offer options with explanations and examples.
-6. Let the user choose, edit, or enter an "Other" option.
-7. Build a step-by-step experiment plan.
-8. Check feasibility with resources such as an **RTX 3090**.
+1. Rephrase the app idea in plain language.
+2. Split the idea into problem, target users, goals, features, metrics, constraints and open questions.
+3. Research existing products and technologies from real web pages.
+4. Detect content that is missing, ambiguous, contradictory or not supported by evidence.
+5. Choose from options with explanations and examples, or edit, or enter an "Other" answer.
+6. Decide the scope of the first version (MVP, the smallest version worth releasing).
+7. Get testable requirements, a technical design and a step-by-step build plan.
+8. Check feasibility against their team, deadline and budget.
 9. Send the spec through several independent judges.
-10. Let the user decide on revisions and confirm the final version.
+10. Decide on revisions and confirm the final version.
+11. At any point, chat with an assistant that knows the current spec and can propose changes.
 
-## 3. Example input
+## 3. Example input (the running example in all these documents)
 
-> I want to build a method that automatically optimizes prompts over multiple rounds to reduce
-> hallucination when an LLM extracts information from papers.
+> I want to build an app that helps small clinics reduce missed appointments.
 
-The system must **not** write a whole research proposal immediately. It must clarify, one by one:
+The system must **not** write a whole specification immediately. It must clarify, one by one:
 
-- How is hallucination defined?
-- What information does the extraction task extract?
-- Which method optimizes the prompt?
-- Which baselines are compared?
-- Is the main contribution the algorithm or the verifier?
-- Which data and metrics are used?
+- What counts as a missed appointment? Is a late cancellation one?
+- Who uses the app: the receptionist, the patient, or both?
+- How do reminders reach patients: SMS, email, a phone app?
+- Does the clinic already have a booking system that this must connect to?
+- Which patient data may be stored, and which rules apply?
+- How will we know that it works? What reduction, measured over which period?
 
 ## 4. The process
 
@@ -84,228 +78,212 @@ The system must **not** write a whole research proposal immediately. It must cla
 
 Rewrite the idea in simple language to check that the system understood the user.
 
-*Example:* "The system will create multiple prompt versions, run them on the same set of papers,
-detect errors and keep fixing the prompt. The goal is to reduce information the LLM produces
-that the source paper does not support."
+*Example:* "The app keeps a clinic's appointment list and sends each patient a reminder before
+their visit. Patients can confirm or cancel with one tap, so the receptionist can offer a freed
+slot to someone else. Success means fewer empty slots."
 
-Then ask: **"Did I understand your idea correctly?"** The user can:
-- Confirm.
-- Edit.
-- Ask for a different example.
-- Enter their own interpretation.
+Then ask: **"Did I understand your idea correctly?"** The user can confirm, edit, ask for a
+different rephrasing or example, or enter their own interpretation.
 
-*Creative options:* visualize the idea as a diagram, concept map, component list, or an
-animation of the research flow.
+*Creative options:* a concept map, a user-journey sketch, an animation of the main flow.
 
-### Step 2. Decompose the idea
+### Step 2. Split the idea into cards
 
-Split the idea into small **cards**:
-
-| Component | Example |
+| Card type | Example |
 |---|---|
-| Problem | Manual prompts can be unstable |
-| Research question | Does multi-round optimization reduce unsupported claims? |
-| Gap candidate | Current methods don't optimize directly at the claim–evidence level |
-| Contribution | A prompt-optimization framework driven by evidence feedback |
-| Claim | The method reduces unsupported claims |
-| Evidence | Experimental results on held-out data |
-| Constraint | Runs on an RTX 3090 |
-| Open question | Optimize a single prompt or the whole pipeline? |
+| Problem | Empty slots cost small clinics time and income |
+| Target user | Receptionist at a clinic with 1 to 5 doctors |
+| Goal | Fewer appointments are missed without notice |
+| Metric | Share of appointments missed without notice, per month |
+| Feature | Automatic reminder before each appointment |
+| Constraint | Two developers, 10 weeks, hosting under $50 a month |
+| Open question | Must it connect to the clinic's current booking system? |
 
 **Every card has a status:** `CONFIRMED`, `PROPOSED`, `MISSING`, `AMBIGUOUS`, `UNSUPPORTED`, `CONFLICT`.
 
-*Creative options:* show cards as a graph; drag-and-drop to link claims to evidence; color by
-status; propose extra card types suited to each domain.
+*Creative options:* show cards as a graph; drag to link a feature to the problem it addresses;
+colour by status; extra card types for a domain.
 
-### Step 3. Research related work
+### Step 3. Research existing products and technologies
 
-Generate search keywords, collect relevant papers and build a **comparison table**:
+Generate searches, read real web pages and build a **comparison table** (illustrative rows):
 
-| Work | What it did | Feedback used | What still needs research |
-|---|---|---|---|
-| OPRO | LLM proposes new prompts from old prompts and scores | Aggregate score | No per-claim error analysis |
-| PromptBreeder | Evolves prompts and mutation prompts | Fitness | Can need many model calls |
-| TextGrad | Uses textual feedback | LLM feedback | Judge may be biased |
-| DSPy | Optimizes multiple modules in a pipeline | Downstream metric | Needs a clearly defined metric |
+| Name | Kind | What it does | Who it is for | Price or licence | Known limits |
+|---|---|---|---|---|---|
+| Product A | product | Sends SMS reminders from its own calendar | Dental practices | From $X a month | Reviewers say it cannot import an existing calendar |
+| Service B | technology | API for sending SMS | Developers | $Y per message | Sender registration needed in some countries |
 
-**Every statement must link to a specific source.**
+**Every statement must link to a specific page and quote it.**
 
-*Creative options:* citation graph; research timeline; similarity map between papers; a
-source-reliability score; warnings when a source is too old or doesn't directly support the claim.
+*Creative options:* a feature-by-product grid, a positioning map, a source-reliability score,
+warnings when a page is old or is written by a competitor.
 
-### Step 4. Propose the research gap
+### Step 4. Choose the opportunity and the scope
 
-A gap must **not** be produced as: "I haven't seen an identical paper, so this is a gap."
-The system must make explicit:
+A reason to build this must **not** be produced as: "I haven't seen an identical app, so nobody
+does this." The system must make explicit:
 
-- What prior work achieved.
-- What limitation remains.
-- Why that limitation matters.
-- Which experiment could test it.
+- What existing products already do.
+- What need stays unmet, and for whom.
+- Why that matters.
+- How to test it cheaply before building (an interview, a landing page, a prototype).
 
-*Example gap candidate:* "Current prompt-optimization methods may use an aggregate score or
-textual feedback. It is unclear whether splitting the output into individual claims, checking
-evidence independently, and using claim-level errors as feedback reduces unsupported claims
-within the same inference budget."
+The user chooses a direction. The options are written for the idea; for the running example:
 
-The user chooses:
-- **A. Focus on the prompt-optimization algorithm**: novelty in mutation, selection or search.
-- **B. Focus on a claim–evidence verifier**: novelty in how hallucination is checked.
-- **C. Focus on human-in-the-loop**: novelty in how the user confirms and steers the process.
-- **D. Combination**: one main contribution plus secondary ones.
+- **A. A missing capability**: do something existing products do not.
+- **B. A neglected group**: serve very small clinics that existing products ignore.
+- **C. Simpler or cheaper**: do less, with much less setup.
+- **D. Own use or learning**: an internal tool or a course project; it does not have to beat the market.
 - **E. Other**: the user enters their own direction.
 
-*Creative options:* new ways to find gaps are allowed, **but the gap must be proven with
-literature, not only the LLM's subjective judgment.**
+Then the user decides, feature by feature, what is in the first version (must / should / could /
+not now). What is left out is written down as a **non-goal**.
 
-### Step 5. Build contributions and claims
+*Creative options:* new ways to find opportunities are allowed, **but an unmet need must be
+backed by a source, not only by the LLM's opinion.**
 
-*Example clear contributions:*
-- A multi-round prompt-optimization framework using claim-level evidence feedback.
-- A verifier distinguishing claims that are supported, lack evidence, or contradict evidence.
-- An experiment comparing scalar feedback, textual feedback and claim-level feedback.
-- A configuration runnable on a limited GPU or API budget.
+### Step 5. Write requirements
 
-**Claim–Evidence Card** (example):
-- **Claim:** The method reduces unsupported claims.
-- **Baselines:** Human prompt, self-refine, OPRO-style optimizer.
-- **Metric:** Unsupported claim rate.
-- **Evidence:** Results on validation and hidden test sets.
-- **Refutation condition:** No stable improvement, or a significant drop in coverage.
+Each feature in scope becomes functional requirements:
 
-*Creative options:* contributions about methods, evaluators, a new dataset/benchmark, a new
-visualization, new insights from the optimization process. **Every contribution must have a
-way to be verified.**
+- **FR-1. Send a reminder.** As a receptionist, I want patients to be reminded automatically, so
+  that I do not have to call them.
+- **Priority:** must.
+- **Acceptance criteria:** *Given* an appointment tomorrow at 10:00 with a valid phone number,
+  *when* it is 24 hours before the appointment, *then* the patient receives one reminder with the
+  date, time and clinic name.
+- **Edge cases:** the appointment is created less than 24 hours ahead; the number is invalid.
 
-### Step 6. Design experiments
+Quality requirements need a **target and a way to check it**: not "reminders are reliable" but
+"at least 99% of reminders are handed to the SMS provider within 5 minutes of their due time,
+checked from the send log".
 
-Generate a step-by-step experiment plan. Example:
+**Every requirement must have a way to be verified.**
 
-- **Experiment 1: baseline comparison.** Human-written prompt; self-refine; random mutation;
-  OPRO-style optimization; proposed method. All methods must use the same **model, dataset,
-  token budget, number of LLM calls and run conditions**.
-- **Experiment 2: quality evaluation.** Metrics may include claim precision and recall,
-  evidence support rate, unsupported claim rate, contradiction rate, token cost, latency,
-  JSON validity.
-- **Experiment 3: ablation.** Remove in turn: claim decomposition, evidence verifier, textual
-  feedback, candidate diversity, user confirmation.
-- **Experiment 4: generalization.** Test the final prompt on data not used during optimization,
-  other paper types, other domains, other models if budget allows.
+### Step 6. Design the solution
 
-*Creative options:* visual error analysis, quality–cost Pareto frontier, early stopping,
-behavioral clustering, active selection of the most promising candidates.
+Generate a technical design that covers the requirements: technology choices with the
+alternatives that were rejected and why, components, data model, API, and screens. Every "must"
+requirement must be traceable to the parts that implement it.
 
-### Step 7. Check feasibility
+*Creative options:* generated diagrams, clickable wireframes, a threat checklist.
 
-The system must estimate: model used, VRAM, number of candidates, number of rounds, number of
-evaluation samples, token or API cost, experiment time.
+### Step 7. Plan the build and check feasibility
 
-*Example configuration:* Model 7B–8B 4-bit; 5 seed prompts; 10 candidates per round; 10 rounds;
-dev set 50 samples; validation set 300 samples; top 5 candidates fully evaluated.
+Break the work into milestones and tasks, then compute (with code, not with an LLM): total
+effort with its uncertainty, calendar time for this team, and running cost per month. Compare
+with the user's constraints. If the plan does not fit, propose ways to shrink it, each
+re-estimated.
 
-The system may propose scaling down if the plan exceeds an RTX 3090.
+*Example configuration:* 2 people, 15 hours a week each, 10 weeks, $50 a month for hosting and SMS.
 
-*Creative options:* GPU estimator, cost simulator, evaluation cascade, dashboard of actual time
-and cost.
+### Step 8. Produce the application specification
 
-### Step 8. Produce the research spec
-
-The draft spec contains:
-1. Problem statement
-2. Research questions
-3. Related-work matrix
-4. Research gap
-5. Proposed approach
-6. Expected contributions
-7. Claim–evidence matrix
-8. Experimental protocol
-9. Baselines and metrics
-10. Ablation plan
-11. Compute budget
-12. Risks and limitations
-13. Open issues
-14. Decision history
+1. Summary (the idea in plain language, glossary)
+2. Problem, goals and success metrics
+3. Target users
+4. Market and technology research
+5. Positioning and scope (including non-goals)
+6. Functional requirements with acceptance criteria
+7. Quality requirements
+8. Architecture and technology choices
+9. Data model
+10. API and other interfaces
+11. Screens and flows
+12. Build plan and estimate
+13. Traceability matrix (requirement → design → task)
+14. Risks, assumptions and open issues
+15. Decision history
 
 ### Step 9. Independent judges
 
 | Judge | Checks |
 |---|---|
-| 1. Research Gap Judge | Is the gap actually supported by the literature? |
-| 2. Contribution Judge | Is the contribution new, clear, not exaggerated? |
-| 3. Experiment Judge | Are the experiments enough to prove the claims? |
-| 4. Evidence Judge | Do citations really support the content they're attached to? |
-| 5. Conference Readiness Judge | Originality, significance, soundness, clarity, reproducibility |
+| 1. Scope | Is the problem clear? Does the first version serve the goals? Is the opportunity supported? |
+| 2. Requirements | Are requirements testable, unambiguous, complete and free of contradictions? |
+| 3. Design | Does the design cover every "must" requirement? Is it coherent, safe and not over-built? |
+| 4. Evidence | Do the quoted pages really support the statements they are attached to? |
+| 5. Build Readiness | Clarity, completeness, consistency, feasibility, testability |
 
-Judges may use different LLMs; the same LLM with independent context and prompts; or
-rule-based verifiers combined with LLM judges. **Judges must evaluate independently before
-seeing each other's comments.**
+Judges may use different LLMs; the same LLM with independent context and prompts; or rule-based
+checks combined with LLM judges. **Judges must evaluate independently before seeing each other's
+comments.**
 
-*Example finding:* **Issue:** the generalization claim is too broad. **Reason:** experiments use
-only scientific papers. **Severity:** MAJOR. **Suggestion:** narrow the claim or add domains.
+*Example finding:* **Issue:** the spec promises offline use, but every screen needs the server.
+**Reason:** no component stores data on the device. **Severity:** MAJOR. **Suggestion:** drop the
+promise or add local storage and sync.
 
 ### Step 10. The user decides on revisions
 
-The system aggregates the judges' opinions and offers choices. Example:
+The system combines the judges' opinions and offers choices. Example:
 
-> The current claim says the method works across many domains, but the experiments cover only
-> one domain. How do you want to handle this?
-> - **A. Narrow the claim**: only claim results on scientific papers.
-> - **B. Extend the experiments**: add finance or real-estate domains.
-> - **C. Turn it into a research question**: don't claim generalization before there is evidence.
-> - **D. Other**: user enters their own direction.
+> The spec says the receptionist can work offline, but the design needs the server for every
+> screen. How do you want to handle this?
+> - **A. Narrow the requirement**: offline shows today's list, read-only.
+> - **B. Extend the design**: add local storage and sync, with the extra effort shown.
+> - **C. Postpone it**: move offline use to a later version and list it as a non-goal.
+> - **D. Other**: the user enters their own direction.
 
 After the user chooses:
 
 ```
-Edit spec → Show what changed → Re-run related verifiers → Judges re-check → User confirms final version
+Edit spec → Show what changed → Re-run related checks → Judges re-check → User confirms final version
 ```
+
+### At any step: the AI chat
+
+Chat sits beside the workflow. It does not replace the steps or the decision forms.
+
+- The user can ask about the spec, a card, an option or a finding, and get an answer based on the
+  current spec and the saved research.
+- The user can ask for a change in their own words ("make reminders also work by email"). The
+  assistant answers with a **proposed change** shown as a before/after. Nothing changes until the
+  user accepts it.
+- While a question is waiting, the assistant can help the user answer it and fill in a draft
+  answer. The user still submits it.
+- The assistant never confirms a card, never answers a decision itself, and states facts about
+  other products only from the saved, quoted research.
 
 ## 5. Mandatory features
 
-1. Enter a research idea.
+1. Enter an app idea and the available resources.
 2. Rephrase the idea.
-3. Decompose into problem, gap, claim, contribution and evidence.
-4. Search for and manage sources.
-5. Build the related-work table.
-6. Detect ambiguity and conflicts.
+3. Split it into cards with statuses.
+4. Search for and manage sources (web pages).
+5. Build the comparison table of products and technologies.
+6. Detect ambiguity, gaps and conflicts.
 7. Generate options with explanations, examples and Other.
 8. Store user decisions.
-9. Generate the experiment plan.
-10. Estimate resources.
-11. Generate the research spec.
+9. Generate requirements with acceptance criteria, and a technical design.
+10. Generate the build plan and estimate effort, time and cost.
+11. Generate the application spec.
 12. Run multiple independent judges.
-13. Summarize points of agreement and disagreement.
+13. Summarize where judges agree and disagree.
 14. Let the user decide on revisions.
 15. Manage versions and show diffs.
 16. Export the final spec.
+17. Chat with an assistant that can propose changes to the spec.
 
 ## 6. Deliverables
 
-- A working website.
-- Source code.
+- A working website and its source code.
 - Architecture documentation.
 - A dataset or set of test use cases.
-- The prompts of the generator and of each judge.
-- The citation/evidence checking mechanism.
+- The prompts of the generators and of each judge.
+- The evidence-checking mechanism.
 - **At least two baselines.**
 - A system evaluation report.
 - A demo video.
-- One complete research spec produced by the system.
+- One complete application spec produced by the system.
 
-**Graded highly:** proposing a new mechanism and proving it helps to:
-- reduce claims without evidence,
-- detect gaps better,
+**Graded highly:** proposing a new mechanism and proving that it helps to:
+
+- reduce statements without evidence,
+- find a better-supported opportunity and scope,
 - reduce unnecessary questions,
 - reduce judge bias,
-- produce a more complete experiment plan,
+- produce more complete and testable requirements, designs and plans,
 - reduce the time or cost of completing a spec.
-
-## 7. Creative directions (all optional)
-
-How the spec is decomposed; how sources are found and assessed; how gaps are detected; how
-options are generated for the user; how judge disagreement is measured; how claim–evidence is
-visualized; how the number of confirmation questions is optimized; how experiment resources are
-estimated; how wrong citations are prevented; how exaggerated claims are detected.
 
 **Every improvement must answer:** what problem does it solve, how was it tested, and is the
 result better than the baseline?

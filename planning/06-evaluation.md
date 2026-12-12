@@ -1,76 +1,89 @@
 # 06. Evaluation (baselines, datasets, metrics, report)
 
-The assignment requires **≥ 2 baselines**, a **test dataset / use cases**, and a **system
-evaluation report**, and grades proof that the system's mechanisms improve results. Build the
-evaluation harness early (milestone M2) and run it after every major milestone.
+The project needs **≥ 2 baselines**, a **test dataset / use cases**, and a **system evaluation
+report**, and grades proof that its mechanisms improve results. The harness exists since M2; run
+it after every major milestone.
 
 ## Pipelines to compare
 
-All variants are registered Mastra workflows taking `{ idea, mode: 'simulated', userProfile }`
-and returning the final spec JSON, so they run under the same experiment runner.
+All variants are registered Mastra workflows that take
+`{ idea, resources, mode: 'simulated', userProfile }` and return the final spec as JSON (the same
+shape as the JSON export), so they run under the same experiment runner.
 
 | ID | Variant | Purpose |
 |---|---|---|
-| **B1** | **Single-shot**: one generator call writes the whole spec from the idea. No search, no verification, no questions, no judges | Baseline 1 (required) |
-| **B2** | **RAG + single pass**: search related work, then one call writes the spec with citations; no quote verification, no decision points, one judge, no revision loop | Baseline 2 (required) |
+| **B1** | **Single-shot**: one generator call writes the whole spec from the idea. No research, checks, questions or judges | Baseline 1 (required). What a user gets from a plain chatbot |
+| **B2** | **Research + single pass**: web search, then one call writes the spec with sources; no quote check, no questions, one judge, no revision loop | Baseline 2 (required) |
 | **FULL** | The complete pipeline (simulated user) | The system |
-| A1 | FULL without quote grounding/evidence checker | Ablation: evidence mechanism |
+| A1 | FULL without the quote and support checks | Ablation: evidence mechanism |
 | A2 | FULL with one judge instead of five | Ablation: multi-judge |
 | A3 | FULL without question prioritization (ask everything) | Ablation: question budget |
-| A4 | FULL without targeted re-runs (re-run everything on revision) | Ablation: staleness graph (cost) |
+| A4 | FULL without targeted re-runs (re-run everything on revision) | Ablation: staleness (cost) |
 | A5 | FULL with all judges on the same model | Ablation: judge diversity / bias |
+| A6 | FULL without the requirement and design checks in code | Ablation: rule-based checks |
+
+Chat is not part of any variant: it needs a person. It is tested with scripted conversations (see
+`08`) and in the human check below.
 
 ## Datasets (`src/eval/datasets/`, loaded into Mastra datasets)
 
-1. **Use cases (20–40 items):** research ideas across domains (NLP, CV, RL, HCI, systems...),
-   including the brief's example. Each item: `idea`, `domain`, `resources` (e.g. RTX 3090,
-   API budget), and a **hidden user profile** for the simulated user: true intent, preferred
-   contribution direction, definitions the user would give, constraints. Also a short list of
-   **must-have spec facts** (ground truth) the final spec should contain.
-2. **Seeded-defect specs (30–60 items):** take good specs and inject one known defect each:
-   over-broad claim, citation that doesn't support its sentence, fabricated reference, missing
-   baseline, unequal budgets across baselines, gap without literature support, infeasible
-   compute. Ground truth = defect type + location. Used to evaluate judges and verifiers.
-3. **Citation-support pairs (100+):** (statement, source passage, label) for the evidence
-   checker, labeled by hand from real papers; include hard negatives.
+1. **Use cases (20–40 items), `use-cases.v2.json`:** app ideas across kinds (consumer mobile app,
+   internal business tool, marketplace, developer tool, hardware-connected, public service...),
+   including the running example. Each item: `idea`, `domain`, `resources`, a **hidden user
+   profile** for the simulated user (true intent, definitions, preferred direction, limits), and
+   `mustHave`: facts the final spec must contain. Include ideas that should *not* be built for the
+   market (own use), and some whose resources are clearly too small.
+2. **Seeded-defect specs (30–60 items):** good specs with exactly one injected defect: vague
+   requirement, missing acceptance criteria, "must" requirement without design, two contradicting
+   requirements, personal data without a rule, quote that doesn't support its statement, invented
+   product, opportunity supported only by a competitor's page, plan far beyond the resources.
+   Ground truth = defect type + location. Used for judges and checks.
+3. **Quote-support pairs (100+), `quote-support.v1.json`:** (statement, passage from a real
+   product page, documentation, review or forum, label) for the verifier, labelled by hand;
+   include hard negatives: a changed price or limit, "some users" turned into "users", a planned
+   feature presented as existing, a claim about a rival presented as fact.
 
 ## Metrics → graded claims
 
 | Graded improvement | Metric | How measured |
 |---|---|---|
-| Fewer claims without evidence | Unsupported-claim rate | Claims whose evidence has no verified `SUPPORTS` check ÷ claims (scorer, deterministic) |
-| Fewer wrong citations | Citation validity | Resolvable + quote found + verdict SUPPORTS, on a sampled set double-checked by hand |
-| Better gap detection | Gap support score; gap defect recall | Gap judge + seeded "unsupported gap" defects caught |
-| Fewer unnecessary questions | Questions asked per project; % of questions whose answer changed the spec | Decision logs (simulated user); compare A3 vs FULL at equal final quality |
-| Less judge bias | Judge calibration | Recall/precision on seeded defects; leniency on clean specs; self-family preference gap; agreement stats (A2, A5 vs FULL) |
-| More complete experiment plan | Plan completeness | Checklist scorer: every claim has an experiment, baselines, metrics, ablation, held-out set, refutation condition, equal budgets |
-| Less time/cost | Tokens, $, wall time, # LLM calls | `usage_events`; A4 vs FULL for revisions |
-| Faithful to user intent | Intent match | LLM-judge (different family) compares final spec with hidden profile + must-have facts; spot-check by hand |
+| Fewer statements without evidence | Unsupported-statement rate | Statements about products or technologies without a verified `SUPPORTS` check ÷ all such statements (code) |
+| Fewer wrong sources | Source validity | Page readable + quote found + verdict SUPPORTS; a sample is checked again by hand |
+| Better-supported opportunity | Differentiator support; defect recall | Share of chosen differentiators with independent support; seeded "unsupported opportunity" defects caught |
+| Fewer unnecessary questions | Questions asked per project; % of answers that changed the spec | Decision logs; A3 vs FULL at equal final quality |
+| Less judge bias | Judge calibration | Recall/precision on seeded defects; leniency on clean specs; own-family preference; agreement (A2, A5 vs FULL) |
+| More testable requirements | Testable-requirement rate | Requirements with ≥ 1 acceptance criterion and no unresolved `vague` issue ÷ all (code) |
+| More complete design and plan | Traceability coverage | "Must" requirements with a design element **and** a task ÷ all "must" requirements (code) |
+| Buildable without asking | Open implementer questions | An LLM from a different family plays the developer and lists what it must ask before it can start; count the blocking ones. Fewer is better |
+| Less time/cost | Tokens, $, wall time, LLM calls | `usage_events`; A4 vs FULL for revisions |
+| Faithful to the user's intent | Intent match | LLM judge (different family) compares the spec with the hidden profile and `mustHave`; spot-check by hand |
 
-Report mean ± standard deviation (or 95% CI with bootstrap) over items, and run each variant
-2–3 times to measure variance. Use the same models, budgets and datasets for all variants.
+B1 and B2 don't produce our links and checks. To be fair, the same extraction step turns every
+variant's spec text into requirements and statements before scoring, FULL included.
+
+Report mean ± standard deviation (or a 95% bootstrap interval) over items, and run each variant
+2–3 times to measure variance. Use the same models, budgets and datasets for all variants. Web
+pages change: record the pages once and let all variants read them from `source_cache`.
 
 ## Mastra pieces
 
-**Scorers** (`src/mastra/scorers/`): deterministic where possible, LLM-judged only where
-needed. Example (type-checked against 1.89):
+**Scorers** (`src/mastra/scorers/`): code where possible, an LLM judge only where needed.
 
 ```ts
 import { createScorer } from '@mastra/core/evals'
 
-export const unsupportedClaimRate = createScorer({
-  id: 'unsupported-claim-rate',
-  description: 'Share of claims with a verified supporting source (1 = all supported).',
+export const testableRequirementRate = createScorer({
+  id: 'testable-requirement-rate',
+  description: 'Share of requirements that can be verified (1 = all).',
 })
   .preprocess(({ run }) => {
-    const spec = run.output as { claims?: Array<{ evidence: Array<{ verdict: string }> }> }
-    const claims = spec?.claims ?? []
-    const unsupported = claims.filter(c => !c.evidence.some(e => e.verdict === 'SUPPORTS')).length
-    return { total: claims.length, unsupported }
+    const spec = run.output as { requirements?: Array<{ acceptanceCriteria: unknown[]; vague: boolean }> }
+    const all = spec?.requirements ?? []
+    return { total: all.length, testable: all.filter(r => r.acceptanceCriteria.length > 0 && !r.vague).length }
   })
   .generateScore(({ results }) => {
-    const { total, unsupported } = results.preprocessStepResult
-    return total === 0 ? 0 : 1 - unsupported / total
+    const { total, testable } = results.preprocessStepResult
+    return total === 0 ? 0 : testable / total
   })
 ```
 
@@ -79,14 +92,14 @@ Register scorers on the Mastra instance (`scorers: { ... }`).
 **Datasets and experiments:**
 
 ```ts
-const dataset = await mastra.datasets.create({ name: 'use-cases-v1' })
-await dataset.addItems({ items: useCases.map(u => ({ input: { idea: u.idea, mode: 'simulated', userProfile: u.profile }, groundTruth: u.mustHave })) })
+const dataset = await mastra.datasets.create({ name: 'use-cases-v2' })
+await dataset.addItems({ items: useCases.map(u => ({ input: { idea: u.idea, resources: u.resources, mode: 'simulated', userProfile: u.profile }, groundTruth: { mustHave: u.mustHave } })) })
 
 const summary = await dataset.startExperiment({
-  name: 'FULL-2026-12-20',
+  name: 'FULL-<date>',
   targetType: 'workflow',
-  targetId: 'fullPipeline',          // also 'baselineSingleShot', 'baselineRag', ablations
-  scorers: ['unsupported-claim-rate', 'plan-completeness', 'intent-match'],
+  targetId: 'fullPipeline',          // also 'baselineSingleShot', 'baselineResearch', ablations
+  scorers: ['unsupported-statement-rate', 'testable-requirement-rate', 'traceability-coverage', 'intent-match'],
 })
 ```
 
@@ -94,21 +107,25 @@ Compare experiments side by side in Studio (Experiments → Compare) or via the 
 export results to `src/eval/report/` for the written report.
 
 Important: **experiment runs can't answer suspended steps**, which is why every decision point
-has `simulated` and `auto` modes. Keep dataset items isolated (each creates its own project).
-Dataset versions are tracked by Mastra, so experiments are reproducible.
+has `simulated` and `auto` modes. Each item creates its own project. Mastra tracks dataset
+versions, so experiments are reproducible.
 
 ## Human check
 
-Have 2–3 people rate 10 final specs (FULL vs B2, blind) on clarity, soundness and usefulness
-(1–5), and time a few real users completing a spec with the website. Small, but it validates
-the automatic metrics.
+Have 2–3 people rate 10 final specs (FULL vs B2, blind) on clarity, completeness and "could I
+build from this?" (1–5). Watch a few real users complete a spec with the website: time it, and
+note whether they used chat, for what, and how many proposals they accepted. Small, but it
+validates the automatic metrics.
+
+*Optional, strong evidence:* give the same coding agent a FULL spec and a B1 spec of the same
+idea, and compare how many of a fixed list of acceptance tests each result passes.
 
 ## Evaluation report outline (deliverable)
 
-1. System overview and mechanisms claimed as contributions.
+1. System overview and the mechanisms claimed as contributions.
 2. Datasets (with examples), baselines, ablations, models, budgets.
-3. Results tables per metric; Pareto plot quality vs. cost.
+3. Results tables per metric; quality vs. cost plot.
 4. Judge analysis: calibration on seeded defects, agreement, bias checks.
 5. Question-budget analysis.
 6. Error analysis with concrete failure cases.
-7. Limitations and threats to validity (simulated users, LLM-judged metrics).
+7. Limitations and threats to validity (simulated users, LLM-judged metrics, changing web pages).

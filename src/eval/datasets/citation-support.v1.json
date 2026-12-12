@@ -1,0 +1,653 @@
+{
+  "name": "citation-support-v1",
+  "version": 1,
+  "created": "2026-12-12",
+  "description": "Pairs of (statement, passage from a real paper) labelled for whether the passage supports the statement. Used to measure the support verifier (planning/05-agents-tools-judges.md, planning/06-evaluation.md).",
+  "labels": {
+    "SUPPORTS": "the passage says what the statement says",
+    "PARTIAL": "part of the statement is supported; a detail, number or the generality is not",
+    "NOT_ENOUGH_INFO": "the passage is on the topic but does not say it",
+    "CONTRADICTS": "the passage says the opposite or a different value"
+  },
+  "review": "DRAFT. Statements and labels were written by Claude from real arXiv abstracts. Passages are verbatim (checked by a test). No human has reviewed the labels yet; review before using the numbers to compare models.",
+  "sources": [
+    {
+      "id": "2309.03409",
+      "title": "Large Language Models as Optimizers",
+      "url": "https://arxiv.org/abs/2309.03409",
+      "abstract": "Optimization is ubiquitous. While derivative-based algorithms have been powerful tools for various problems, the absence of gradient imposes challenges on many real-world applications. In this work, we propose Optimization by PROmpting (OPRO), a simple and effective approach to leverage large language models (LLMs) as optimizers, where the optimization task is described in natural language. In each optimization step, the LLM generates new solutions from the prompt that contains previously generated solutions with their values, then the new solutions are evaluated and added to the prompt for the next optimization step. We first showcase OPRO on linear regression and traveling salesman problems, then move on to our main application in prompt optimization, where the goal is to find instructions that maximize the task accuracy. With a variety of LLMs, we demonstrate that the best prompts optimized by OPRO outperform human-designed prompts by up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks. Code at https://github.com/google-deepmind/opro."
+    },
+    {
+      "id": "2201.11903",
+      "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "url": "https://arxiv.org/abs/2201.11903",
+      "abstract": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier."
+    },
+    {
+      "id": "2203.11171",
+      "title": "Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+      "url": "https://arxiv.org/abs/2203.11171",
+      "abstract": "Chain-of-thought prompting combined with pre-trained large language models has achieved encouraging results on complex reasoning tasks. In this paper, we propose a new decoding strategy, self-consistency, to replace the naive greedy decoding used in chain-of-thought prompting. It first samples a diverse set of reasoning paths instead of only taking the greedy one, and then selects the most consistent answer by marginalizing out the sampled reasoning paths. Self-consistency leverages the intuition that a complex reasoning problem typically admits multiple different ways of thinking leading to its unique correct answer. Our extensive empirical evaluation shows that self-consistency boosts the performance of chain-of-thought prompting with a striking margin on a range of popular arithmetic and commonsense reasoning benchmarks, including GSM8K (+17.9%), SVAMP (+11.0%), AQuA (+12.2%), StrategyQA (+6.4%) and ARC-challenge (+3.9%)."
+    },
+    {
+      "id": "2406.07496",
+      "title": "TextGrad: Automatic \"Differentiation\" via Text",
+      "url": "https://arxiv.org/abs/2406.07496",
+      "abstract": "AI is undergoing a paradigm shift, with breakthroughs achieved by systems orchestrating multiple large language models (LLMs) and other complex components. As a result, developing principled and automated optimization methods for compound AI systems is one of the most important new challenges. Neural networks faced a similar challenge in its early days until backpropagation and automatic differentiation transformed the field by making optimization turn-key. Inspired by this, we introduce TextGrad, a powerful framework performing automatic ``differentiation'' via text. TextGrad backpropagates textual feedback provided by LLMs to improve individual components of a compound AI system. In our framework, LLMs provide rich, general, natural language suggestions to optimize variables in computation graphs, ranging from code snippets to molecular structures. TextGrad follows PyTorch's syntax and abstraction and is flexible and easy-to-use. It works out-of-the-box for a variety of tasks, where the users only provide the objective function without tuning components or prompts of the framework. We showcase TextGrad's effectiveness and generality across a diverse range of applications, from question answering and molecule optimization to radiotherapy treatment planning. Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions, improves prompts for reasoning, designs new druglike small molecules with desirable in silico binding, and designs radiation oncology treatment plans with high specificity. TextGrad lays a foundation to accelerate the development of the next-generation of AI systems."
+    },
+    {
+      "id": "2309.16797",
+      "title": "Promptbreeder: Self-Referential Self-Improvement Via Prompt Evolution",
+      "url": "https://arxiv.org/abs/2309.16797",
+      "abstract": "Popular prompt strategies like Chain-of-Thought Prompting can dramatically improve the reasoning abilities of Large Language Models (LLMs) in various domains. However, such hand-crafted prompt-strategies are often sub-optimal. In this paper, we present Promptbreeder, a general-purpose self-referential self-improvement mechanism that evolves and adapts prompts for a given domain. Driven by an LLM, Promptbreeder mutates a population of task-prompts, and subsequently evaluates them for fitness on a training set. Crucially, the mutation of these task-prompts is governed by mutation-prompts that the LLM generates and improves throughout evolution in a self-referential way. That is, Promptbreeder is not just improving task-prompts, but it is also improving the mutationprompts that improve these task-prompts. Promptbreeder outperforms state-of-the-art prompt strategies such as Chain-of-Thought and Plan-and-Solve Prompting on commonly used arithmetic and commonsense reasoning benchmarks. Furthermore, Promptbreeder is able to evolve intricate task-prompts for the challenging problem of hate speech classification."
+    },
+    {
+      "id": "2210.03629",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "abstract": "While large language models (LLMs) have demonstrated impressive capabilities across tasks in language understanding and interactive decision making, their abilities for reasoning (e.g. chain-of-thought prompting) and acting (e.g. action plan generation) have primarily been studied as separate topics. In this paper, we explore the use of LLMs to generate both reasoning traces and task-specific actions in an interleaved manner, allowing for greater synergy between the two: reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources, such as knowledge bases or environments, to gather additional information. We apply our approach, named ReAct, to a diverse set of language and decision making tasks and demonstrate its effectiveness over state-of-the-art baselines, as well as improved human interpretability and trustworthiness over methods without reasoning or acting components. Concretely, on question answering (HotpotQA) and fact verification (Fever), ReAct overcomes issues of hallucination and error propagation prevalent in chain-of-thought reasoning by interacting with a simple Wikipedia API, and generates human-like task-solving trajectories that are more interpretable than baselines without reasoning traces. On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples. Project site with code: https://react-lm.github.io"
+    },
+    {
+      "id": "2211.01910",
+      "title": "Large Language Models Are Human-Level Prompt Engineers",
+      "url": "https://arxiv.org/abs/2211.01910",
+      "abstract": "By conditioning on natural language instructions, large language models (LLMs) have displayed impressive capabilities as general-purpose computers. However, task performance depends significantly on the quality of the prompt used to steer the model, and most effective prompts have been handcrafted by humans. Inspired by classical program synthesis and the human approach to prompt engineering, we propose Automatic Prompt Engineer (APE) for automatic instruction generation and selection. In our method, we treat the instruction as the \"program,\" optimized by searching over a pool of instruction candidates proposed by an LLM in order to maximize a chosen score function. To evaluate the quality of the selected instruction, we evaluate the zero-shot performance of another LLM following the selected instruction. Experiments on 24 NLP tasks show that our automatically generated instructions outperform the prior LLM baseline by a large margin and achieve better or comparable performance to the instructions generated by human annotators on 19/24 tasks. We conduct extensive qualitative and quantitative analyses to explore the performance of APE. We show that APE-engineered prompts can be applied to steer models toward truthfulness and/or informativeness, as well as to improve few-shot learning performance by simply prepending them to standard in-context learning prompts. Please check out our webpage at https://sites.google.com/view/automatic-prompt-engineer."
+    },
+    {
+      "id": "2305.14314",
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "url": "https://arxiv.org/abs/2305.14314",
+      "abstract": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training."
+    },
+    {
+      "id": "2303.17651",
+      "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+      "url": "https://arxiv.org/abs/2303.17651",
+      "abstract": "Like humans, large language models (LLMs) do not always generate the best output on their first try. Motivated by how humans refine their written text, we introduce Self-Refine, an approach for improving initial outputs from LLMs through iterative feedback and refinement. The main idea is to generate an initial output using an LLMs; then, the same LLMs provides feedback for its output and uses it to refine itself, iteratively. Self-Refine does not require any supervised training data, additional training, or reinforcement learning, and instead uses a single LLM as the generator, refiner, and feedback provider. We evaluate Self-Refine across 7 diverse tasks, ranging from dialog response generation to mathematical reasoning, using state-of-the-art (GPT-3.5, ChatGPT, and GPT-4) LLMs. Across all evaluated tasks, outputs generated with Self-Refine are preferred by humans and automatic metrics over those generated with the same LLM using conventional one-step generation, improving by ~20% absolute on average in task performance. Our work demonstrates that even state-of-the-art LLMs like GPT-4 can be further improved at test time using our simple, standalone approach."
+    },
+    {
+      "id": "2310.03714",
+      "title": "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines",
+      "url": "https://arxiv.org/abs/2310.03714",
+      "abstract": "The ML community is rapidly exploring techniques for prompting language models (LMs) and for stacking them into pipelines that solve complex tasks. Unfortunately, existing LM pipelines are typically implemented using hard-coded \"prompt templates\", i.e. lengthy strings discovered via trial and error. Toward a more systematic approach for developing and optimizing LM pipelines, we introduce DSPy, a programming model that abstracts LM pipelines as text transformation graphs, i.e. imperative computational graphs where LMs are invoked through declarative modules. DSPy modules are parameterized, meaning they can learn (by creating and collecting demonstrations) how to apply compositions of prompting, finetuning, augmentation, and reasoning techniques. We design a compiler that will optimize any DSPy pipeline to maximize a given metric. We conduct two case studies, showing that succinct DSPy programs can express and optimize sophisticated LM pipelines that reason about math word problems, tackle multi-hop retrieval, answer complex questions, and control agent loops. Within minutes of compiling, a few lines of DSPy allow GPT-3.5 and llama2-13b-chat to self-bootstrap pipelines that outperform standard few-shot prompting (generally by over 25% and 65%, respectively) and pipelines with expert-created demonstrations (by up to 5-46% and 16-40%, respectively). On top of that, DSPy programs compiled to open and relatively small LMs like 770M-parameter T5 and llama2-13b-chat are competitive with approaches that rely on expert-written prompt chains for proprietary GPT-3.5. DSPy is available at https://github.com/stanfordnlp/dspy"
+    },
+    {
+      "id": "2303.11366",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "abstract": "Large language models (LLMs) have been increasingly used to interact with external environments (e.g., games, compilers, APIs) as goal-driven agents. However, it remains challenging for these language agents to quickly and efficiently learn from trial-and-error as traditional reinforcement learning methods require extensive training samples and expensive model fine-tuning. We propose Reflexion, a novel framework to reinforce language agents not by updating weights, but instead through linguistic feedback. Concretely, Reflexion agents verbally reflect on task feedback signals, then maintain their own reflective text in an episodic memory buffer to induce better decision-making in subsequent trials. Reflexion is flexible enough to incorporate various types (scalar values or free-form language) and sources (external or internally simulated) of feedback signals, and obtains significant improvements over a baseline agent across diverse tasks (sequential decision-making, coding, language reasoning). For example, Reflexion achieves a 91% pass@1 accuracy on the HumanEval coding benchmark, surpassing the previous state-of-the-art GPT-4 that achieves 80%. We also conduct ablation and analysis studies using different feedback signals, feedback incorporation methods, and agent types, and provide insights into how they affect performance."
+    },
+    {
+      "id": "2005.11401",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "abstract": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline."
+    },
+    {
+      "id": "2303.08896",
+      "title": "SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models",
+      "url": "https://arxiv.org/abs/2303.08896",
+      "abstract": "Generative Large Language Models (LLMs) such as GPT-3 are capable of generating highly fluent responses to a wide variety of user prompts. However, LLMs are known to hallucinate facts and make non-factual statements which can undermine trust in their output. Existing fact-checking approaches either require access to the output probability distribution (which may not be available for systems such as ChatGPT) or external databases that are interfaced via separate, often complex, modules. In this work, we propose \"SelfCheckGPT\", a simple sampling-based approach that can be used to fact-check the responses of black-box models in a zero-resource fashion, i.e. without an external database. SelfCheckGPT leverages the simple idea that if an LLM has knowledge of a given concept, sampled responses are likely to be similar and contain consistent facts. However, for hallucinated facts, stochastically sampled responses are likely to diverge and contradict one another. We investigate this approach by using GPT-3 to generate passages about individuals from the WikiBio dataset, and manually annotate the factuality of the generated passages. We demonstrate that SelfCheckGPT can: i) detect non-factual and factual sentences; and ii) rank passages in terms of factuality. We compare our approach to several baselines and show that our approach has considerably higher AUC-PR scores in sentence-level hallucination detection and higher correlation scores in passage-level factuality assessment compared to grey-box methods."
+    },
+    {
+      "id": "2106.09685",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "url": "https://arxiv.org/abs/2106.09685",
+      "abstract": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times. LoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency. We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA. We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA."
+    }
+  ],
+  "items": [
+    {
+      "id": "cs-001",
+      "sourceId": "2309.03409",
+      "passage": "In each optimization step, the LLM generates new solutions from the prompt that contains previously generated solutions with their values, then the new solutions are evaluated and added to the prompt for the next optimization step.",
+      "statement": "In each step, OPRO's language model proposes new solutions from a prompt that lists earlier solutions together with their scores.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-002",
+      "sourceId": "2309.03409",
+      "passage": "With a variety of LLMs, we demonstrate that the best prompts optimized by OPRO outperform human-designed prompts by up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks.",
+      "statement": "OPRO-optimized prompts beat human-designed prompts by up to 8% on GSM8K.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-003",
+      "sourceId": "2309.03409",
+      "passage": "With a variety of LLMs, we demonstrate that the best prompts optimized by OPRO outperform human-designed prompts by up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks.",
+      "statement": "OPRO-optimized prompts beat human-designed prompts by up to 50% on GSM8K.",
+      "label": "CONTRADICTS",
+      "kind": "numbers_swapped"
+    },
+    {
+      "id": "cs-004",
+      "sourceId": "2309.03409",
+      "passage": "With a variety of LLMs, we demonstrate that the best prompts optimized by OPRO outperform human-designed prompts by up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks.",
+      "statement": "OPRO-optimized prompts beat human-designed prompts on every benchmark.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "cs-005",
+      "sourceId": "2309.03409",
+      "passage": "We first showcase OPRO on linear regression and traveling salesman problems, then move on to our main application in prompt optimization, where the goal is to find instructions that maximize the task accuracy.",
+      "statement": "Besides prompt optimization, OPRO was shown on linear regression and the traveling salesman problem.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-006",
+      "sourceId": "2309.03409",
+      "passage": "We first showcase OPRO on linear regression and traveling salesman problems, then move on to our main application in prompt optimization, where the goal is to find instructions that maximize the task accuracy.",
+      "statement": "OPRO requires fine-tuning the language model on optimization trajectories.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-007",
+      "sourceId": "2309.03409",
+      "passage": "Optimization is ubiquitous. While derivative-based algorithms have been powerful tools for various problems, the absence of gradient imposes challenges on many real-world applications.",
+      "statement": "OPRO is motivated by problems where gradients are not available.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-008",
+      "sourceId": "2201.11903",
+      "passage": "For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+      "statement": "A 540B-parameter model prompted with eight chain-of-thought exemplars reaches state-of-the-art accuracy on GSM8K.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-009",
+      "sourceId": "2201.11903",
+      "passage": "For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+      "statement": "A 540B-parameter model prompted with eight chain-of-thought exemplars reaches 95% accuracy on GSM8K.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "invented_number"
+    },
+    {
+      "id": "cs-010",
+      "sourceId": "2201.11903",
+      "passage": "In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting.",
+      "statement": "Chain-of-thought prompting needs no demonstrations at all.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-011",
+      "sourceId": "2201.11903",
+      "passage": "Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks.",
+      "statement": "Chain-of-thought prompting improved arithmetic, commonsense and symbolic reasoning in experiments with three language models.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-012",
+      "sourceId": "2203.11171",
+      "passage": "It first samples a diverse set of reasoning paths instead of only taking the greedy one, and then selects the most consistent answer by marginalizing out the sampled reasoning paths.",
+      "statement": "Self-consistency samples several reasoning paths and picks the answer that is most consistent among them.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-013",
+      "sourceId": "2203.11171",
+      "passage": "Our extensive empirical evaluation shows that self-consistency boosts the performance of chain-of-thought prompting with a striking margin on a range of popular arithmetic and commonsense reasoning benchmarks, including GSM8K (+17.9%), SVAMP (+11.0%), AQuA (+12.2%), StrategyQA (+6.4%) and ARC-challenge (+3.9%).",
+      "statement": "Self-consistency improves GSM8K accuracy by 7.9%.",
+      "label": "CONTRADICTS",
+      "kind": "number_changed"
+    },
+    {
+      "id": "cs-014",
+      "sourceId": "2203.11171",
+      "passage": "Our extensive empirical evaluation shows that self-consistency boosts the performance of chain-of-thought prompting with a striking margin on a range of popular arithmetic and commonsense reasoning benchmarks, including GSM8K (+17.9%), SVAMP (+11.0%), AQuA (+12.2%), StrategyQA (+6.4%) and ARC-challenge (+3.9%).",
+      "statement": "Self-consistency improves StrategyQA by 6.4% and ARC-challenge by 3.9%.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-015",
+      "sourceId": "2203.11171",
+      "passage": "Our extensive empirical evaluation shows that self-consistency boosts the performance of chain-of-thought prompting with a striking margin on a range of popular arithmetic and commonsense reasoning benchmarks, including GSM8K (+17.9%), SVAMP (+11.0%), AQuA (+12.2%), StrategyQA (+6.4%) and ARC-challenge (+3.9%).",
+      "statement": "Self-consistency helps on arithmetic benchmarks but hurts on commonsense benchmarks.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-016",
+      "sourceId": "2203.11171",
+      "passage": "In this paper, we propose a new decoding strategy, self-consistency, to replace the naive greedy decoding used in chain-of-thought prompting.",
+      "statement": "Self-consistency needs a separately trained verifier model.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-017",
+      "sourceId": "2406.07496",
+      "passage": "TextGrad backpropagates textual feedback provided by LLMs to improve individual components of a compound AI system.",
+      "statement": "TextGrad uses textual feedback written by an LLM to improve parts of a compound AI system.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-018",
+      "sourceId": "2406.07496",
+      "passage": "Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions",
+      "statement": "TextGrad raises GPT-4o's zero-shot accuracy on Google-Proof Question Answering from 51% to 55%.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-019",
+      "sourceId": "2406.07496",
+      "passage": "Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions",
+      "statement": "TextGrad raises GPT-4o's zero-shot accuracy on Google-Proof Question Answering from 51% to 75%.",
+      "label": "CONTRADICTS",
+      "kind": "number_changed"
+    },
+    {
+      "id": "cs-020",
+      "sourceId": "2406.07496",
+      "passage": "Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions",
+      "statement": "TextGrad yields a 20% relative performance gain in optimizing LeetCode-Hard coding solutions.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-021",
+      "sourceId": "2406.07496",
+      "passage": "It works out-of-the-box for a variety of tasks, where the users only provide the objective function without tuning components or prompts of the framework.",
+      "statement": "TextGrad requires users to tune prompts and components for each task.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-022",
+      "sourceId": "2309.16797",
+      "passage": "Driven by an LLM, Promptbreeder mutates a population of task-prompts, and subsequently evaluates them for fitness on a training set.",
+      "statement": "Promptbreeder evolves a population of task prompts and scores them on a training set.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-023",
+      "sourceId": "2309.16797",
+      "passage": "Crucially, the mutation of these task-prompts is governed by mutation-prompts that the LLM generates and improves throughout evolution in a self-referential way. That is, Promptbreeder is not just improving task-prompts, but it is also improving the mutationprompts that improve these task-prompts.",
+      "statement": "Promptbreeder also improves the mutation prompts, not only the task prompts.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-024",
+      "sourceId": "2309.16797",
+      "passage": "Promptbreeder outperforms state-of-the-art prompt strategies such as Chain-of-Thought and Plan-and-Solve Prompting on commonly used arithmetic and commonsense reasoning benchmarks.",
+      "statement": "Promptbreeder outperforms Chain-of-Thought and Plan-and-Solve prompting on all reasoning benchmarks.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "cs-025",
+      "sourceId": "2309.16797",
+      "passage": "Promptbreeder outperforms state-of-the-art prompt strategies such as Chain-of-Thought and Plan-and-Solve Prompting on commonly used arithmetic and commonsense reasoning benchmarks.",
+      "statement": "Promptbreeder was compared against hand-written prompt strategies on medical question answering.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-026",
+      "sourceId": "2309.16797",
+      "passage": "Furthermore, Promptbreeder is able to evolve intricate task-prompts for the challenging problem of hate speech classification.",
+      "statement": "Promptbreeder was shown to evolve prompts for hate speech classification.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-027",
+      "sourceId": "2210.03629",
+      "passage": "we explore the use of LLMs to generate both reasoning traces and task-specific actions in an interleaved manner, allowing for greater synergy between the two: reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources, such as knowledge bases or environments, to gather additional information.",
+      "statement": "ReAct interleaves reasoning traces with actions that can query external sources.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-028",
+      "sourceId": "2210.03629",
+      "passage": "On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples.",
+      "statement": "On ALFWorld, ReAct beats imitation and reinforcement learning methods by 10% absolute success rate.",
+      "label": "CONTRADICTS",
+      "kind": "numbers_swapped"
+    },
+    {
+      "id": "cs-029",
+      "sourceId": "2210.03629",
+      "passage": "On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples.",
+      "statement": "ReAct outperforms imitation and reinforcement learning on ALFWorld and WebShop with only one or two in-context examples.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-030",
+      "sourceId": "2210.03629",
+      "passage": "Concretely, on question answering (HotpotQA) and fact verification (Fever), ReAct overcomes issues of hallucination and error propagation prevalent in chain-of-thought reasoning by interacting with a simple Wikipedia API, and generates human-like task-solving trajectories that are more interpretable than baselines without reasoning traces.",
+      "statement": "ReAct eliminates hallucination on HotpotQA and Fever.",
+      "label": "PARTIAL",
+      "kind": "overstated"
+    },
+    {
+      "id": "cs-031",
+      "sourceId": "2211.01910",
+      "passage": "Experiments on 24 NLP tasks show that our automatically generated instructions outperform the prior LLM baseline by a large margin and achieve better or comparable performance to the instructions generated by human annotators on 19/24 tasks.",
+      "statement": "APE's generated instructions beat human-written instructions on all 24 tasks.",
+      "label": "CONTRADICTS",
+      "kind": "number_changed"
+    },
+    {
+      "id": "cs-032",
+      "sourceId": "2211.01910",
+      "passage": "we propose Automatic Prompt Engineer (APE) for automatic instruction generation and selection. In our method, we treat the instruction as the \"program,\" optimized by searching over a pool of instruction candidates proposed by an LLM in order to maximize a chosen score function.",
+      "statement": "APE searches a pool of instructions proposed by an LLM for the one that maximizes a score function.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-033",
+      "sourceId": "2211.01910",
+      "passage": "we propose Automatic Prompt Engineer (APE) for automatic instruction generation and selection. In our method, we treat the instruction as the \"program,\" optimized by searching over a pool of instruction candidates proposed by an LLM in order to maximize a chosen score function.",
+      "statement": "APE optimizes soft prompt embeddings with gradient descent.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-034",
+      "sourceId": "2305.14314",
+      "passage": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.",
+      "statement": "QLoRA makes it possible to finetune a 65B-parameter model on a single 48GB GPU.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-035",
+      "sourceId": "2305.14314",
+      "passage": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.",
+      "statement": "QLoRA makes it possible to finetune a 65B-parameter model on a single 24GB GPU.",
+      "label": "CONTRADICTS",
+      "kind": "number_changed"
+    },
+    {
+      "id": "cs-036",
+      "sourceId": "2305.14314",
+      "passage": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.",
+      "statement": "QLoRA lowers memory use but gives slightly worse task performance than 16-bit finetuning.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-037",
+      "sourceId": "2305.14314",
+      "passage": "QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes.",
+      "statement": "QLoRA introduces 4-bit NormalFloat, double quantization and paged optimizers.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-038",
+      "sourceId": "2303.17651",
+      "passage": "Self-Refine does not require any supervised training data, additional training, or reinforcement learning, and instead uses a single LLM as the generator, refiner, and feedback provider.",
+      "statement": "Self-Refine trains a separate critic model with reinforcement learning.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-039",
+      "sourceId": "2303.17651",
+      "passage": "We evaluate Self-Refine across 7 diverse tasks, ranging from dialog response generation to mathematical reasoning, using state-of-the-art (GPT-3.5, ChatGPT, and GPT-4) LLMs. Across all evaluated tasks, outputs generated with Self-Refine are preferred by humans and automatic metrics over those generated with the same LLM using conventional one-step generation, improving by ~20% absolute on average in task performance.",
+      "statement": "Self-Refine improves task performance by about 20% absolute on average across 7 tasks.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-040",
+      "sourceId": "2303.17651",
+      "passage": "We evaluate Self-Refine across 7 diverse tasks, ranging from dialog response generation to mathematical reasoning, using state-of-the-art (GPT-3.5, ChatGPT, and GPT-4) LLMs. Across all evaluated tasks, outputs generated with Self-Refine are preferred by humans and automatic metrics over those generated with the same LLM using conventional one-step generation, improving by ~20% absolute on average in task performance.",
+      "statement": "Self-Refine improves performance by about 20% absolute on every one of the 7 tasks.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "cs-041",
+      "sourceId": "2310.03714",
+      "passage": "we introduce DSPy, a programming model that abstracts LM pipelines as text transformation graphs, i.e. imperative computational graphs where LMs are invoked through declarative modules.",
+      "statement": "DSPy is a programming model that treats language-model pipelines as text transformation graphs.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-042",
+      "sourceId": "2310.03714",
+      "passage": "Within minutes of compiling, a few lines of DSPy allow GPT-3.5 and llama2-13b-chat to self-bootstrap pipelines that outperform standard few-shot prompting (generally by over 25% and 65%, respectively) and pipelines with expert-created demonstrations (by up to 5-46% and 16-40%, respectively).",
+      "statement": "Pipelines compiled with DSPy for GPT-3.5 outperform standard few-shot prompting generally by over 25%.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-043",
+      "sourceId": "2310.03714",
+      "passage": "Within minutes of compiling, a few lines of DSPy allow GPT-3.5 and llama2-13b-chat to self-bootstrap pipelines that outperform standard few-shot prompting (generally by over 25% and 65%, respectively) and pipelines with expert-created demonstrations (by up to 5-46% and 16-40%, respectively).",
+      "statement": "Pipelines compiled with DSPy for GPT-3.5 outperform standard few-shot prompting generally by over 65%.",
+      "label": "CONTRADICTS",
+      "kind": "numbers_swapped"
+    },
+    {
+      "id": "cs-044",
+      "sourceId": "2303.11366",
+      "passage": "For example, Reflexion achieves a 91% pass@1 accuracy on the HumanEval coding benchmark, surpassing the previous state-of-the-art GPT-4 that achieves 80%.",
+      "statement": "Reflexion reaches 91% pass@1 on HumanEval, above GPT-4's 80%.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-045",
+      "sourceId": "2005.11401",
+      "passage": "We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures.",
+      "statement": "RAG sets the state of the art on five open domain QA tasks.",
+      "label": "CONTRADICTS",
+      "kind": "number_changed"
+    },
+    {
+      "id": "cs-046",
+      "sourceId": "2005.11401",
+      "passage": "For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+      "statement": "RAG generations are more factual than those of a parametric-only seq2seq baseline.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-047",
+      "sourceId": "2005.11401",
+      "passage": "For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+      "statement": "RAG models always generate factual text.",
+      "label": "PARTIAL",
+      "kind": "overstated"
+    },
+    {
+      "id": "cs-048",
+      "sourceId": "2303.08896",
+      "passage": "In this work, we propose \"SelfCheckGPT\", a simple sampling-based approach that can be used to fact-check the responses of black-box models in a zero-resource fashion, i.e. without an external database.",
+      "statement": "SelfCheckGPT needs an external database of facts.",
+      "label": "CONTRADICTS",
+      "kind": "opposite"
+    },
+    {
+      "id": "cs-049",
+      "sourceId": "2303.08896",
+      "passage": "We investigate this approach by using GPT-3 to generate passages about individuals from the WikiBio dataset, and manually annotate the factuality of the generated passages.",
+      "statement": "SelfCheckGPT was evaluated on GPT-3 passages about individuals from the WikiBio dataset.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-050",
+      "sourceId": "2303.08896",
+      "passage": "We investigate this approach by using GPT-3 to generate passages about individuals from the WikiBio dataset, and manually annotate the factuality of the generated passages.",
+      "statement": "SelfCheckGPT was evaluated on legal contracts.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-051",
+      "sourceId": "2106.09685",
+      "passage": "Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.",
+      "statement": "Compared with fine-tuning GPT-3 175B with Adam, LoRA reduces trainable parameters by 10,000 times and GPU memory by 3 times.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "cs-052",
+      "sourceId": "2106.09685",
+      "passage": "Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.",
+      "statement": "Compared with fine-tuning GPT-3 175B with Adam, LoRA reduces GPU memory by 10,000 times.",
+      "label": "CONTRADICTS",
+      "kind": "numbers_swapped"
+    },
+    {
+      "id": "cs-053",
+      "sourceId": "2106.09685",
+      "passage": "LoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency.",
+      "statement": "LoRA is always better than full fine-tuning in model quality.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "cs-054",
+      "sourceId": "2309.03409",
+      "passage": "With a variety of LLMs, we demonstrate that the best prompts optimized by OPRO outperform human-designed prompts by up to 8% on GSM8K, and by up to 50% on Big-Bench Hard tasks.",
+      "statement": "OPRO-optimized prompts beat human-designed prompts by up to 8% on GSM8K because OPRO uses larger models than the baselines.",
+      "label": "PARTIAL",
+      "kind": "cause_added"
+    },
+    {
+      "id": "cs-055",
+      "sourceId": "2201.11903",
+      "passage": "For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+      "statement": "Chain-of-thought prompting with eight exemplars reaches state-of-the-art accuracy on GSM8K for language models of any size.",
+      "label": "PARTIAL",
+      "kind": "scope_widened"
+    },
+    {
+      "id": "cs-056",
+      "sourceId": "2203.11171",
+      "passage": "Our extensive empirical evaluation shows that self-consistency boosts the performance of chain-of-thought prompting with a striking margin on a range of popular arithmetic and commonsense reasoning benchmarks, including GSM8K (+17.9%), SVAMP (+11.0%), AQuA (+12.2%), StrategyQA (+6.4%) and ARC-challenge (+3.9%).",
+      "statement": "Self-consistency improves GSM8K accuracy by 17.9% while taking ten times longer to run.",
+      "label": "PARTIAL",
+      "kind": "extra_detail"
+    },
+    {
+      "id": "cs-057",
+      "sourceId": "2406.07496",
+      "passage": "Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions",
+      "statement": "TextGrad raises GPT-4o's zero-shot accuracy on Google-Proof Question Answering from 51% to 55% because it uses a stronger judge model.",
+      "label": "PARTIAL",
+      "kind": "cause_added"
+    },
+    {
+      "id": "cs-058",
+      "sourceId": "2211.01910",
+      "passage": "Experiments on 24 NLP tasks show that our automatically generated instructions outperform the prior LLM baseline by a large margin and achieve better or comparable performance to the instructions generated by human annotators on 19/24 tasks.",
+      "statement": "APE's generated instructions matched or beat human-written ones on 19 of 24 tasks, including tasks it had never seen.",
+      "label": "PARTIAL",
+      "kind": "scope_widened"
+    },
+    {
+      "id": "cs-059",
+      "sourceId": "2305.14314",
+      "passage": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.",
+      "statement": "QLoRA finetunes a 65B-parameter model on a single 48GB GPU in 24 hours.",
+      "label": "PARTIAL",
+      "kind": "extra_detail"
+    },
+    {
+      "id": "cs-060",
+      "sourceId": "2005.11401",
+      "passage": "We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures.",
+      "statement": "RAG sets the state of the art on three open domain QA tasks and on every language generation task.",
+      "label": "PARTIAL",
+      "kind": "scope_widened"
+    },
+    {
+      "id": "cs-061",
+      "sourceId": "2303.08896",
+      "passage": "We demonstrate that SelfCheckGPT can: i) detect non-factual and factual sentences; and ii) rank passages in terms of factuality. We compare our approach to several baselines and show that our approach has considerably higher AUC-PR scores in sentence-level hallucination detection and higher correlation scores in passage-level factuality assessment compared to grey-box methods.",
+      "statement": "SelfCheckGPT achieves higher AUC-PR than every existing hallucination detector.",
+      "label": "PARTIAL",
+      "kind": "overgeneralised"
+    },
+    {
+      "id": "cs-062",
+      "sourceId": "2303.17651",
+      "passage": "We evaluate Self-Refine across 7 diverse tasks, ranging from dialog response generation to mathematical reasoning, using state-of-the-art (GPT-3.5, ChatGPT, and GPT-4) LLMs. Across all evaluated tasks, outputs generated with Self-Refine are preferred by humans and automatic metrics over those generated with the same LLM using conventional one-step generation, improving by ~20% absolute on average in task performance.",
+      "statement": "Self-Refine improves GPT-4 outputs by about 20% absolute on average.",
+      "label": "PARTIAL",
+      "kind": "scope_narrowed"
+    },
+    {
+      "id": "cs-063",
+      "sourceId": "2310.03714",
+      "passage": "Within minutes of compiling, a few lines of DSPy allow GPT-3.5 and llama2-13b-chat to self-bootstrap pipelines that outperform standard few-shot prompting (generally by over 25% and 65%, respectively) and pipelines with expert-created demonstrations (by up to 5-46% and 16-40%, respectively).",
+      "statement": "DSPy pipelines were evaluated on code generation benchmarks.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-064",
+      "sourceId": "2210.03629",
+      "passage": "On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples.",
+      "statement": "ReAct was evaluated on a robotics manipulation benchmark.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-065",
+      "sourceId": "2106.09685",
+      "passage": "Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.",
+      "statement": "LoRA reduces inference latency compared with full fine-tuning.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-066",
+      "sourceId": "2406.07496",
+      "passage": "Without modifying the framework, TextGrad improves the zero-shot accuracy of GPT-4o in Google-Proof Question Answering from $51\\%$ to $55\\%$, yields $20\\%$ relative performance gain in optimizing LeetCode-Hard coding problem solutions",
+      "statement": "TextGrad improves GPT-4o on the MMLU benchmark.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-067",
+      "sourceId": "2305.14314",
+      "passage": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.",
+      "statement": "QLoRA preserves task performance when the finetuned model runs on mobile phones.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-068",
+      "sourceId": "2303.17651",
+      "passage": "We evaluate Self-Refine across 7 diverse tasks, ranging from dialog response generation to mathematical reasoning, using state-of-the-art (GPT-3.5, ChatGPT, and GPT-4) LLMs. Across all evaluated tasks, outputs generated with Self-Refine are preferred by humans and automatic metrics over those generated with the same LLM using conventional one-step generation, improving by ~20% absolute on average in task performance.",
+      "statement": "Self-Refine was tested on protein folding tasks.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    },
+    {
+      "id": "cs-069",
+      "sourceId": "2005.11401",
+      "passage": "For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+      "statement": "RAG models are cheaper to run than parametric-only models.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "unrelated_detail"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import type { Mastra } from '@mastra/core'
+import { CITATION_DATASET_NAME, loadCitationDataset } from './citation-support'
 import { loadUseCases, USE_CASES_DATASET_NAME } from './use-cases'
 
 /**
@@ -29,6 +30,33 @@ export async function ensureUseCaseDataset(mastra: Mastra): Promise<string> {
         input: { idea: u.idea, mode: 'simulated', userProfile: u.profile },
         groundTruth: { mustHave: u.mustHave },
         metadata: { useCaseId: u.id, domain: u.domain, resources: u.resources },
+      })),
+    })
+  }
+  return dataset.id
+}
+
+/**
+ * Makes sure the Mastra dataset `citation-support-v1` exists and holds the citation-support pairs.
+ * Item input is what the verifier receives; ground truth is the human-readable label.
+ */
+export async function ensureCitationDataset(mastra: Mastra): Promise<string> {
+  const data = loadCitationDataset()
+  const { datasets } = await mastra.datasets.list({ perPage: false, filters: { name: CITATION_DATASET_NAME } })
+  const existing = datasets.find((d) => d.name === CITATION_DATASET_NAME)
+  const dataset = existing
+    ? await mastra.datasets.get({ id: existing.id })
+    : await mastra.datasets.create({ name: CITATION_DATASET_NAME, description: data.description })
+
+  const { items } = (await dataset.listItems({ page: 0, perPage: 500 })) as { items: Array<{ metadata?: unknown }> }
+  const have = new Set(items.map((i) => (i.metadata as { itemId?: string } | undefined)?.itemId))
+  const missing = data.items.filter((i) => !have.has(i.id))
+  if (missing.length > 0) {
+    await dataset.addItems({
+      items: missing.map((i) => ({
+        input: { id: i.id, statement: i.statement, quote: i.passage, passage: i.passage },
+        groundTruth: { verdict: i.label },
+        metadata: { itemId: i.id, sourceId: i.sourceId, kind: i.kind, review: 'draft' },
       })),
     })
   }

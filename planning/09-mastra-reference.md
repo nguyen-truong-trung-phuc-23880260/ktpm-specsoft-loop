@@ -21,12 +21,15 @@ import { Mastra } from '@mastra/core'
 import { PostgresStore } from '@mastra/pg'
 
 export const mastra = new Mastra({
-  agents: { rephraser, decomposer, simulatedUser /* ... */ },
-  workflows: { stage1, stage2 /* ..., fullPipeline, baselineSingleShot, baselineRag */ },
-  scorers: { unsupportedClaimRate /* ... */ },
-  storage: new PostgresStore({ id: 'mastra-storage', connectionString: process.env.DATABASE_URL }),
+  agents: { rephraser, decomposer, simulatedUser, assistant /* ... */ },
+  workflows: { s1Rephrase, s2Decompose, s3Research /* ..., fullPipeline, baselineSingleShot, baselineResearch */ },
+  scorers: { testableRequirementRate /* ... */ },
+  storage: new PostgresStore({ id: 'mastra-storage', connectionString: databaseUrl(), schemaName: 'mastra' }),
 })
 ```
+
+The real instance is built by `createMastra()` in `src/mastra/create.ts`, a factory, so tests can
+pass an in-memory store. `schemaName: 'mastra'` keeps Mastra's tables away from Prisma's.
 
 Storage is **required** for suspend/resume, time travel, datasets and experiments.
 
@@ -45,18 +48,60 @@ res.object // typed, validated
 ```ts
 import { createTool } from '@mastra/core/tools'
 
-export const searchPapers = createTool({
-  id: 'search-papers',
+export const searchWeb = createTool({
+  id: 'search_web',
   description: '...',
-  inputSchema: z.object({ query: z.string(), limit: z.number().int().max(50).default(20) }),
-  outputSchema: z.object({ papers: z.array(PaperMeta) }),
-  execute: async ({ query, limit }, ctx) => { /* fetch(..., { signal: ctx?.abortSignal }) */ },
+  inputSchema: z.object({ query: z.string(), limit: z.number().int().max(20).default(8) }),
+  outputSchema: z.object({ hits: z.array(PageHit) }),
+  execute: async ({ query, limit }, ctx) => web().search(query, { limit, signal: ctx?.abortSignal }),
 })
 ```
 
 `execute` receives the validated input first, context second. Always use `createTool()`
 (plain objects silently fail). Tools can also be called directly from workflow steps; you
 don't need an agent to use them.
+
+## Streaming chat with tools ★
+
+Run against 1.89.0 with a scripted model (2026-12-12): message history, a per-call system text, a
+tool that reads the project id from `requestContext`, and the stream chunks.
+
+```ts
+import { RequestContext } from '@mastra/core/request-context'
+
+const proposeChange = createTool({
+  id: 'propose_change',
+  description: '...',
+  inputSchema: z.object({ summary: z.string(), reason: z.string(), patch: SpecPatch }),
+  outputSchema: z.object({ proposalId: z.string() }),
+  execute: async (input, ctx) => {
+    const projectId = ctx.requestContext?.get('projectId') as string   // set by our route, not by the model
+    /* check the patch, save a change_proposals row */
+  },
+})
+
+const assistant = new Agent({
+  id: 'assistant', name: 'ASSISTANT', instructions: loadPrompt('assistant'),
+  model: () => getModel('assistant'), tools: { proposeChange /* , readCards, ... */ },
+})
+
+const requestContext = new RequestContext()
+requestContext.set('projectId', projectId)
+const out = await assistant.stream(
+  [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }, { role: 'user', content: message }],
+  { system: specContext, requestContext, maxSteps: 5, abortSignal: req.signal },
+)
+for await (const c of out.fullStream) {
+  if (c.type === 'text-delta') send('text', c.payload.text)
+  if (c.type === 'tool-result') onTool(c.payload.toolName, c.payload.result)
+}
+await out.totalUsage   // { inputTokens, outputTokens, ... } summed over all steps
+```
+
+- `system` is added **after** the agent's own instructions, as a second system message.
+- `c.payload.toolName` is the key in `tools` (`proposeChange`), not the tool's `id`.
+- `out.usage` and `out.totalUsage` are promises; read them after the stream has ended.
+- No agent memory is involved: the history comes from our `chat_messages` table.
 
 ## Workflow building blocks
 
@@ -99,7 +144,7 @@ if (!resumeData) return await suspend(payload)   // payload must match suspendSc
 Starting and resuming across requests:
 
 ```ts
-const workflow = mastra.getWorkflow('stage1')
+const workflow = mastra.getWorkflow('s1Rephrase')       // the key in `workflows`, not the id
 const run = await workflow.createRun({ resourceId: userId })      // optional runId
 const result = await run.start({ inputData })                    // or run.startAsync(...) / run.stream(...)
 result.status  // 'success' | 'suspended' | 'failed' | 'canceled' | 'tripwire' | ...
@@ -172,8 +217,8 @@ decision modes for experiment targets. Compare experiments in Studio → Experim
 2. `.foreach()` requires the previous step's output to be an array.
 3. Without storage: "snapshot not found" on resume/approval; time travel and datasets fail.
 4. Agent tools must be `createTool()` objects.
-5. Agents with observational memory need a thread on every call; this project doesn't need
-   agent memory: pass context explicitly.
+5. Agents with observational memory need a thread on every call; this project doesn't use agent
+   memory, not even for chat: pass context explicitly.
 6. `suspendPayload` read from storage contains an internal `__workflow_meta` key; strip it.
 7. The Mastra CLI tries to send anonymous telemetry; set `MASTRA_TELEMETRY_DISABLED=1` in
    offline/CI environments.

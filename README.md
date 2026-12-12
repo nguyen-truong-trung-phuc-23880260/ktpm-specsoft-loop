@@ -1,19 +1,23 @@
-# SpecSoft Loop: build plan (Mastra + TypeScript)
+# SpecSoft Loop (Mastra + TypeScript)
 
-This folder is the complete brief for building **SpecSoft Loop**, a website that turns a
-vague research idea into a clear, evidence-backed, user-confirmed research specification.
-It's written for the person or AI coding session that builds the project. Everything needed
-is in these files; the original requirements document (Vietnamese) is translated in `01`.
+**SpecSoft Loop** is a website that turns a rough app idea into a clear application specification
+that a team or an AI coding agent can build from. It works step by step: it asks the questions
+that matter, offers options, checks facts against real web pages, lets independent AI judges
+review the result, and has an AI chat beside every step. The user decides everything.
+
+> **Status:** the code does not match the documents in `planning/` yet. Carry out
+> [`MIGRATE_PLAN.md`](MIGRATE_PLAN.md) first.
 
 ## Files
 
 | File | What it covers |
 |---|---|
-| [01-requirements.md](planning/01-requirements.md) | The assignment, translated to English: goals, the 10-step process, mandatory features, deliverables, grading signals |
+| [MIGRATE_PLAN.md](MIGRATE_PLAN.md) | How to bring the existing code in line with the documents, phase by phase |
+| [01-requirements.md](planning/01-requirements.md) | Goals, the 10-step process, mandatory features, deliverables, grading signals |
 | [02-architecture.md](planning/02-architecture.md) | Stack, repo layout, how Next.js, Mastra and Postgres fit together, runtime and deployment |
 | [03-data-model.md](planning/03-data-model.md) | Database tables, zod domain schemas, card statuses, dependencies/staleness, versions and diffs, decision history |
-| [04-pipeline.md](planning/04-pipeline.md) | Each of the 10 stages as Mastra workflows/agents/tools, the decision-point pattern, the revision loop |
-| [05-agents-tools-judges.md](planning/05-agents-tools-judges.md) | Agents and prompts, scholarly search tools, citation verifier, GPU/cost estimator, the 5 independent judges and aggregation |
+| [04-pipeline.md](planning/04-pipeline.md) | Each of the 10 stages as Mastra workflows/agents/tools, the decision-point pattern, the revision loop, how chat fits in |
+| [05-agents-tools-judges.md](planning/05-agents-tools-judges.md) | Agents and prompts, web research, evidence checking, plan estimator, the chat assistant, the 5 independent judges and aggregation |
 | [06-evaluation.md](planning/06-evaluation.md) | Baselines, test dataset, metrics, simulated user, Mastra datasets/experiments/scorers, evaluation report |
 | [07-ui.md](planning/07-ui.md) | Screens, components and real-time updates |
 | [08-milestones.md](planning/08-milestones.md) | Build order with tasks and acceptance criteria, testing strategy, deliverables checklist |
@@ -31,23 +35,27 @@ is in these files; the original requirements document (Vietnamese) is translated
    `auto` and `simulated` modes so the full pipeline can run unattended for evaluation.
 5. **Judges are independent**: run in parallel, separate contexts, different model families,
    never see each other's output; an aggregator computes consensus and disagreement afterwards.
-6. **Nothing citation-related is trusted from the LLM**: every source is resolved against a
-   scholarly API, and every "this source supports this claim" must quote a span that is
-   checked to exist in the source text.
+6. **No fact about the outside world is trusted from the LLM**: every statement about a product or
+   technology names a web page and quotes it; code checks that the quote is on the page, and a
+   second agent checks that it supports the statement.
 7. **Evaluation is built in from the start** with Mastra datasets, experiments and scorers,
    against at least two baselines (required deliverable).
+8. **Chat proposes, the user decides**: the assistant can read the spec and propose changes, but
+   no chat tool can write to it. A change is applied only when the user accepts it.
 
 ## Code status
 
 All Mastra code in this plan was type-checked against `@mastra/core` 1.89.0 (Dec 2026), and the
 core mechanics were run end to end with a scripted fake model: suspend inside a loop inside a
 nested workflow, resume from a fresh lookup by `runId`, reading the suspend payload for the UI,
-the `auto`/`simulated` decision modes, and five judges in parallel via `.foreach`.
+the `auto`/`simulated` decision modes, five judges in parallel via `.foreach`, and a streamed chat
+reply that calls a tool.
 Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` in order. Keep
+Read `01` → `02` → `03` → `04` once, carry out `MIGRATE_PLAN.md`, then follow
+`planning/08-milestones.md` from M5. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
