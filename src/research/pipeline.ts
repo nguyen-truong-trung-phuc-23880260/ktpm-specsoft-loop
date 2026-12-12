@@ -1,5 +1,5 @@
 import { modelLabel } from '@/config/models'
-import { findQuote, passageAround } from '@/domain/quotes'
+import { findQuote, passageAround, sourceWords } from '@/domain/quotes'
 import {
   CELL_KEYS,
   Extraction,
@@ -9,6 +9,7 @@ import {
   emptyCells,
   mentionsSubject,
   selectPassages,
+  statesPrice,
   type CellKey,
   type CellRecord,
   type CheckInput,
@@ -111,8 +112,8 @@ const PROBLEMS: Record<'too_short' | 'not_found' | 'numbers_differ' | 'price_dif
 
 /**
  * The extractor fills four cells from a subject's pages, each with a quote and the page it is on;
- * every quote is looked for on that page (layer 2); a verifier then judges whether the quote
- * supports the statement (layer 3).
+ * every quote is looked for on that page (layer 2) and replaced by the page's own words; a verifier
+ * then judges whether those words support the statement (layer 3).
  */
 export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectKind; pages: ResearchPage[] }): Promise<RowResult> {
   if (subject.pages.length === 0) return { cells: emptyCells(), checks: [] }
@@ -135,9 +136,12 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
     // The quote has to be on the page the extractor named; finding it elsewhere would not do.
     const match = page ? findQuote(page.text, quote, key === 'pricing' ? { price: { statement: text } } : {}) : undefined
     const found = match?.found ?? false
+    const words = page && match?.found ? sourceWords(page.text, match) : quote
+    // "Flexible pricing" is not a price: the pages don't state one, so the cell stays empty.
+    if (key === 'pricing' && found && !statesPrice(words, subject.kind)) continue
     cells[key] = {
       text,
-      quote,
+      quote: words,
       found,
       exact: match?.found ? match.exact : undefined,
       problem: !match ? 'No page that was read was named for this quote.' : match.found ? undefined : PROBLEMS[match.reason],
@@ -145,7 +149,7 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
       url: page?.url,
       status: cellStatus({ text, quote, found }),
     }
-    if (match?.found) toJudge.push({ id: key, subject: subject.name, statement: text, quote, passage: cells[key].passage! })
+    if (match?.found) toJudge.push({ id: key, subject: subject.name, statement: text, quote: words, passage: cells[key].passage! })
   }
 
   // One support check per row. A failure leaves QUOTE_ONLY, never an error.

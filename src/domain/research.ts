@@ -68,6 +68,24 @@ export type SelectedPage = z.infer<typeof SelectedPage>
 export const Subject = z.object({ name: z.string(), kind: SubjectKind, relevance: z.number(), pages: z.array(SelectedPage) })
 export type Subject = z.infer<typeof Subject>
 
+const singular = (word: string) => word.replace(/(?<=[^s])s$/, '')
+const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(singular)
+
+/** Words that say what kind of thing something is. */
+const KINDS = new Set(['software', 'app', 'application', 'tool', 'system', 'platform', 'solution', 'program', 'service', 'api', 'library', 'agent', 'plugin', 'suite'])
+const QUALIFIERS = new Set(['a', 'the', 'and', 'for', 'of', 'online', 'web', 'mobile', 'cloud', 'based', 'free', 'best', 'top', 'ai', 'automated', 'automatic', 'digital', 'smart', 'simple', 'business', 'management'])
+
+/**
+ * "Appointment reminder software" names a kind of product, not a product: it ends in a kind word and
+ * the rest is general or taken from the idea and the queries. "Appointment Reminder" stays a name.
+ */
+export function isCategoryName(name: string, context: string[]): boolean {
+  const words = wordsOf(name)
+  if (words.length === 0 || !KINDS.has(words[words.length - 1])) return false
+  const general = new Set(context.flatMap(wordsOf))
+  return words.slice(0, -1).every((w) => QUALIFIERS.has(w) || KINDS.has(w) || general.has(w))
+}
+
 /** Two spellings of one name are one subject. */
 export function subjectKey(name: string): string {
   return normalizeForMatch(name).text
@@ -80,11 +98,11 @@ const mostCommon = <T>(values: T[]): T => [...values].sort((a, b) => values.filt
  * technologies) and at most 3 pages of each: one of the vendor's own pages first, then independent
  * ones from different sites.
  */
-export function groupBySubject(pages: ScreenedPage[], now: Date): Subject[] {
+export function groupBySubject(pages: ScreenedPage[], now: Date, context: string[] = []): Subject[] {
   const groups = new Map<string, ScreenedPage[]>()
   for (const page of pages) {
     const key = subjectKey(page.subjectName)
-    if (!key || page.relevance < 1) continue
+    if (!key || page.relevance < 1 || isCategoryName(page.subjectName, context)) continue
     groups.set(key, [...(groups.get(key) ?? []), page])
   }
 
@@ -187,6 +205,17 @@ export function cellStatus(cell: { text: string; quote: string; found: boolean; 
   if (cell.verdict === 'PARTIAL') return 'PARTIAL'
   if (cell.verdict === 'NOT_ENOUGH_INFO' || cell.verdict === 'CONTRADICTS') return 'UNSUPPORTED'
   return 'QUOTE_ONLY'
+}
+
+const AMOUNT =
+  /\p{Sc}\s?\d|\d\s?\p{Sc}|\b(?:usd|eur|gbp|vnd|inr)\s?\d|\d\s?(?:usd|eur|gbp|vnd|inr|dollars?|euros?|pounds?|cents?|rupees?|dong|đ)(?!\p{L})|\d\s?(?:\/|per )\s?(?:month|mo\b|year|yr\b|user|seat|message|sms|email|request|provider|location)/iu
+/** "Free", but not a trial, "toll-free", "feel free" or "free up your time". */
+const FREE = /(?<![\p{L}-]|feel )free(?![\p{L}-])(?!\s+(?:trial|demo|consultation|quote|guide|up)\b)/iu
+
+/** Does a price quote name a price: an amount, "free", or for a technology its licence? */
+export function statesPrice(quote: string, kind: SubjectKind): boolean {
+  if (AMOUNT.test(quote) || FREE.test(quote)) return true
+  return kind === 'technology' && (/open[- ]source|licen[cs]ed under/i.test(quote) || /\b(?:MIT|Apache|BSD|A?GPL|LGPL|MPL)\b/.test(quote))
 }
 
 /** Only cells with a found quote (and no failing verdict) may be displayed as facts. */

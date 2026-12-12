@@ -2,7 +2,8 @@
  * Quote grounding (planning/05-agents-tools-judges.md, "Citation and evidence checking", layer 2):
  * a statement "source S says X" must come with a quote, and the quote must be found in the source text.
  * Matching ignores case, spacing, punctuation, hyphenation, ligatures and accents, and tolerates a few
- * character errors (page extraction and model copying are both imperfect). Prices have a stricter
+ * character errors (page extraction and model copying are both imperfect). What is stored and shown is
+ * the source's own words at the match (`sourceWords`), never the model's copy. Prices have a stricter
  * rule, because punctuation-blind matching can't tell $10 from €10.
  */
 
@@ -36,21 +37,30 @@ export type QuoteMatch =
 
 /**
  * Smallest edit distance between `pattern` and any substring of `text` (Sellers), up to `limit`.
- * Returns the end position (exclusive) of the best match, or null when none is within the limit.
+ * Returns where the best match starts and ends (exclusive), or null when none is within the limit.
  */
-function approximateSearch(text: string, pattern: string, limit: number): { distance: number; end: number } | null {
+function approximateSearch(text: string, pattern: string, limit: number): { distance: number; start: number; end: number } | null {
   const m = pattern.length
   let column = Array.from({ length: m + 1 }, (_, i) => i)
-  let best: { distance: number; end: number } | null = null
+  /** For each cell, where in the text the alignment that reaches it starts. */
+  let from = new Array<number>(m + 1).fill(0)
+  let best: { distance: number; start: number; end: number } | null = null
   for (let j = 0; j < text.length; j++) {
     const next = new Array<number>(m + 1)
+    const nextFrom = new Array<number>(m + 1)
     next[0] = 0 // a match may start anywhere
+    nextFrom[0] = j + 1
     for (let i = 1; i <= m; i++) {
-      const cost = pattern[i - 1] === text[j] ? 0 : 1
-      next[i] = Math.min(column[i - 1] + cost, column[i] + 1, next[i - 1] + 1)
+      let d = column[i - 1] + (pattern[i - 1] === text[j] ? 0 : 1)
+      let f = from[i - 1]
+      if (column[i] + 1 < d) [d, f] = [column[i] + 1, from[i]]
+      if (next[i - 1] + 1 < d) [d, f] = [next[i - 1] + 1, nextFrom[i - 1]]
+      next[i] = d
+      nextFrom[i] = f
     }
-    if (next[m] <= limit && (!best || next[m] < best.distance)) best = { distance: next[m], end: j + 1 }
+    if (next[m] <= limit && (!best || next[m] < best.distance)) best = { distance: next[m], start: nextFrom[m], end: j + 1 }
     column = next
+    from = nextFrom
   }
   return best
 }
@@ -124,14 +134,30 @@ export function findQuote(
   const limit = Math.max(1, Math.floor(q.text.length * (options.maxErrorRate ?? MAX_ERROR_RATE)))
   const hit = approximateSearch(t.text, q.text, limit)
   if (!hit) return { found: false, reason: 'not_found' }
-  const startNorm = Math.max(0, hit.end - q.text.length)
-  const start = t.map[startNorm]
+  const start = t.map[Math.min(hit.start, hit.end - 1)]
   const end = t.map[hit.end - 1] + 1
   // Small copying errors are fine; a changed number is a changed fact. Every number in the quote must be in the text.
   const near = text.slice(Math.max(0, start - 12), end + 12)
   const have = new Set(near.match(/\d+/g) ?? [])
   if ((quote.match(/\d+/g) ?? []).some((n) => !have.has(n))) return { found: false, reason: 'numbers_differ', distance: hit.distance }
   return { found: true, exact: false, distance: hit.distance, start, end }
+}
+
+const WORD = /[\p{L}\p{N}\p{M}]/u
+const BEFORE = /[\p{Sc}("“‘[]/u
+const AFTER = /[\p{Sc}.,!?;:%+)"”’\]]/u
+
+/**
+ * The source's own words at a match: whole words, with the signs attached to them ("$29", "$199+.").
+ * A copy that lost a word, "not" for one, is replaced by what the source really says.
+ */
+export function sourceWords(text: string, match: { start: number; end: number }): string {
+  let { start, end } = match
+  while (start > 0 && WORD.test(text[start]) && WORD.test(text[start - 1])) start--
+  while (start > 0 && BEFORE.test(text[start - 1])) start--
+  while (end < text.length && WORD.test(text[end - 1]) && WORD.test(text[end])) end++
+  while (end < text.length && AFTER.test(text[end])) end++
+  return text.slice(start, end).replace(/\s+/g, ' ').trim()
 }
 
 /** The text around a match, for the support check ("claim, quote, surrounding passage"). */

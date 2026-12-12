@@ -1,5 +1,5 @@
 import { UnavailableError, UnprocessableError } from '@/db/repo/errors'
-import { emptyCells, mentionsSubject } from '@/domain/research'
+import { emptyCells, isCategoryName, mentionsSubject } from '@/domain/research'
 import { classifyPage, domainOf, isAllowedUrl, normalizeUrl, trustOf, type PageText } from '@/domain/web-page'
 import { web } from '@/lib/web'
 import { ProviderError } from '@/lib/web/http'
@@ -46,7 +46,8 @@ export async function addByLink(
   } catch (error) {
     console.error('Could not screen an added page:', error)
   }
-  const name = input.name?.trim() || screened?.subjectName.trim() || domainOf(url).split('.')[0]
+  const suggested = screened?.subjectName.trim()
+  const name = input.name?.trim() || (suggested && !isCategoryName(suggested, [project.ideaText]) ? suggested : domainOf(url).split('.')[0])
   const kind = screened?.subjectKind ?? 'product'
   if (!mentionsSubject(`${page.title}\n${page.text}`, name)) {
     throw new UnprocessableError(`The page never mentions "${name}", so it is not added. Give the name as the page writes it.`)

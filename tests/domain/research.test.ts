@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupBySubject, MAX_PRODUCTS, MAX_QUERIES, MAX_TECHNOLOGIES, mentionsSubject, planReplace, selectPassages, tidyQueries, type ScreenedPage } from '@/domain/research'
+import { groupBySubject, isCategoryName, statesPrice, MAX_PRODUCTS, MAX_QUERIES, MAX_TECHNOLOGIES, mentionsSubject, planReplace, selectPassages, tidyQueries, type ScreenedPage } from '@/domain/research'
 
 const NOW = new Date('2026-12-12T00:00:00Z')
 const page = (url: string, subjectName: string, over: Partial<ScreenedPage> = {}): ScreenedPage => ({
@@ -117,5 +117,38 @@ describe('selectPassages with a subject', () => {
     const read = (subject?: string) => selectPassages(text, { maxChars: 3000, chunk: 1000, subject }).map((p) => p.text).join()
     expect(read()).not.toContain('Acme Care')
     expect(read('Acme Care')).toContain('Acme Care')
+  })
+})
+
+describe('isCategoryName', () => {
+  const context = ['An app that helps small clinics reduce missed appointments.', 'clinic appointment reminder software', 'SMS and email notification API']
+
+  it('takes a kind of product for no name', () => {
+    for (const name of ['Appointment Reminder Software', 'Clinic reminder apps', 'Notification API', 'Online booking system']) {
+      expect(isCategoryName(name, [...context, 'online booking']), name).toBe(true)
+    }
+  })
+
+  it('keeps product names, also ones made of everyday words', () => {
+    for (const name of ['Appointment Reminder', 'Remindly', 'ClinicPing', 'GOV.UK Notify', 'Practice Web', 'Acme Reminder Software', 'Jane App']) {
+      expect(isCategoryName(name, context), name).toBe(false)
+    }
+  })
+})
+
+describe('statesPrice', () => {
+  it('needs an amount or "free"', () => {
+    for (const quote of ['Starter costs $29 per month', '10 EUR a month', 'from 199.000đ', 'it is 45 per user', 'Free plan with 10,000 events', 'free for one doctor']) {
+      expect(statesPrice(quote, 'product'), quote).toBe(true)
+    }
+    for (const quote of ['Scalable pricing for practices of all sizes', 'just a small rate for each message sent', 'Start your free trial today', 'Call our toll-free number', 'free up your staff', '500 appointments per month']) {
+      expect(statesPrice(quote, 'product'), quote).toBe(false)
+    }
+  })
+
+  it('takes a licence for a technology only', () => {
+    expect(statesPrice('Released under the MIT licence', 'technology')).toBe(true)
+    expect(statesPrice('An open-source gateway', 'technology')).toBe(true)
+    expect(statesPrice('An open-source gateway', 'product')).toBe(false)
   })
 })

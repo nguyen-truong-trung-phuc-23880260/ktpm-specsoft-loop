@@ -94,7 +94,9 @@ A workflow, not one agent, so each part can be tested and measured:
    parameters), merge duplicates.
 4. `screener`, in batches → per page: relevance 0–3, and the `subject` it is about (name +
    `product` / `technology`). Pages are judged by title and snippet.
-5. **Group and select in code:** group pages by subject, keep at most 8 products and 5
+5. **Group and select in code:** a name that only says a kind of product ("appointment reminder
+   software": it ends in software, app, API and the like, and the rest is general or taken from
+   the idea and the queries) is no subject. Group pages by subject, keep at most 8 products and 5
    technologies, at most 3 pages each. Prefer one official page plus independent ones. Then
    classify every page (`official`, `docs`, `repository`, `review`, `forum`, `news`,
    `vendor_comparison`, `other`) and compute its trust score and warnings.
@@ -111,7 +113,9 @@ A workflow, not one agent, so each part can be tested and measured:
    | `limitation` | What its users or docs say is missing | Known limits |
 
 8. **Quote check** (code), then **support check** (`verifier`), as described in `05`. A cell
-   whose quote isn't in the page is `UNSUPPORTED` and is never shown as a fact.
+   whose quote isn't in the page is `UNSUPPORTED` and is never shown as a fact. A `pricing` quote
+   must state an amount or "free" (for a technology, a licence also counts); otherwise the cell
+   stays empty.
 9. Save `sources`, `research_rows`, `evidence_checks`.
 
 - The stage asks nothing. The user can remove a row or **add one by link** at any time: same

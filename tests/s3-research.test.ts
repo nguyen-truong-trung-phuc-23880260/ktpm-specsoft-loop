@@ -186,6 +186,25 @@ describe('S3 Market and technology research (scripted model, fake web, no databa
     expect(about('Sendwave')).not.toContain('Ignore previous')
   })
 
+  it("shows the page's own words, also when the copy dropped one", async () => {
+    const { run, table, seen } = setup({
+      extraction: (subject, id) => (subject === 'Remindly' ? { limitation: { text: 'Patients can reschedule by replying.', quote: 'Patients can reschedule by replying to a message', page: id(HOME) } } : undefined),
+    })
+    await output(run)
+    const words = "Patients can't reschedule by replying to a message."
+    expect(row(table.rows, 'Remindly').cells.limitation.quote).toBe(words)
+    // The support check sees what the page says, so it can tell that the statement is the opposite.
+    expect(seen.verifierPrompts.join()).toContain(`"quote": "${words}"`)
+  })
+
+  it('leaves the price empty when the quote states no amount', async () => {
+    const { run, table } = setup({
+      extraction: (subject, id) => (subject === 'ClinicPing' ? { pricing: { text: 'Pricing is flexible.', quote: 'ClinicPing phones and texts every patient', page: id(PING) } } : undefined),
+    })
+    await output(run)
+    expect(row(table.rows, 'ClinicPing').cells.pricing).toMatchObject({ status: 'NONE', text: '' })
+  })
+
   it('gives no tools to the agents that read pages', async () => {
     for (const agent of [screener, extractor, verifier]) expect(await agent.listTools()).toEqual({})
   })

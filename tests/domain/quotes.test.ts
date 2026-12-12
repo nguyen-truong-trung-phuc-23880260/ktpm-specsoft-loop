@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findQuote, normalizeForMatch, passageAround } from '@/domain/quotes'
+import { findQuote, normalizeForMatch, passageAround, sourceWords } from '@/domain/quotes'
 
 // Taken from the PDF text of OPRO (arXiv 2309.03409): extraction left a line-break hyphen and doubled spaces.
 const PDF_TEXT = `Limitations. We would like to note that OPRO is designed for neither outperforming the state-  of-the-art gradient-based optimization algorithms for continuous mathematical optimization, nor surpassing the performance of specialized solvers for classical combinatorial optimization problems such as TSP. Instead, the goal is to demonstrate that LLMs are able to optimize different kinds of objective functions simply through prompting.`
@@ -101,5 +101,23 @@ describe('findQuote for prices', () => {
 
   it('rejects a quote under 6 characters', () => {
     expect(price('$29')).toMatchObject({ found: false, reason: 'too_short' })
+  })
+})
+
+describe('sourceWords', () => {
+  const PAGE = 'Intro text here. Remindly does not let patients reschedule by replying to a message. Plans range from $16 to $199+. Contact us.'
+  const words = (quote: string) => {
+    const m = findQuote(PAGE, quote)
+    if (!m.found) throw new Error('expected a match')
+    return sourceWords(PAGE, m)
+  }
+
+  it("gives the page's words when the copy dropped one, also a \"not\"", () => {
+    expect(words('Remindly does let patients reschedule by replying to a message')).toBe('Remindly does not let patients reschedule by replying to a message.')
+  })
+
+  it('gives whole words and keeps the signs attached to them', () => {
+    expect(words('to a message. Plans range from $16 to $199')).toBe('to a message. Plans range from $16 to $199+.')
+    expect(words('emindly does not let patients reschedule by replying to a messag')).toBe('Remindly does not let patients reschedule by replying to a message.')
   })
 })

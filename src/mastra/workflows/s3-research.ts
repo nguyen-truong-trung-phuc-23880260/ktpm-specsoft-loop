@@ -176,7 +176,8 @@ const select = createStep({
       const r = byId.get(id)
       return r ? [{ ...page, relevance: r.relevance, subjectName: r.subjectName, subjectKind: r.subjectKind }] : []
     })
-    const grouped = groupBySubject(screened, new Date())
+    const context = [ctx.idea, ...getStepResult(planQueries).queries.map((q) => q.text)]
+    const grouped = groupBySubject(screened, new Date(), context)
     await writer?.custom({ type: 'data-progress', data: { message: `Reading the pages of ${grouped.length} products and technologies` } })
     const checked = await checkPages(grouped, abortSignal)
     const all = [...notes, ...failures.map((f) => `Some pages were not screened: ${f}`), ...checked.notes]
