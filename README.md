@@ -76,3 +76,23 @@ workspace page has a dev-only **dummy stage** with three buttons: run it in `hum
 suspends and shows the `DecisionForm`; answer it and the run resumes, even after a server
 restart), or in `auto` / `simulated` mode (it completes by itself). `POST /api/eval/dataset`
 (dev only) loads the 5 evaluation use cases into a Mastra dataset visible in Studio.
+
+## Trying the first vertical slice (M3)
+
+Apply the new migration and restart the dev server (the Prisma client changed):
+
+```bash
+npm run db:migrate && npm run dev
+```
+
+Create a project, then on its workspace page press **Start** on step 1 (Rephrase). It writes
+your idea back in plain language with a concept diagram; confirm it, ask for another version,
+edit it, or write your own (at most 5 rounds). Step 2 (Decompose) then creates the cards and
+asks one screen of prioritised questions (at most 5; low-impact ones are listed as "assumed,
+change if wrong"). Your answers turn cards **Confirmed**; answers given by `auto` or the
+simulated user never do. The board has a list and a graph view, and each card can be confirmed
+or edited inline.
+
+The agents need an API key (or `MODEL_OVERRIDE=ollama/<model>`). The "How should questions be
+answered?" menu offers a quick run that takes every recommended answer. Without any key,
+`npm test` runs both stages end to end against a scripted model.

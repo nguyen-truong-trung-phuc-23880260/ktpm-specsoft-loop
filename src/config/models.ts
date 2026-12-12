@@ -49,3 +49,9 @@ export function getModel(role: ModelRole): MastraModelConfig {
   }
   return id
 }
+
+/** The model's name for logs and `generated_by` records: the configured id, or "injected" in tests. */
+export function modelLabel(role: ModelRole): string {
+  if (overrides.has(role)) return 'injected'
+  return process.env.MODEL_OVERRIDE || configured(role)
+}

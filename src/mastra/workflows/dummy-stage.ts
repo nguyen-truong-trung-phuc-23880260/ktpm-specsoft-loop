@@ -1,16 +1,8 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
-import { DecidedBy, DecisionAnswer, DecisionMode, DecisionStepInput } from '@/domain/schemas'
+import { DecidedBy, DecisionAnswer, DecisionStepInput } from '@/domain/schemas'
 import { decisionStep } from './shared/decision-step'
-
-/** The input every stage workflow takes (planning/04-pipeline.md). */
-export const StageInput = z.object({
-  projectId: z.string(),
-  versionId: z.string().optional(),
-  mode: DecisionMode,
-  userProfile: z.string().optional(),
-})
-export type StageInput = z.infer<typeof StageInput>
+import { StageInput } from './shared/stage-input'
 
 const DummyOutput = z.object({
   summary: z.string(),

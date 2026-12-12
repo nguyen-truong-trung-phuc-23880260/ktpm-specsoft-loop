@@ -18,5 +18,11 @@ function findPromptsDir(): string {
 
 /** Read `src/mastra/prompts/<name>.md`. */
 export function loadPrompt(name: string): string {
-  return readFileSync(join(/* turbopackIgnore: true */ findPromptsDir(), `${name}.md`), 'utf8').trim()
+  return readFileSync(join(/* turbopackIgnore: true */ findPromptsDir(), `${name}.md`), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, '').trim()
+}
+
+/** Prompts start with `<!-- prompt-version: N -->`; the version is stored on every artifact the prompt produced. */
+export function promptVersion(name: string): string {
+  const match = /^<!--\s*prompt-version:\s*([\w.-]+)\s*-->/.exec(readFileSync(join(/* turbopackIgnore: true */ findPromptsDir(), `${name}.md`), 'utf8'))
+  return match?.[1] ?? '0'
 }

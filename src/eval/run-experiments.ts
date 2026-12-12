@@ -1,6 +1,6 @@
 import { createProject } from '@/db/repo/projects'
 import { listDecisions } from '@/db/repo/decisions'
-import { runAll, type Deps, type StageId, type StageOutcome } from '@/orchestrator/stages'
+import { implementedPipelineStages, runAll, type Deps, type StageId, type StageOutcome } from '@/orchestrator/stages'
 import { loadUseCases, type UseCase } from './use-cases'
 
 export type UseCaseRun = {
@@ -14,8 +14,8 @@ export type UseCaseRun = {
 
 /**
  * Stub of the evaluation runner: one fresh project per use case, then the pipeline unattended.
- * The stage list is explicit; it is the dummy stage until S1..S10 exist (M3 onwards), after
- * which it defaults to the real pipeline. M9 replaces this with Mastra experiments.
+ * Without an explicit stage list it runs every pipeline stage implemented so far (S1 and S2 at M3).
+ * M9 replaces this with Mastra experiments.
  */
 export async function runAllUseCases(
   options: {
@@ -26,7 +26,7 @@ export async function runAllUseCases(
   } = {},
   deps: Deps = {},
 ): Promise<UseCaseRun[]> {
-  const { mode = 'simulated', userId = 'eval', useCases = loadUseCases(), stages = ['dummy'] } = options
+  const { mode = 'simulated', userId = 'eval', useCases = loadUseCases(), stages = implementedPipelineStages() } = options
   const runs: UseCaseRun[] = []
   for (const useCase of useCases) {
     const project = await createProject(userId, {

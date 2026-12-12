@@ -42,6 +42,8 @@ export const Option = z.object({
   explanation: z.string(),
   example: z.string(),
   recommended: z.boolean().default(false),
+  /** Text the "Edit" box starts with for this option; defaults to "title: explanation". */
+  prefill: z.string().optional(),
 })
 export const DecisionRequest = z.object({
   decisionId: z.string(),
@@ -77,6 +79,49 @@ export const DecisionStepInput = z.object({
   userProfile: z.string().optional(),
 })
 export type DecisionStepInput = z.infer<typeof DecisionStepInput>
+
+/**
+ * Several questions on one screen (planning/04-pipeline.md, "Batching questions").
+ * `items` need an answer; `assumed` are low-impact questions the system already answered with
+ * the recommended option: the user may change them, but nothing blocks on them.
+ */
+export const BatchDecisionRequest = z.object({
+  decisionId: z.string(),
+  stage: z.string(),
+  title: z.string(),
+  context: z.string(),
+  items: z.array(DecisionRequest),
+  assumed: z.array(z.object({ request: DecisionRequest, answer: DecisionAnswer })).default([]),
+})
+export type BatchDecisionRequest = z.infer<typeof BatchDecisionRequest>
+/** One answer per `items` entry, plus optional overrides for `assumed` entries. */
+export const BatchDecisionAnswer = z.object({
+  answers: z.array(z.object({ decisionId: z.string(), answer: DecisionAnswer })),
+})
+export type BatchDecisionAnswer = z.infer<typeof BatchDecisionAnswer>
+export const BatchDecisionResult = z.object({
+  decisionId: z.string(),
+  answers: z.array(z.object({ decisionId: z.string(), answer: DecisionAnswer, decidedBy: DecidedBy })),
+})
+export type BatchDecisionResult = z.infer<typeof BatchDecisionResult>
+export const BatchDecisionStepInput = z.object({
+  projectId: z.string(),
+  versionId: z.string().optional(),
+  request: BatchDecisionRequest,
+  mode: DecisionMode,
+  userProfile: z.string().optional(),
+})
+export type BatchDecisionStepInput = z.infer<typeof BatchDecisionStepInput>
+
+/** What a pending run is waiting for: one question or a batch. */
+export const PendingRequest = z.union([BatchDecisionRequest, DecisionRequest])
+export type PendingRequest = z.infer<typeof PendingRequest>
+export function isBatchRequest(request: PendingRequest): request is BatchDecisionRequest {
+  return 'items' in request
+}
+/** The body of an answer POST: a single answer or a batch. */
+export const AnyDecisionAnswer = z.union([DecisionAnswer, BatchDecisionAnswer])
+export type AnyDecisionAnswer = z.infer<typeof AnyDecisionAnswer>
 
 // Judges (see planning/05-agents-tools-judges.md)
 export const JudgeId = z.enum(['gap', 'contribution', 'experiment', 'evidence', 'readiness'])

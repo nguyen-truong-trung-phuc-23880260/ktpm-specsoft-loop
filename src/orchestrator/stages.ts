@@ -2,9 +2,24 @@ import { createWorkflowStateReader } from '@mastra/core/workflows'
 import type { z } from 'zod'
 import { BadRequestError, ConflictError, NotFoundError } from '@/db/repo/errors'
 import { getProject } from '@/db/repo/projects'
-import { finishStageRun, findActiveStageRun, getStageRunByRunId, projectUsage, recordStageRun } from '@/db/repo/runs'
-import { answerProblem } from '@/domain/decisions'
-import { DecisionAnswer, DecisionMode, DecisionRequest, Stage } from '@/domain/schemas'
+import {
+  finishStageRun,
+  findActiveStageRun,
+  getStageRunByRunId,
+  hasSucceeded,
+  projectUsage,
+  recordStageRun,
+} from '@/db/repo/runs'
+import { answerProblem, batchAnswerProblem } from '@/domain/decisions'
+import {
+  BatchDecisionRequest,
+  DecisionRequest,
+  isBatchRequest,
+  Stage,
+  type AnyDecisionAnswer,
+  type DecisionMode,
+  type PendingRequest,
+} from '@/domain/schemas'
 import type { createMastra } from '@/mastra/create'
 import { publish } from './events'
 
@@ -20,6 +35,8 @@ type StageDefinition = {
   title: string
   /** Part of the 10-step pipeline (what `runAll` runs). */
   pipeline: boolean
+  /** Stages that must have finished successfully before this one can start. */
+  requires?: readonly StageId[]
   /** Hidden when NODE_ENV is production. */
   devOnly?: boolean
 }
@@ -29,7 +46,14 @@ export const PIPELINE_ORDER: readonly PipelineStage[] = Stage.options
 
 /** Stages that can be started. S1..S10 are added here as their workflows land. */
 const REGISTRY: Partial<Record<StageId, StageDefinition>> = {
+  s1: { workflow: 's1Rephrase', title: 'Rephrase', pipeline: true },
+  s2: { workflow: 's2Decompose', title: 'Decompose into cards', pipeline: true, requires: ['s1'] },
   dummy: { workflow: 'dummyStage', title: 'Dummy stage (framework check)', pipeline: false, devOnly: true },
+}
+
+/** The pipeline stages that exist so far, in order: what `runAll` runs by default. */
+export function implementedPipelineStages(): StageId[] {
+  return PIPELINE_ORDER.filter((s) => REGISTRY[s]?.pipeline)
 }
 
 export function isStageId(value: string): value is StageId {
@@ -50,7 +74,7 @@ export type StageOutcome = {
   error?: string
 }
 
-type RunStream = AsyncIterable<{ type: string; data?: unknown }> & { result: Promise<{ status: string; result?: unknown; error?: unknown }> }
+type RunStream = { fullStream: AsyncIterable<{ type: string; data?: unknown }>; result: Promise<{ status: string; result?: unknown; error?: unknown }> }
 
 /** Runs that are being resumed right now, so a double click cannot resume one step twice. */
 const resuming = new Set<string>()
@@ -90,6 +114,11 @@ export async function startStage(
   const def = definition(stage)
   const project = await getProject(projectId)
   await assertWithinBudget(project)
+  for (const need of def.requires ?? []) {
+    if (!(await hasSucceeded(projectId, need))) {
+      throw new ConflictError(`Stage ${stage} needs stage ${need} to finish first.`)
+    }
+  }
   if (await findActiveStageRun(projectId, stage)) {
     throw new ConflictError(`Stage ${stage} is already running or waiting for a decision.`)
   }
@@ -122,18 +151,28 @@ export async function getPendingDecision(projectId: string, runId: string, deps:
   const step = createWorkflowStateReader(state).getSuspendedStep()
   if (!step) return null
   // Parsing drops Mastra's internal `__workflow_meta` key from the payload.
-  return { request: DecisionRequest.parse(step.suspendPayload), path: step.path }
+  const payload = step.suspendPayload as object
+  const request: PendingRequest = 'items' in payload ? BatchDecisionRequest.parse(payload) : DecisionRequest.parse(payload)
+  return { request, path: step.path, kind: isBatchRequest(request) ? ('batch' as const) : ('single' as const) }
+}
+
+/** Checks an answer against what the run is waiting for. */
+function answerMismatch(request: PendingRequest, answer: AnyDecisionAnswer): string | null {
+  if (isBatchRequest(request)) {
+    return 'answers' in answer ? batchAnswerProblem(request, answer) : 'This decision has several questions: answer them all.'
+  }
+  return 'kind' in answer ? answerProblem(request, answer) : 'This decision has a single question.'
 }
 
 /** Validates the answer, resumes the suspended run with it, and returns without waiting for the rest of the stage. */
-export async function answerDecision(projectId: string, runId: string, answer: DecisionAnswer, deps: Deps = {}) {
+export async function answerDecision(projectId: string, runId: string, answer: AnyDecisionAnswer, deps: Deps = {}) {
   const stageRun = await getStageRunByRunId(projectId, runId)
   if (resuming.has(runId)) throw new ConflictError('This decision is already being answered.')
   resuming.add(runId)
   try {
     const pending = await getPendingDecision(projectId, runId, deps)
     if (!pending) throw new ConflictError('The run is not waiting for a decision.')
-    const problem = answerProblem(pending.request, answer)
+    const problem = answerMismatch(pending.request, answer)
     if (problem) throw new BadRequestError(problem)
 
     const workflow = (await mastraFor(deps)).getWorkflow(stageRun.workflowId as WorkflowKey)
@@ -161,7 +200,7 @@ export async function runAll(
   deps: Deps = {},
 ): Promise<StageOutcome[]> {
   if ((mode as DecisionMode) === 'human') throw new BadRequestError('runAll needs the auto or simulated mode.')
-  const stages = options.stages ?? PIPELINE_ORDER.filter((s) => REGISTRY[s]?.pipeline)
+  const stages = options.stages ?? implementedPipelineStages()
   const outcomes: StageOutcome[] = []
   for (const stage of stages) {
     const { done } = await startStage(projectId, stage, mode, { userProfile: options.userProfile }, deps)
@@ -178,7 +217,7 @@ type SettleContext = { stageRunId: string; projectId: string; stage: string; run
 async function settle(stream: RunStream, ctx: SettleContext, deps: Deps): Promise<StageOutcome> {
   const { stageRunId, projectId, stage, runId } = ctx
   try {
-    for await (const chunk of stream) {
+    for await (const chunk of stream.fullStream) {
       if (chunk.type === 'data-progress') {
         const message = (chunk.data as { message?: unknown } | undefined)?.message
         if (typeof message === 'string') publish({ type: 'progress', projectId, stage, runId, message })
@@ -208,7 +247,20 @@ async function settle(stream: RunStream, ctx: SettleContext, deps: Deps): Promis
   }
 }
 
-function describe(error: unknown): string | undefined {
+/** A readable reason for a failed run. Mastra reports errors as Error instances or as plain objects. */
+export function describe(error: unknown): string | undefined {
   if (error == null) return undefined
-  return error instanceof Error ? error.message : String(error)
+  if (typeof error === 'string') return error
+  if (error instanceof Error) return error.message
+  if (typeof error === 'object') {
+    const { message, cause } = error as { message?: unknown; cause?: unknown }
+    if (typeof message === 'string' && message) return message
+    if (cause != null) return describe(cause)
+    try {
+      return JSON.stringify(error)
+    } catch {
+      return 'Unknown error'
+    }
+  }
+  return String(error)
 }

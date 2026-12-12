@@ -61,3 +61,8 @@ export async function getStageRunByRunId(projectId: string, runId: string) {
 export function findActiveStageRun(projectId: string, stage: string) {
   return db().stageRun.findFirst({ where: { projectId, stage, status: { in: ['running', 'suspended'] } } })
 }
+
+/** True when the project has a finished (successful) run of this stage. */
+export async function hasSucceeded(projectId: string, stage: string) {
+  return (await db().stageRun.count({ where: { projectId, stage, status: 'success' } })) > 0
+}

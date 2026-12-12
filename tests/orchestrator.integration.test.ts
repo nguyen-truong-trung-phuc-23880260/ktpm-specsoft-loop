@@ -118,7 +118,7 @@ describe.skipIf(!available)('orchestrator and decision routes (needs Postgres)',
     const project = await newProject()
     const params = ctx({ id: project.id })
 
-    const bad = await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 's1' }))
+    const bad = await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 's3' }))
     expect(bad.status).toBe(409) // not implemented yet
     expect((await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 'bogus' }))).status).toBe(404)
 
@@ -182,7 +182,7 @@ describe.skipIf(!available)('orchestrator and decision routes (needs Postgres)',
       seen.push(prompt)
       return { kind: 'select', optionId: 'B' }
     }))
-    const runs = await runAllUseCases({ mode: 'simulated', userId })
+    const runs = await runAllUseCases({ mode: 'simulated', userId, stages: ['dummy'] })
 
     expect(runs).toHaveLength(loadUseCases().length)
     expect(runs.every((r) => r.ok)).toBe(true)

@@ -21,6 +21,7 @@
     "@mastra/pg": "1.40.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "diff": "^9.0.0",

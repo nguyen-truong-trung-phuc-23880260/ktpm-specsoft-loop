@@ -11,6 +11,7 @@ import {
   Card as CardSchema,
   type Actor,
   type CardStatus,
+  type CardType,
   type CreateCardInput,
   type UpdateCardInput,
 } from '@/domain/schemas'
@@ -132,4 +133,72 @@ export async function deleteCard(versionId: string, id: string) {
     db().cardLink.deleteMany({ where: { versionId, OR: [{ fromCardId: id }, { toCardId: id }] } }),
     db().card.delete({ where: { versionId_id: { versionId, id } } }),
   ])
+}
+
+/** The user accepts a card as it is. Only a user can do this (planning/03-data-model.md, status rules). */
+export function confirmCard(versionId: string, id: string) {
+  return setCardStatus(versionId, id, 'CONFIRMED', 'user')
+}
+
+export type DraftCard = {
+  ref: string
+  type: CardType
+  title: string
+  body: string
+  status: CardStatus
+  confidence?: number
+}
+
+/**
+ * Stores the cards a stage generated. A re-run replaces what that stage produced before,
+ * except cards the user has CONFIRMED, which are theirs. Links are given by draft ref.
+ */
+export async function replaceStageCards(
+  versionId: string,
+  stage: string,
+  drafts: DraftCard[],
+  links: { from: string; to: string; relation: string }[],
+  generatedBy: { model: string; promptVersion: string },
+) {
+  await assertWorking(versionId)
+  return db().$transaction(async (tx) => {
+    const old = await tx.card.findMany({
+      where: { versionId, sourceStage: stage, status: { not: 'CONFIRMED' } },
+      select: { id: true },
+    })
+    const oldIds = old.map((c) => c.id)
+    if (oldIds.length) {
+      await tx.cardLink.deleteMany({ where: { versionId, OR: [{ fromCardId: { in: oldIds } }, { toCardId: { in: oldIds } }] } })
+      await tx.card.deleteMany({ where: { versionId, id: { in: oldIds } } })
+    }
+
+    const refToId = new Map<string, string>()
+    const rows = []
+    for (const d of drafts) {
+      const id = randomUUID()
+      refToId.set(d.ref, id)
+      rows.push(
+        await tx.card.create({
+          data: {
+            id,
+            versionId,
+            type: d.type,
+            title: d.title,
+            body: d.body,
+            status: d.status,
+            sourceStage: stage,
+            confidence: d.confidence,
+            generatedBy: { ...generatedBy, stage },
+            history: [historyEntry('system', 'created', {})],
+          },
+        }),
+      )
+    }
+    for (const l of links) {
+      const from = refToId.get(l.from)
+      const to = refToId.get(l.to)
+      if (from && to) await tx.cardLink.create({ data: { id: randomUUID(), versionId, fromCardId: from, toCardId: to, relation: l.relation } })
+    }
+    return { cards: rows.map(toCard), refToId: Object.fromEntries(refToId) }
+  })
 }

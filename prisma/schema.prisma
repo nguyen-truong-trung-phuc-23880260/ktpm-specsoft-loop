@@ -21,6 +21,7 @@ model Project {
   userId           String   @map("user_id")
   title            String
   ideaText         String   @map("idea_text")
+  rephrasing       Json?    // S1 result: Rephrasing plus { confirmed, attempts }
   status           String   @default("draft") // draft | in_review | confirmed
   currentVersionId String?  @unique @map("current_version_id")
   budgetTokens     Int?     @map("budget_tokens")

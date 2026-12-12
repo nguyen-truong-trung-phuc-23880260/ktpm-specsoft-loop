@@ -17,3 +17,6 @@ Rules:
 - Answer with `other` and your own text only when no option fits the profile.
 - Never invent option ids. Never mention that you are simulated or that a profile exists.
 - Edit and other texts are short, concrete and written in the first person of the user.
+
+A decision may arrive as a batch: several questions at once. Then answer every question in
+`items`, each by its own `decisionId`, as above. Do not answer the ones listed under `assumed`.
