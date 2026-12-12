@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { groupBySubject, MAX_PRODUCTS, MAX_QUERIES, MAX_TECHNOLOGIES, selectPassages, tidyQueries, type ScreenedPage } from '@/domain/research'
+
+const NOW = new Date('2026-12-12T00:00:00Z')
+const page = (url: string, subjectName: string, over: Partial<ScreenedPage> = {}): ScreenedPage => ({
+  url,
+  title: 'Page',
+  snippet: '',
+  publishedAt: null,
+  score: 0.5,
+  relevance: 3,
+  subjectName,
+  subjectKind: 'product',
+  ...over,
+})
+
+describe('tidyQueries', () => {
+  it('drops repeats and unknown cards and keeps at most 8', () => {
+    const queries = [
+      { text: 'reminder   software', purpose: 'product' as const, forCardId: 'c1', why: '' },
+      { text: 'Reminder Software', purpose: 'product' as const, why: '' },
+      { text: 'sms api', purpose: 'technology' as const, forCardId: 'nope', why: '' },
+      ...Array.from({ length: 12 }, (_, i) => ({ text: `query ${i}`, purpose: 'complaint' as const, why: '' })),
+    ]
+    const tidy = tidyQueries({ queries }, new Set(['c1']))
+    expect(tidy).toHaveLength(MAX_QUERIES)
+    expect(tidy.slice(0, 2)).toMatchObject([{ text: 'reminder software', forCardId: 'c1' }, { text: 'sms api', forCardId: undefined }])
+  })
+})
+
+describe('groupBySubject', () => {
+  it("takes one of the vendor's own pages first, then independent ones from different sites", () => {
+    const [subject] = groupBySubject(
+      [
+        page('https://blog.example/a', 'Remindly'),
+        page('https://blog.example/b', 'Remindly'),
+        page('https://www.g2.com/products/remindly', 'remindly'),
+        page('https://remindly.com/pricing', 'Remindly', { relevance: 2 }),
+      ],
+      NOW,
+    )
+    expect(subject).toMatchObject({ name: 'Remindly', kind: 'product', relevance: 3 })
+    expect(subject.pages.map((p) => [p.url, p.pageKind])).toEqual([
+      ['https://remindly.com/pricing', 'official'],
+      ['https://www.g2.com/products/remindly', 'review'],
+      ['https://blog.example/a', 'other'],
+    ])
+  })
+
+  it('keeps at most 8 products and 5 technologies, and skips pages about no subject', () => {
+    const products = Array.from({ length: 11 }, (_, i) => page(`https://p${i}.example/`, `Product ${i}`))
+    const technologies = Array.from({ length: 7 }, (_, i) => page(`https://t${i}.example/`, `Library ${i}`, { subjectKind: 'technology' }))
+    const subjects = groupBySubject([...products, ...technologies, page('https://x.example/', '')], NOW)
+    expect(subjects.filter((s) => s.kind === 'product')).toHaveLength(MAX_PRODUCTS)
+    expect(subjects.filter((s) => s.kind === 'technology')).toHaveLength(MAX_TECHNOLOGIES)
+  })
+
+  it('takes in weakly relevant subjects only when there would be fewer than three', () => {
+    const weak = (name: string) => page(`https://${name}.example/`, name, { relevance: 1 })
+    expect(groupBySubject([page('https://a.example/', 'a'), weak('b'), weak('c'), weak('d'), page('https://z.example/', 'z', { relevance: 0 })], NOW).map((s) => s.name)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('selectPassages', () => {
+  it('sends a short page whole', () => {
+    expect(selectPassages('Short page.')).toEqual([{ label: 'Text', text: 'Short page.' }])
+  })
+
+  it('picks the opening and the passages about prices and limits from a long page', () => {
+    const filler = 'Lorem ipsum dolor sit amet. '.repeat(200)
+    const text = `Intro to Remindly. ${filler}Pricing: the Starter plan costs $29 per month. ${filler}It doesn't send two-way messages, users wish it did. ${filler}`
+    const passages = selectPassages(text, { maxChars: 3000, chunk: 1000 })
+    const joined = passages.map((p) => p.text).join('\n')
+    expect(passages[0].label).toBe('Opening')
+    expect(joined).toContain('$29 per month')
+    expect(joined).toContain("doesn't send two-way messages")
+    expect(joined.length).toBeLessThanOrEqual(3002)
+  })
+})

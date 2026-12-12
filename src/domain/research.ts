@@ -1,0 +1,236 @@
+import { z } from 'zod'
+import { normalizeForMatch } from './quotes'
+import { EvidenceVerdict } from './schemas'
+import { classifyPage, domainOf, PageHit, PageKind, SubjectKind, trustOf, Trust } from './web-page'
+
+/** S3, market and technology research (planning/04-pipeline.md, S3): queries, screening, grouping and the table cells. */
+
+export const QueryPurpose = z.enum(['product', 'complaint', 'technology'])
+
+export const QueryPlan = z.object({
+  queries: z.array(
+    z.object({
+      text: z.string(),
+      purpose: QueryPurpose,
+      /** The card this query serves. */
+      forCardId: z.string().optional(),
+      why: z.string(),
+    }),
+  ),
+})
+export type QueryPlan = z.infer<typeof QueryPlan>
+
+export const MAX_QUERIES = 8
+
+/** Tidies the planner's queries: trimmed, no duplicates, at most 8, a card id only if it exists. */
+export function tidyQueries(plan: QueryPlan, cardIds: Set<string>): QueryPlan['queries'] {
+  const seen = new Set<string>()
+  const out: QueryPlan['queries'] = []
+  for (const q of plan.queries) {
+    const text = q.text.replace(/\s+/g, ' ').trim()
+    const key = text.toLowerCase()
+    if (text.length < 3 || seen.has(key)) continue
+    seen.add(key)
+    out.push({ text, purpose: q.purpose, why: q.why, forCardId: q.forCardId && cardIds.has(q.forCardId) ? q.forCardId : undefined })
+    if (out.length === MAX_QUERIES) break
+  }
+  return out
+}
+
+/** Screener output: how relevant each page is (0 to 3) and which product or technology it is about. */
+export const ScreenOutput = z.object({
+  results: z.array(
+    z.object({
+      id: z.string(),
+      relevance: z.number().int().min(0).max(3),
+      /** Empty when the page is not about one particular product or technology. */
+      subjectName: z.string(),
+      subjectKind: SubjectKind,
+      reason: z.string(),
+    }),
+  ),
+})
+export type ScreenOutput = z.infer<typeof ScreenOutput>
+
+export const MAX_PRODUCTS = 8
+export const MAX_TECHNOLOGIES = 5
+export const PAGES_PER_SUBJECT = 3
+export const MIN_RELEVANCE = 2
+/** With fewer subjects than this, pages of relevance 1 are taken in, so a niche idea still gets a table. */
+const WIDEN_BELOW = 3
+
+export const ScreenedPage = PageHit.extend({ relevance: z.number(), subjectName: z.string(), subjectKind: SubjectKind })
+export type ScreenedPage = z.infer<typeof ScreenedPage>
+
+export const SelectedPage = PageHit.extend({ pageKind: PageKind, trust: Trust })
+export type SelectedPage = z.infer<typeof SelectedPage>
+
+export const Subject = z.object({ name: z.string(), kind: SubjectKind, relevance: z.number(), pages: z.array(SelectedPage) })
+export type Subject = z.infer<typeof Subject>
+
+/** Two spellings of one name are one subject. */
+export function subjectKey(name: string): string {
+  return normalizeForMatch(name).text
+}
+
+const mostCommon = <T>(values: T[]): T => [...values].sort((a, b) => values.filter((v) => v === b).length - values.filter((v) => v === a).length)[0]
+
+/**
+ * Groups the screened pages by subject, keeps the most relevant subjects (8 products, 5
+ * technologies) and at most 3 pages of each: one of the vendor's own pages first, then independent
+ * ones from different sites.
+ */
+export function groupBySubject(pages: ScreenedPage[], now: Date): Subject[] {
+  const groups = new Map<string, ScreenedPage[]>()
+  for (const page of pages) {
+    const key = subjectKey(page.subjectName)
+    if (!key || page.relevance < 1) continue
+    groups.set(key, [...(groups.get(key) ?? []), page])
+  }
+
+  const all = [...groups.values()]
+    .map((group) => ({
+      name: mostCommon(group.map((p) => p.subjectName.trim())),
+      kind: mostCommon(group.map((p) => p.subjectKind)),
+      relevance: Math.max(...group.map((p) => p.relevance)),
+      score: Math.max(...group.map((p) => p.score)),
+      pages: group,
+    }))
+    .sort((a, b) => b.relevance - a.relevance || b.pages.length - a.pages.length || b.score - a.score || a.name.localeCompare(b.name))
+
+  const relevant = all.filter((s) => s.relevance >= MIN_RELEVANCE)
+  const pool = relevant.length >= WIDEN_BELOW ? relevant : all.slice(0, Math.max(relevant.length, WIDEN_BELOW))
+  const kept = [...pool.filter((s) => s.kind === 'product').slice(0, MAX_PRODUCTS), ...pool.filter((s) => s.kind === 'technology').slice(0, MAX_TECHNOLOGIES)]
+
+  return kept.map(({ name, kind, relevance, pages: group }) => {
+    const others = all.filter((s) => s.kind === 'product' && s.name !== name).map((s) => s.name)
+    const ranked = group
+      .map((p) => {
+        const pageKind = classifyPage(p, { name }, others)
+        const { relevance: pageRelevance, subjectName: _name, subjectKind: _kind, ...hit } = p
+        return { pageRelevance, page: { ...hit, pageKind, trust: trustOf({ pageKind, publishedAt: p.publishedAt }, now) } }
+      })
+      .sort((a, b) => b.pageRelevance - a.pageRelevance || b.page.trust.score - a.page.trust.score || b.page.score - a.page.score)
+      .map((r) => r.page)
+
+    const chosen: SelectedPage[] = []
+    const take = (page: SelectedPage | undefined) => page && chosen.length < PAGES_PER_SUBJECT && !chosen.includes(page) && chosen.push(page)
+    take(ranked.find((p) => p.pageKind === 'official' || p.pageKind === 'docs'))
+    for (const p of ranked) if (!chosen.some((c) => domainOf(c.url) === domainOf(p.url))) take(p)
+    for (const p of ranked) take(p)
+    return { name, kind, relevance, pages: chosen }
+  })
+}
+
+/** The four cells of the comparison table. */
+export const CELL_KEYS = ['whatItDoes', 'audience', 'pricing', 'limitation'] as const
+export type CellKey = (typeof CELL_KEYS)[number]
+
+export const CELL_LABELS: Record<SubjectKind, Record<CellKey, string>> = {
+  product: { whatItDoes: 'What it does', audience: 'Who it is for', pricing: 'Price', limitation: 'What its users or docs say is missing' },
+  technology: { whatItDoes: 'What it does', audience: 'When it fits', pricing: 'Licence or price', limitation: 'Known limits' },
+}
+
+export const FIELD_NAMES: Record<CellKey, string> = { whatItDoes: 'what_it_does', audience: 'audience', pricing: 'pricing', limitation: 'limitation' }
+
+/** A statement, the exact words it rests on and the page they are on. Empty text and quote mean "the pages don't say". */
+export const ExtractedCell = z.object({ text: z.string(), quote: z.string(), page: z.string() })
+export const Extraction = z.object({ whatItDoes: ExtractedCell, audience: ExtractedCell, pricing: ExtractedCell, limitation: ExtractedCell })
+export type Extraction = z.infer<typeof Extraction>
+
+export const SupportOutput = z.object({
+  checks: z.array(z.object({ id: z.string(), verdict: EvidenceVerdict, rationale: z.string() })),
+})
+export type SupportOutput = z.infer<typeof SupportOutput>
+
+/**
+ * How far a table cell is backed by its page:
+ * - VERIFIED: the quote is in the page and the verifier says it SUPPORTS the statement
+ * - PARTIAL: the quote is in the page and supports part of the statement
+ * - QUOTE_ONLY: the quote is in the page; no verdict was available
+ * - UNSUPPORTED: the quote is not in the page, or does not back the statement. Never shown as fact.
+ * - NONE: nothing was claimed (the pages don't say it)
+ */
+export const CellStatus = z.enum(['VERIFIED', 'PARTIAL', 'QUOTE_ONLY', 'UNSUPPORTED', 'NONE'])
+export type CellStatus = z.infer<typeof CellStatus>
+
+export const CellRecord = z.object({
+  text: z.string(),
+  quote: z.string(),
+  found: z.boolean(),
+  exact: z.boolean().optional(),
+  /** Why the quote was not accepted: too short, not found, a number differs. */
+  problem: z.string().optional(),
+  verdict: EvidenceVerdict.optional(),
+  rationale: z.string().optional(),
+  /** The text around the quote in the page, for the support check. */
+  passage: z.string().optional(),
+  /** The page the extractor named. */
+  url: z.string().optional(),
+  sourceId: z.string().optional(),
+  status: CellStatus,
+})
+export type CellRecord = z.infer<typeof CellRecord>
+
+export const ResearchCells = z.object({ whatItDoes: CellRecord, audience: CellRecord, pricing: CellRecord, limitation: CellRecord })
+export type ResearchCells = z.infer<typeof ResearchCells>
+
+export function emptyCells(): ResearchCells {
+  const none = (): CellRecord => ({ text: '', quote: '', found: false, status: 'NONE' })
+  return { whatItDoes: none(), audience: none(), pricing: none(), limitation: none() }
+}
+
+export function cellStatus(cell: { text: string; quote: string; found: boolean; verdict?: z.infer<typeof EvidenceVerdict> }): CellStatus {
+  if (!cell.text.trim() && !cell.quote.trim()) return 'NONE'
+  if (!cell.found) return 'UNSUPPORTED'
+  if (cell.verdict === 'SUPPORTS') return 'VERIFIED'
+  if (cell.verdict === 'PARTIAL') return 'PARTIAL'
+  if (cell.verdict === 'NOT_ENOUGH_INFO' || cell.verdict === 'CONTRADICTS') return 'UNSUPPORTED'
+  return 'QUOTE_ONLY'
+}
+
+/** Only cells with a found quote (and no failing verdict) may be displayed as facts. */
+export function isShownAsFact(status: CellStatus): boolean {
+  return status === 'VERIFIED' || status === 'PARTIAL' || status === 'QUOTE_ONLY'
+}
+
+/** One row of `evidence_checks` for a table cell. */
+export const CheckInput = z.object({
+  field: z.enum(CELL_KEYS),
+  statement: z.string(),
+  quote: z.string(),
+  found: z.boolean(),
+  verdict: EvidenceVerdict,
+  rationale: z.string(),
+  checkerModel: z.string(),
+  /** The page that was checked. */
+  url: z.string(),
+})
+export type CheckInput = z.infer<typeof CheckInput>
+
+const CUES = /[$€£]|\b(pric(?:e|es|ed|ing)|plans?|per (?:month|user|year|message)|free|tiers?|licen[cs]e|limits?|limited|limitations?|missing|lacks?|wish(?:es)?|doesn['’]?t|does not|can['’]?t|cannot|no way to|unfortunately|however|built for|designed for|ideal for)\b/gi
+
+/**
+ * Which parts of a page the extractor reads: the opening, and the passages that talk about prices,
+ * plans, limits and what is missing. Quotes are still checked against the whole page.
+ */
+export function selectPassages(text: string, options: { maxChars?: number; chunk?: number } = {}): { label: string; text: string }[] {
+  const maxChars = options.maxChars ?? 5000
+  const size = options.chunk ?? 1000
+  const flat = text.replace(/[ \t]+/g, ' ').trim()
+  if (flat.length <= maxChars) return [{ label: 'Text', text: flat }]
+
+  const chunks: string[] = []
+  for (let i = 0; i < flat.length; i += size) chunks.push(flat.slice(i, i + size))
+  const budget = Math.max(1, Math.floor(maxChars / size))
+  const chosen = new Set([0])
+  const scored = chunks
+    .map((c, i) => ({ i, score: c.match(CUES)?.length ?? 0 }))
+    .filter((c) => c.i > 0 && c.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+  for (const c of scored) if (chosen.size < budget) chosen.add(c.i)
+  // A page without any cue word is read from the top.
+  for (let i = 1; i < chunks.length && chosen.size < budget; i++) chosen.add(i)
+
+  return [...chosen].sort((a, b) => a - b).map((i) => ({ label: i === 0 ? 'Opening' : 'Further down', text: chunks[i] }))
+}

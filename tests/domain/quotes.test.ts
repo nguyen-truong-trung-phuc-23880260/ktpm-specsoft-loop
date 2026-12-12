@@ -64,3 +64,42 @@ describe('findQuote', () => {
     expect(findQuote(pdf, quote)).toMatchObject({ found: true })
   })
 })
+
+describe('findQuote for prices', () => {
+  const PAGE = 'Pricing. Starter costs $29 per month. Team: $10 per user / month, billed yearly. Europe: €12 per user / month. Enterprise from $1,050 a year.'
+  const price = (quote: string, statement = quote) => findQuote(PAGE, quote, { price: { statement } })
+
+  it('accepts a short price that the default rule finds too short', () => {
+    expect(findQuote(PAGE, '$10 per user / month')).toMatchObject({ found: false, reason: 'too_short' })
+    const m = price('$10 per user / month')
+    expect(m).toMatchObject({ found: true, exact: true })
+    if (m.found) expect(PAGE.slice(m.start, m.end)).toContain('10 per user / month')
+  })
+
+  it('does not take euros for dollars', () => {
+    expect(price('€10 per user / month')).toMatchObject({ found: false, reason: 'price_differs' })
+    expect(price('$12 per user / month')).toMatchObject({ found: false, reason: 'price_differs' })
+  })
+
+  it("requires the statement's currency next to the number", () => {
+    expect(price('12 per user / month', 'It costs 12 euros per user.')).toMatchObject({ found: true })
+    expect(price('12 per user / month', 'It costs $12 per user.')).toMatchObject({ found: false, reason: 'price_differs' })
+    expect(price('29 per month', 'It costs USD 29 a month.')).toMatchObject({ found: true })
+  })
+
+  it('rejects a different number, also one that is part of a longer one', () => {
+    expect(price('$39 per month')).toMatchObject({ found: false, reason: 'not_found' })
+    expect(price('9 per month')).toMatchObject({ found: false })
+    expect(price('$105 a year')).toMatchObject({ found: false })
+    expect(price('$10.50 a year')).toMatchObject({ found: false })
+    expect(price('$1,050 a year')).toMatchObject({ found: true })
+  })
+
+  it('does not tolerate copying mistakes in a price', () => {
+    expect(price('$29 per mont h plan')).toMatchObject({ found: false })
+  })
+
+  it('rejects a quote under 6 characters', () => {
+    expect(price('$29')).toMatchObject({ found: false, reason: 'too_short' })
+  })
+})
