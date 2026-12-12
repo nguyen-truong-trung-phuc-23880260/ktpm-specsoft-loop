@@ -1,0 +1,13 @@
+{
+  "results": [
+    {
+      "url": "https://remindly.example/pricing",
+      "title": "Pricing | Remindly",
+      "raw_content": "Remindly pricing. Starter costs $29 per month and includes 500 text messages.",
+      "images": []
+    }
+  ],
+  "failed_results": [{ "url": "https://gone.example/page", "error": "Failed to fetch url" }],
+  "response_time": 2.1,
+  "request_id": "fixture-extract"
+}

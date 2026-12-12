@@ -1,47 +1,41 @@
 import 'dotenv/config'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
-import { DELETE as deleteRow } from '@/app/api/projects/[id]/related-work/[rowId]/route'
-import { GET as getMatrix, POST as postPaper } from '@/app/api/projects/[id]/related-work/route'
+import { DELETE as deleteRow } from '@/app/api/projects/[id]/research/[rowId]/route'
+import { GET as getTable, POST as postLink } from '@/app/api/projects/[id]/research/route'
 import { resetModels, setModel } from '@/config/models'
 import { db } from '@/db/client'
 import { createProject, deleteProject } from '@/db/repo/projects'
 import { createSnapshot, loadSpecData } from '@/db/repo/versions'
 import { renderSpec } from '@/domain/render-spec'
 import { loadUseCases } from '@/eval/use-cases'
-import { resetScholar, setScholar } from '@/lib/scholar'
+import { resetWeb, setWeb } from '@/lib/web'
 import { runAll } from '@/orchestrator/stages'
-import { relatedWork } from '@/related-work/store'
+import { research } from '@/research/store'
 import { dbAvailable } from './helpers/db'
-import { fakeScholar } from './helpers/memory-related-work'
+import { fakeWeb } from './helpers/memory-research'
 import { scriptedAgents } from './helpers/scripted-agents'
 import { scriptedModel } from './helpers/scripted-model'
-import { fabricated, noIds, opro, OPRO_TEXT, scriptedS3 } from './helpers/scripted-s3'
+import { NEWTOOL, PRICING, scriptedS3, s3Web, THREAD } from './helpers/scripted-s3'
 
 const available = await dbAvailable()
 const userId = `test-m4-${Date.now()}`
 const IDEA = loadUseCases()[0].idea
 const json = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const ctx = <T>(params: T) => ({ params: Promise.resolve(params) }) as never
+const add = (body: unknown, params: never) => postLink(new Request('http://x', json(body)) as never, params)
 
 function script(down = false) {
   const base = scriptedAgents()
   const s3 = scriptedS3()
   const respond = (prompt: string) => s3.respond(prompt) ?? base.respond(prompt)
   for (const role of ['generator', 'fast', 'verifier'] as const) setModel(role, scriptedModel(respond))
-  const textbook = { ...opro, title: 'A textbook on optimisation', externalIds: { doi: '10.1000/textbook' }, abstract: 'A textbook.' }
-  const fake = fakeScholar({
-    results: { 'prompt optimization': [opro, fabricated, noIds], 'hallucination extraction': [opro] },
-    known: { '10.48550/arxiv.2309.03409': opro, '2309.03409': opro, '10.1000/textbook': textbook },
-    texts: { '10.48550/arxiv.2309.03409': OPRO_TEXT },
-  })
-  setScholar(down ? { ...fake.port, resolve: async () => ({ ok: false, reason: 'unavailable', message: 'doi.org is down' }) } : fake.port)
-  return fake
+  setWeb(fakeWeb({ ...s3Web(), down }).port)
 }
 
-describe.skipIf(!available)('M4: S3 Related work against Postgres (scripted model, fake scholar)', () => {
+describe.skipIf(!available)('M4: S3 research against Postgres (scripted model, fake web)', () => {
   afterEach(() => {
     resetModels()
-    resetScholar()
+    resetWeb()
   })
   afterAll(async () => {
     for (const p of await db().project.findMany({ where: { userId } })) await deleteProject(p.id)
@@ -55,82 +49,86 @@ describe.skipIf(!available)('M4: S3 Related work against Postgres (scripted mode
     const outcomes = await runAll(project.id, 'auto', { stages: ['s1', 's2', 's3'] })
     expect(outcomes.map((o) => o.status)).toEqual(['success', 'success', 'success'])
 
-    // The fabricated paper was rejected; the real one is in the matrix once, with credibility.
-    const rows = await relatedWork().listRows(versionId)
-    expect(rows.map((r) => r.source.title)).toEqual(['Large Language Models as Optimizers'])
-    expect(rows[0].source.credibility).toMatchObject({ level: expect.any(String), warnings: expect.any(Array) })
-    expect(await db().source.count({ where: { projectId: project.id } })).toBe(1)
+    const rows = await research().listRows(versionId)
+    expect(rows.map((r) => r.subjectName)).toEqual(['ClinicPing', 'Remindly', 'Sendwave'])
+    const remindly = rows[1]
+    expect(remindly.cells.pricing).toMatchObject({ status: 'VERIFIED', sourceId: remindly.sources[1].id })
+    expect(remindly.sources[1]).toMatchObject({ url: PRICING, domain: 'remindly.example', pageKind: 'official' })
+    expect(await db().source.count({ where: { projectId: project.id } })).toBe(5)
 
-    // Every shown cell has a stored check whose quote was found, with the verdict and checker.
-    const checks = await db().evidenceCheck.findMany({ where: { versionId } })
-    expect(checks).toHaveLength(3)
-    expect(checks.every((c) => c.quoteFound && c.verdict === 'SUPPORTS' && c.rowId === rows[0].id)).toBe(true)
-    expect(checks.map((c) => c.field).sort()).toEqual(['feedback_used', 'open_problem', 'what_it_did'])
-    expect(await db().relatedWorkRow.findFirst({ where: { versionId } })).toMatchObject({ whatItDid: expect.stringContaining('language model') })
+    // Every filled cell has a stored check, with its page, verdict and checker.
+    const checks = await db().evidenceCheck.findMany({ where: { versionId }, include: { source: true } })
+    expect(checks).toHaveLength(10)
+    expect(checks.every((c) => c.quoteFound && c.verdict === 'SUPPORTS')).toBe(true)
+    expect(checks.filter((c) => c.rowId === remindly.id).map((c) => c.field).sort()).toEqual(['audience', 'limitation', 'pricing', 'what_it_does'])
+    expect(checks.find((c) => c.rowId === remindly.id && c.field === 'pricing')!.source.url).toBe(PRICING)
 
     // The second run replaces rather than duplicates.
     await runAll(project.id, 'auto', { stages: ['s3'] })
-    expect(await db().relatedWorkRow.count({ where: { versionId } })).toBe(1)
-    expect(await db().source.count({ where: { projectId: project.id } })).toBe(1)
+    expect(await db().researchRow.count({ where: { versionId } })).toBe(3)
+    expect(await db().evidenceCheck.count({ where: { versionId } })).toBe(10)
+    expect(await db().source.count({ where: { projectId: project.id } })).toBe(5)
 
-    // A snapshot keeps its own copy; the rendered spec shows the matrix with the quote.
+    // A snapshot keeps its own copy; the rendered spec shows the table with quotes and their pages.
     const snap = await createSnapshot(project.id, { kind: 'snapshot', summary: 'after S3' }, 'user')
-    expect(await db().relatedWorkRow.count({ where: { versionId: snap.id } })).toBe(1)
-    expect(await db().evidenceCheck.count({ where: { versionId: snap.id } })).toBe(3)
+    expect(await db().researchRow.count({ where: { versionId: snap.id } })).toBe(3)
+    expect(await db().evidenceCheck.count({ where: { versionId: snap.id } })).toBe(10)
     const spec = renderSpec('M4 demo', await loadSpecData(snap.id))
-    expect(spec).toContain('Large Language Models as Optimizers')
-    expect(spec).toContain('Our method is limited by the context window')
-    expect(spec).not.toContain(fabricated.title)
+    expect(spec).toContain(`quote: "Starter costs $29 per month", source: ${PRICING}`)
+    expect(spec).toContain('Technologies:\n- **Sendwave**')
+    expect(spec).not.toContain(THREAD)
   })
 
-  it('serves the matrix over HTTP, adds a paper by DOI, rejects a fabricated DOI (422) and removes a row', async () => {
+  it('serves the table over HTTP, adds a link, refuses unusable ones (422) and removes a row', async () => {
     script()
     const project = await createProject(userId, { title: 'M4 routes', ideaText: IDEA })
     const params = ctx({ id: project.id })
+    const list = async () => (await getTable(new Request('http://x') as never, params)).json()
 
-    expect(await (await getMatrix(new Request('http://x') as never, params)).json()).toEqual([])
+    expect(await list()).toEqual([])
 
-    // Fabricated reference: no registry knows the DOI.
-    const fake = await postPaper(new Request('http://x', json({ identifier: 'https://doi.org/10.9999/this-doi-does-not-exist' })) as never, params)
-    expect(fake.status).toBe(422)
-    expect((await fake.json()).error).toMatch(/no registry knows/i)
+    for (const url of ['http://localhost:3000/api/projects', 'file:///etc/passwd', 'http://127.0.0.1/', 'not a link']) {
+      expect((await add({ url }, params)).status, url).toBe(422)
+    }
+    const unreadable = await add({ url: THREAD }, params)
+    expect(unreadable.status).toBe(422)
+    expect((await unreadable.json()).error).toMatch(/can't be read/)
+    const elsewhere = await add({ url: NEWTOOL, name: 'SomethingElse' }, params)
+    expect(elsewhere.status).toBe(422)
+    expect((await elsewhere.json()).error).toMatch(/never mentions "SomethingElse"/)
     expect(await db().source.count({ where: { projectId: project.id } })).toBe(0)
 
-    // Not an identifier at all.
-    expect((await postPaper(new Request('http://x', json({ identifier: 'my favourite paper' })) as never, params)).status).toBe(422)
-
-    // A real DOI is added with its quotes, flagged as added by the user.
-    const ok = await postPaper(new Request('http://x', json({ identifier: 'arXiv:2309.03409' })) as never, params)
+    // A readable page is added with its quotes, flagged as added by the user. No scheme means https.
+    const ok = await add({ url: 'newtool.example/pricing' }, params)
     expect(ok.status).toBe(201)
     const added = (await ok.json()).row
-    expect(added).toMatchObject({ addedBy: 'user', source: { title: 'Large Language Models as Optimizers' } })
-    expect(added.cells.openProblem).toMatchObject({ found: true, status: 'VERIFIED' })
+    expect(added).toMatchObject({ addedBy: 'user', subjectName: 'NewTool', subjectKind: 'product', sources: [{ url: NEWTOOL }] })
+    expect(added.cells.pricing).toMatchObject({ found: true, status: 'VERIFIED' })
 
     // Adding it again replaces its row, it does not duplicate.
-    await postPaper(new Request('http://x', json({ identifier: '10.48550/arXiv.2309.03409' })) as never, params)
-    const list = await (await getMatrix(new Request('http://x') as never, params)).json()
-    expect(list).toHaveLength(1)
+    await add({ url: `${NEWTOOL}?utm_source=x` }, params)
+    const rows = await list()
+    expect(rows).toHaveLength(1)
 
-    expect((await deleteRow(new Request('http://x', { method: 'DELETE' }) as never, ctx({ id: project.id, rowId: list[0].id }))).status).toBe(204)
-    expect(await (await getMatrix(new Request('http://x') as never, params)).json()).toEqual([])
+    expect((await deleteRow(new Request('http://x', { method: 'DELETE' }) as never, ctx({ id: project.id, rowId: rows[0].id }))).status).toBe(204)
+    expect(await list()).toEqual([])
     expect((await deleteRow(new Request('http://x', { method: 'DELETE' }) as never, ctx({ id: project.id, rowId: 'nope' }))).status).toBe(404)
   })
 
-  it('answers 503, not "fabricated", when the registries cannot be reached', async () => {
+  it('answers 503, not "unreadable", when the provider is down', async () => {
     script(true)
     const project = await createProject(userId, { title: 'M4 outage', ideaText: IDEA })
-    const res = await postPaper(new Request('http://x', json({ identifier: '10.1038/nature14539' })) as never, ctx({ id: project.id }))
+    const res = await add({ url: NEWTOOL }, ctx({ id: project.id }))
     expect(res.status).toBe(503)
     expect(await db().source.count({ where: { projectId: project.id } })).toBe(0)
   })
 
-  it('keeps a user-added paper when S3 runs again', async () => {
+  it('keeps a row the user added when S3 runs again', async () => {
     script()
     const project = await createProject(userId, { title: 'M4 keep', ideaText: IDEA })
-    const params = ctx({ id: project.id })
-    await postPaper(new Request('http://x', json({ identifier: '10.1000/textbook' })) as never, params)
+    await add({ url: NEWTOOL }, ctx({ id: project.id }))
     await runAll(project.id, 'auto', { stages: ['s1', 's2', 's3'] })
-    const titles = (await relatedWork().listRows(project.currentVersionId!)).map((r) => `${r.addedBy}:${r.source.title}`).sort()
-    expect(titles).toEqual(['system:Large Language Models as Optimizers', 'user:A textbook on optimisation'])
+    const titles = (await research().listRows(project.currentVersionId!)).map((r) => `${r.addedBy}:${r.subjectName}`).sort()
+    expect(titles).toEqual(['system:ClinicPing', 'system:Remindly', 'system:Sendwave', 'user:NewTool'])
   })
 })

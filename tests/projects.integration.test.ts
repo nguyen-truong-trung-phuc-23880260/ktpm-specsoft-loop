@@ -1,13 +1,15 @@
 import 'dotenv/config'
 import { afterAll, describe, expect, it } from 'vitest'
 import { db } from '@/db/client'
-import { createCard, listCards, setCardStatus, updateCard } from '@/db/repo/cards'
+import { createCard, deleteCard, listCards, replaceStageCards, setCardStatus, updateCard } from '@/db/repo/cards'
 import { ConflictError } from '@/db/repo/errors'
+import { createIssues, listIssues } from '@/db/repo/issues'
 import { addLink } from '@/db/repo/links'
 import { createProject, deleteProject, getProject } from '@/db/repo/projects'
 import { finishStageRun, projectUsage, recordStageRun, recordUsage } from '@/db/repo/runs'
-import { createSnapshot, diffVersions, listVersions } from '@/db/repo/versions'
+import { createSnapshot, diffVersions, listVersions, loadSpecData } from '@/db/repo/versions'
 import { CardRuleError } from '@/domain/card-rules'
+import { renderSpec } from '@/domain/render-spec'
 import { dbAvailable } from './helpers/db'
 
 const available = await dbAvailable()
@@ -20,7 +22,7 @@ describe.skipIf(!available)('projects, cards and versions (needs Postgres)', () 
   })
 
   async function newProject() {
-    const project = await createProject(userId, { title: 'Demo', ideaText: 'Prompt optimisation with LLM feedback' })
+    const project = await createProject(userId, { title: 'Demo', ideaText: 'An app that helps small clinics reduce missed appointments' })
     return { project, versionId: project.currentVersionId! }
   }
 
@@ -35,7 +37,7 @@ describe.skipIf(!available)('projects, cards and versions (needs Postgres)', () 
   it('adds and edits cards; user work is CONFIRMED, system work is PROPOSED', async () => {
     const { versionId } = await newProject()
     const mine = await createCard(versionId, { type: 'problem', title: 'P', body: '' }, 'user')
-    const suggested = await createCard(versionId, { type: 'claim', title: 'C', body: '' }, 'system')
+    const suggested = await createCard(versionId, { type: 'feature', title: 'F', body: '' }, 'system')
     expect(mine.status).toBe('CONFIRMED')
     expect(suggested.status).toBe('PROPOSED')
 
@@ -53,7 +55,7 @@ describe.skipIf(!available)('projects, cards and versions (needs Postgres)', () 
   it('snapshots the working version and diffs it structurally', async () => {
     const { project, versionId } = await newProject()
     const a = await createCard(versionId, { type: 'problem', title: 'Problem', body: 'old text' }, 'user')
-    const b = await createCard(versionId, { type: 'claim', title: 'Claim', body: '' }, 'user')
+    const b = await createCard(versionId, { type: 'feature', title: 'Reminder', body: '' }, 'user')
     await addLink(versionId, b.id, a.id, 'depends_on')
 
     const snap = await createSnapshot(project.id, { kind: 'snapshot', summary: 'after S8' }, 'user')
@@ -75,8 +77,8 @@ describe.skipIf(!available)('projects, cards and versions (needs Postgres)', () 
     expect(diff.cards.removed).toHaveLength(0)
     expect(diff.links.added).toHaveLength(0)
     expect(diff.sections.filter((s) => s.changed).map((s) => s.section)).toEqual([
-      'Problem statement',
-      'Risks and limitations',
+      'Problem, goals and success metrics',
+      'Risks, assumptions and open issues',
     ])
 
     // Snapshot vs. an unchanged copy is empty.
@@ -91,6 +93,43 @@ describe.skipIf(!available)('projects, cards and versions (needs Postgres)', () 
     expect(updated).toMatchObject({ status: 'confirmed', currentVersionId: final.id })
     await expect(createCard(final.id, { type: 'risk', title: 'r', body: '' }, 'user')).rejects.toThrow(ConflictError)
     await expect(createSnapshot(project.id, { kind: 'snapshot', summary: '' }, 'user')).rejects.toThrow(ConflictError)
+  })
+
+  it('gives cards created at the same time different keys', async () => {
+    const { versionId } = await newProject()
+    const cards = await Promise.all(Array.from({ length: 5 }, () => createCard(versionId, { type: 'requirement', title: 'R', body: '' }, 'user')))
+    expect(cards.map((c) => c.key).sort()).toEqual(['FR-1', 'FR-2', 'FR-3', 'FR-4', 'FR-5'])
+  })
+
+  it('never reuses a key when a stage runs again, and a snapshot keeps the keys', async () => {
+    const { project, versionId } = await newProject()
+    const drafts = [{ ref: 'f', type: 'feature' as const, title: 'Reminder', body: '', status: 'PROPOSED' as const }]
+    const run = () => replaceStageCards(versionId, 's2', drafts, [], { model: 'm', promptVersion: '1' })
+    expect((await run()).cards[0].key).toBe('F-1')
+    expect((await run()).cards[0].key).toBe('F-2')
+    await deleteCard(versionId, (await listCards(versionId))[0].id)
+    expect((await createCard(versionId, { type: 'feature', title: 'Mine', body: '' }, 'user')).key).toBe('F-3')
+
+    const snap = await createSnapshot(project.id, { kind: 'snapshot', summary: '' }, 'user')
+    expect((await listCards(snap.id)).map((c) => c.key)).toEqual(['F-3'])
+    expect((await diffVersions(snap.id, versionId)).isEmpty).toBe(true)
+  })
+
+  it('checks card data against its type and logs the change', async () => {
+    const { versionId } = await newProject()
+    const feature = await createCard(versionId, { type: 'feature', title: 'Reminder', body: '' }, 'user')
+    await expect(updateCard(versionId, feature.id, { data: { priority: 'soon' } }, 'user')).rejects.toThrow()
+    expect((await updateCard(versionId, feature.id, { data: { priority: 'must' } }, 'user')).data).toEqual({ priority: 'must' })
+    const row = await db().card.findUniqueOrThrow({ where: { versionId_id: { versionId, id: feature.id } } })
+    expect((row.history as { changes: object }[]).at(-1)!.changes).toHaveProperty('data')
+  })
+
+  it('keeps the issues in a snapshot', async () => {
+    const { project, versionId } = await newProject()
+    await createIssues(versionId, [{ cardId: null, kind: 'missing', description: 'No privacy rule yet', impact: 2 }])
+    const snap = await createSnapshot(project.id, { kind: 'snapshot', summary: '' }, 'user')
+    expect((await listIssues(snap.id)).map((i) => i.description)).toEqual(['No privacy rule yet'])
+    expect(renderSpec('Demo', await loadSpecData(snap.id))).toContain('No privacy rule yet')
   })
 
   it('records stage runs and usage', async () => {

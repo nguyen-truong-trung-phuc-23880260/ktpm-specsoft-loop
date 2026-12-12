@@ -3,16 +3,16 @@ import { CONFIRM_OPTION, MAX_REPHRASE_ATTEMPTS, confirmRequest, interpretConfirm
 import { DecisionRequest } from '@/domain/schemas'
 
 const base = {
-  plainLanguage: '  A method that rewrites prompts.  ',
+  plainLanguage: '  An app that reminds patients.  ',
   components: [
-    { id: 'optimizer', label: 'Optimizer', description: '' },
-    { id: 'verifier', label: 'Verifier', description: '' },
-    { id: 'optimizer', label: 'Duplicate', description: '' },
+    { id: 'reminder', label: 'Reminder', description: '' },
+    { id: 'receptionist', label: 'Receptionist', description: '' },
+    { id: 'reminder', label: 'Duplicate', description: '' },
   ],
   flow: [
-    { from: 'verifier', to: 'optimizer', label: 'feeds errors to' },
-    { from: 'verifier', to: 'ghost', label: 'dangling' },
-    { from: 'optimizer', to: 'optimizer', label: 'self loop' },
+    { from: 'receptionist', to: 'reminder', label: 'enters appointments in' },
+    { from: 'receptionist', to: 'ghost', label: 'dangling' },
+    { from: 'reminder', to: 'reminder', label: 'self loop' },
   ],
   glossary: [],
   assumptions: [],
@@ -21,9 +21,9 @@ const base = {
 describe('S1 helpers', () => {
   it('tidyRephrasing drops duplicate components and edges to unknown or identical components', () => {
     const r = tidyRephrasing(base)
-    expect(r.components.map((c) => c.id)).toEqual(['optimizer', 'verifier'])
-    expect(r.flow).toEqual([{ from: 'verifier', to: 'optimizer', label: 'feeds errors to' }])
-    expect(r.plainLanguage).toBe('A method that rewrites prompts.')
+    expect(r.components.map((c) => c.id)).toEqual(['reminder', 'receptionist'])
+    expect(r.flow).toEqual([{ from: 'receptionist', to: 'reminder', label: 'enters appointments in' }])
+    expect(r.plainLanguage).toBe('An app that reminds patients.')
   })
 
   it('confirmRequest is a valid decision with a confirm option, a different-rephrasing option, and a round-specific id', () => {

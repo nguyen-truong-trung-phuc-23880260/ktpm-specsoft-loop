@@ -5,19 +5,17 @@ automated tests.
 
 ## Status
 
-**Finish [`MIGRATE_PLAN.md`](../MIGRATE_PLAN.md) before starting M5.**
-
 | Milestone | State |
 |---|---|
-| M0 Setup, M1 Data model, M2 Decisions + orchestrator | Done; the migration extends M1 |
-| M3 S1 + S2 | Migration phases 1 and 2 |
-| M4 S3 + evidence checks | Migration phase 3 |
+| M0 Setup, M1 Data model, M2 Decisions + orchestrator | Done |
+| M3 S1 + S2 | Done |
+| M4 S3 + evidence checks | Done |
 | M5 to M11 | Not started |
 
 ## M0. Project setup (done)
 Next.js, Mastra, Postgres via Docker, Prisma, model config, scripted-model test helper, CI.
 
-## M1. Data model and projects (done; extended by the migration)
+## M1. Data model and projects (done)
 Repositories, zod schemas, project CRUD, versions (working + snapshot), structured diff,
 `render-spec.ts`, `stage_runs`, `usage_events`.
 
@@ -25,13 +23,13 @@ Repositories, zod schemas, project CRUD, versions (working + snapshot), structur
 `decisionStep`, decision routes, SSE events, `DecisionForm`, orchestrator; `human`, `auto` and
 `simulated` modes; use-case dataset; `runAll`.
 
-## M3. S1 Rephrase + S2 Decompose (migration phases 1 and 2)
+## M3. S1 Rephrase + S2 Decompose (done)
 - **Accept:** the running example ("an app that helps small clinics reduce missed appointments")
   produces cards of all 7 core types, asks at most 5 prioritized questions (for example "What
   counts as a missed appointment?"), and the user's answers turn cards CONFIRMED. The user's
   resources appear as constraint cards.
 
-## M4. S3 Market and technology research (migration phase 3)
+## M4. S3 Market and technology research (done)
 - **Accept:** for the running example the table contains real products and at least one
   technology; every displayed cell has a quote that was found on the page it names; a link that
   can't be read is refused (422) and an outage gives 503; a price without a matching currency is

@@ -55,11 +55,11 @@ describe.skipIf(!available)('project API (route handlers, needs Postgres)', () =
     const md = await (
       await getSpec(new Request('http://x') as never, ctx({ id: project.id, versionId: project.currentVersionId }))
     ).text()
-    expect(md).toContain('- **P** (CONFIRMED): new')
+    expect(md).toContain('- **P-1 P** (CONFIRMED): new')
     const oldMd = await (
       await getSpec(new Request('http://x') as never, ctx({ id: project.id, versionId: snap.id }))
     ).text()
-    expect(oldMd).toContain('- **P** (CONFIRMED): old')
+    expect(oldMd).toContain('- **P-1 P** (CONFIRMED): old')
 
     expect((await getProjectRoute(new Request('http://x') as never, params)).status).toBe(200)
   })

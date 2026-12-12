@@ -27,9 +27,9 @@ const prepare = createStep({
         question: 'Which direction should the dummy stage take?',
         context: 'This stage only exists to exercise the decision-point framework.',
         options: [
-          { id: 'A', title: 'Algorithm', explanation: 'Focus on the optimisation algorithm.', example: 'A new mutation operator.', recommended: true },
-          { id: 'B', title: 'Verifier', explanation: 'Focus on how errors are checked.', example: 'A claim-level evidence checker.', recommended: false },
-          { id: 'C', title: 'Human in the loop', explanation: 'Focus on how the user steers the process.', example: 'Confirmation after every round.', recommended: false },
+          { id: 'A', title: 'Text messages', explanation: 'Remind patients by SMS.', example: 'A message the day before the visit.', recommended: true },
+          { id: 'B', title: 'Email', explanation: 'Remind patients by email.', example: 'An email with a link to cancel.', recommended: false },
+          { id: 'C', title: 'Phone calls', explanation: 'The receptionist calls, helped by a list.', example: 'A list of tomorrow\'s patients to ring.', recommended: false },
         ],
         allowEdit: true,
         allowOther: true,

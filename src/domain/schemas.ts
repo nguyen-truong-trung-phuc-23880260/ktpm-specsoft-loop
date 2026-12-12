@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
+// Card types, key prefixes and typed `data`: planning/03-data-model.md and ./card-data.ts
 export const CardType = z.enum([
-  'problem', 'research_question', 'gap_candidate', 'contribution', 'claim',
-  'evidence', 'constraint', 'open_question', 'assumption', 'baseline', 'metric', 'dataset', 'risk',
+  'problem', 'target_user', 'goal', 'metric', 'feature', 'constraint', 'assumption', 'risk', 'open_question',
+  'differentiator', 'out_of_scope', 'requirement', 'quality_requirement',
+  'tech_choice', 'component', 'entity', 'endpoint', 'screen', 'milestone', 'task',
 ])
 export type CardType = z.infer<typeof CardType>
 
@@ -11,27 +13,19 @@ export type CardStatus = z.infer<typeof CardStatus>
 
 export const Card = z.object({
   id: z.string(),
+  /** Readable id such as 'FR-3'. Never reused within a project. */
+  key: z.string(),
   type: CardType,
   title: z.string(),
   body: z.string(),
+  /** Typed details, checked by `parseCardData(type, data)`. */
+  data: z.unknown().optional(),
   status: CardStatus,
   stale: z.boolean().default(false),
   confidence: z.number().min(0).max(1).optional(),
   sourceIds: z.array(z.string()).default([]),
 })
 export type Card = z.infer<typeof Card>
-
-export const ClaimEvidenceCard = z.object({
-  claimCardId: z.string(),
-  claim: z.string(),
-  scope: z.string(), // what the claim covers: domains, models, data
-  baselines: z.array(z.string()).min(1),
-  metrics: z.array(z.string()).min(1),
-  evidencePlan: z.string(), // which experiment produces the evidence
-  refutationCondition: z.string(), // when would we consider the claim false
-  experimentIds: z.array(z.string()),
-})
-export type ClaimEvidenceCard = z.infer<typeof ClaimEvidenceCard>
 
 export const EvidenceVerdict = z.enum(['SUPPORTS', 'PARTIAL', 'NOT_ENOUGH_INFO', 'CONTRADICTS'])
 export type EvidenceVerdict = z.infer<typeof EvidenceVerdict>
@@ -125,7 +119,7 @@ export const AnyDecisionAnswer = z.union([DecisionAnswer, BatchDecisionAnswer])
 export type AnyDecisionAnswer = z.infer<typeof AnyDecisionAnswer>
 
 // Judges (see planning/05-agents-tools-judges.md)
-export const JudgeId = z.enum(['gap', 'contribution', 'experiment', 'evidence', 'readiness'])
+export const JudgeId = z.enum(['scope', 'requirements', 'design', 'evidence', 'readiness'])
 export const Finding = z.object({
   issue: z.string(),
   reason: z.string(),
@@ -148,11 +142,34 @@ export const Actor = z.enum(['system', 'user'])
 export type Actor = z.infer<typeof Actor>
 export const Stage = z.enum(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10'])
 
-export const LinkRelation = z.enum(['supported_by', 'verified_by', 'motivated_by', 'depends_on', 'conflicts_with'])
+export const LinkRelation = z.enum([
+  'addresses', 'serves', 'measured_by', 'refines', 'implemented_by', 'uses', 'delivered_by', 'depends_on', 'part_of', 'conflicts_with',
+])
+export type LinkRelation = z.infer<typeof LinkRelation>
+
+/** Something a checker found that the user should look at. */
+export const IssueKind = z.enum(['missing', 'ambiguous', 'conflict', 'unsupported', 'vague', 'over_scoped', 'uncovered'])
+export type IssueKind = z.infer<typeof IssueKind>
+
+/**
+ * What the user can spend on the app (planning/03-data-model.md). Every field is optional.
+ * Not to be confused with the project's budgets, which limit what our own AI calls may cost.
+ */
+export const Resources = z
+  .object({
+    teamSize: z.number().int().positive(),
+    hoursPerWeekEach: z.number().positive(),
+    deadlineWeeks: z.number().positive(),
+    monthlyBudgetUsd: z.number().nonnegative(), // running cost of the finished app
+    platforms: z.array(z.enum(['web', 'ios', 'android', 'desktop', 'other'])),
+  })
+  .partial()
+export type Resources = z.infer<typeof Resources>
 
 export const CreateProjectInput = z.object({
   title: z.string().trim().min(1).max(200),
   ideaText: z.string().trim().min(1),
+  resources: Resources.optional(),
   budgetTokens: z.number().int().positive().optional(),
   budgetUsd: z.number().positive().optional(),
 })
@@ -178,7 +195,7 @@ export const CreateCardInput = z.object({
 export type CreateCardInput = z.infer<typeof CreateCardInput>
 
 export const UpdateCardInput = z
-  .object({ title: z.string().trim().min(1), body: z.string() })
+  .object({ title: z.string().trim().min(1), body: z.string(), data: z.record(z.string(), z.unknown()) })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update')
 export type UpdateCardInput = z.infer<typeof UpdateCardInput>

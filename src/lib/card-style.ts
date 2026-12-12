@@ -1,19 +1,26 @@
 import type { CardStatus, CardType } from '@/domain/schemas'
 
-/** Order and names of card groups on the board. */
+/** Order and names of card groups on the board: the order of the spec sections. */
 export const CARD_TYPE_ORDER: { type: CardType; label: string }[] = [
   { type: 'problem', label: 'Problem' },
-  { type: 'research_question', label: 'Research questions' },
-  { type: 'gap_candidate', label: 'Gap candidates' },
-  { type: 'contribution', label: 'Contributions' },
-  { type: 'claim', label: 'Claims' },
-  { type: 'evidence', label: 'Evidence' },
-  { type: 'constraint', label: 'Constraints' },
-  { type: 'assumption', label: 'Assumptions' },
-  { type: 'baseline', label: 'Baselines' },
-  { type: 'metric', label: 'Metrics' },
-  { type: 'dataset', label: 'Datasets' },
+  { type: 'goal', label: 'Goals' },
+  { type: 'metric', label: 'Success metrics' },
+  { type: 'target_user', label: 'Target users' },
+  { type: 'differentiator', label: 'Differentiators' },
+  { type: 'feature', label: 'Features' },
+  { type: 'out_of_scope', label: 'Out of scope' },
+  { type: 'requirement', label: 'Requirements' },
+  { type: 'quality_requirement', label: 'Quality requirements' },
+  { type: 'component', label: 'Components' },
+  { type: 'tech_choice', label: 'Technology choices' },
+  { type: 'entity', label: 'Data model' },
+  { type: 'endpoint', label: 'Interfaces' },
+  { type: 'screen', label: 'Screens' },
+  { type: 'milestone', label: 'Milestones' },
+  { type: 'task', label: 'Tasks' },
   { type: 'risk', label: 'Risks' },
+  { type: 'assumption', label: 'Assumptions' },
+  { type: 'constraint', label: 'Constraints' },
   { type: 'open_question', label: 'Open questions' },
 ]
 

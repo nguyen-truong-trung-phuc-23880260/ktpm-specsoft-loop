@@ -32,7 +32,7 @@ export async function runAllUseCases(
     const project = await createProject(userId, {
       title: `Eval: ${useCase.id}`,
       ideaText: useCase.idea,
-      budgetUsd: useCase.resources.apiBudgetUsd > 0 ? useCase.resources.apiBudgetUsd : undefined,
+      resources: useCase.resources,
     })
     const outcomes = await runAll(project.id, mode, { userProfile: useCase.profile, stages }, deps)
     const decisions = await listDecisions(project.id)

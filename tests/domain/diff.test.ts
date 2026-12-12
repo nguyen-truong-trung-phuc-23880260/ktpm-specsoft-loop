@@ -4,9 +4,9 @@ import type { SpecData } from '@/domain/render-spec'
 import type { Card } from '@/domain/schemas'
 
 const card = (id: string, over: Partial<Card> = {}): Card => ({
-  id, type: 'problem', title: `T${id}`, body: '', status: 'PROPOSED', stale: false, sourceIds: [], ...over,
+  id, key: `P-${id}`, type: 'problem', title: `T${id}`, body: '', status: 'PROPOSED', stale: false, sourceIds: [], ...over,
 })
-const spec = (cards: Card[]): SpecData => ({ cards, links: [], experiments: [] })
+const spec = (cards: Card[]): SpecData => ({ cards, links: [] })
 
 describe('diffTable', () => {
   it('reports added, removed and changed rows by id', () => {
@@ -35,29 +35,28 @@ describe('diffSpecs', () => {
   })
 
   it('shows exactly the changed section with a word-level diff', () => {
-    const before = spec([card('a', { body: 'LLMs hallucinate often' })])
-    const after = spec([card('a', { body: 'LLMs hallucinate rarely' })])
+    const before = spec([card('a', { body: 'Patients often forget' })])
+    const after = spec([card('a', { body: 'Patients rarely forget' })])
     const d = diffSpecs(before, after)
     expect(d.isEmpty).toBe(false)
     expect(d.cards.changed.map((c) => c.id)).toEqual(['a'])
 
     const changed = d.sections.filter((s) => s.changed)
-    expect(changed.map((s) => s.section)).toEqual(['Problem statement'])
+    expect(changed.map((s) => s.section)).toEqual(['Problem, goals and success metrics'])
     const parts = changed[0].parts
     expect(parts.find((p) => p.kind === 'removed')?.text).toContain('often')
     expect(parts.find((p) => p.kind === 'added')?.text).toContain('rarely')
   })
 
-  it('detects link and experiment changes', () => {
-    const a = spec([])
+  it('detects link changes and changed card data', () => {
+    const a = spec([card('a', { data: { priority: 'must' } })])
     const b: SpecData = {
-      cards: [],
-      links: [{ id: 'l1', fromCardId: 'x', toCardId: 'y', relation: 'supported_by' }],
-      experiments: [{ id: 'e1', order: 1, name: 'Main', purpose: '', design: {} }],
+      cards: [card('a', { data: { priority: 'could' } })],
+      links: [{ id: 'l1', fromCardId: 'x', toCardId: 'y', relation: 'depends_on' }],
     }
     const d = diffSpecs(a, b)
     expect(d.links.added).toHaveLength(1)
-    expect(d.experiments.added).toHaveLength(1)
+    expect(d.cards.changed[0].changes.map((c) => c.field)).toEqual(['data'])
     expect(d.isEmpty).toBe(false)
   })
 })

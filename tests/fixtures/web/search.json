@@ -1,0 +1,28 @@
+{
+  "query": "appointment reminder software for small clinics",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "id": "1",
+      "title": "Pricing | Remindly",
+      "url": "https://remindly.example/pricing",
+      "content": "Remindly sends appointment reminders by SMS. Starter costs $29 per month.",
+      "score": 0.83,
+      "published_date": "Mon, 12 Jan 2026 11:42:42 GMT",
+      "raw_content": null
+    },
+    {
+      "id": "2",
+      "title": "Remindly reviews",
+      "url": "https://www.g2.com/products/remindly/reviews",
+      "content": "Users like the reminders and miss two-way replies.",
+      "score": 0.71,
+      "published_date": null,
+      "raw_content": null
+    }
+  ],
+  "response_time": 1.2,
+  "request_id": "fixture-search"
+}

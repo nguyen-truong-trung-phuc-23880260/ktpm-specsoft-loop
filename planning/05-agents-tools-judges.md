@@ -87,7 +87,8 @@ recorded in `evidence_checks`:
    the subject's name. Otherwise the page is dropped, with the reason listed.
 2. **The quote is in the page.** Code (`src/domain/quotes.ts`) searches the page text for the
    quote, ignoring case, spacing and punctuation, and tolerating a few character errors. A
-   different number is never tolerated. Not found → `UNSUPPORTED`.
+   different number is never tolerated. Not found → `UNSUPPORTED`. The quote that is stored,
+   shown and given to the verifier is the page's own text at the match, never the model's copy.
    *Prices need a stricter rule:* "$10 per user / month" is shorter than the normal 25-character
    minimum, and punctuation-blind matching can't tell $10 from €10. For `pricing`, accept short
    quotes but require an exact match, and require the same currency symbol or code in the page text.

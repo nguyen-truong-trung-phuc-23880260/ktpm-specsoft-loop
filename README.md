@@ -5,14 +5,10 @@ that a team or an AI coding agent can build from. It works step by step: it asks
 that matter, offers options, checks facts against real web pages, lets independent AI judges
 review the result, and has an AI chat beside every step. The user decides everything.
 
-> **Status:** the code does not match the documents in `planning/` yet. Carry out
-> [`MIGRATE_PLAN.md`](MIGRATE_PLAN.md) first.
-
 ## Files
 
 | File | What it covers |
 |---|---|
-| [MIGRATE_PLAN.md](MIGRATE_PLAN.md) | How to bring the existing code in line with the documents, phase by phase |
 | [01-requirements.md](planning/01-requirements.md) | Goals, the 10-step process, mandatory features, deliverables, grading signals |
 | [02-architecture.md](planning/02-architecture.md) | Stack, repo layout, how Next.js, Mastra and Postgres fit together, runtime and deployment |
 | [03-data-model.md](planning/03-data-model.md) | Database tables, zod domain schemas, card statuses, dependencies/staleness, versions and diffs, decision history |
@@ -54,8 +50,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, carry out `MIGRATE_PLAN.md`, then follow
-`planning/08-milestones.md` from M5. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M5. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -68,6 +63,7 @@ Needs Node ≥ 22.13 and Docker.
 npm install              # also generates the Prisma client
 cp .env.example .env     # add API keys, or set MODEL_OVERRIDE=ollama/<model>
 npm run db:up            # Postgres in Docker
+npx prisma migrate deploy  # create or update the tables
 npm run dev              # web app on http://localhost:3000
 npm run studio           # Mastra Studio on http://localhost:4111, same database
 ```
@@ -75,7 +71,16 @@ npm run studio           # Mastra Studio on http://localhost:4111, same database
 Check the setup with `curl http://localhost:3000/api/health` and
 `curl -X POST http://localhost:3000/api/hello` (dev only).
 
-`npm test`, `npm run typecheck` and `npm run lint` need no database or API keys.
+`npm test`, `npm run typecheck` and `npm run lint` need no database or API keys. The database
+tests run only when Postgres is up; they are skipped otherwise. No test uses the network.
+
+### Web research key
+
+Step 3 searches the web and reads pages through [Tavily](https://tavily.com). `TAVILY_API_KEY` in
+`.env` is optional in development: without it the keyless mode is used, which has a lower rate
+limit. Set a key when searches fail with "rate-limiting requests (HTTP 429)". Search queries and
+page links are sent to Tavily; the queries are generic keywords, without names or details from
+your idea. Page texts are cached in Postgres for a week.
 
 ## Trying the decision-point framework (M2)
 
@@ -83,24 +88,43 @@ With `npm run dev` running, create a project at <http://localhost:3000/projects/
 workspace page has a dev-only **dummy stage** with three buttons: run it in `human` mode (it
 suspends and shows the `DecisionForm`; answer it and the run resumes, even after a server
 restart), or in `auto` / `simulated` mode (it completes by itself). `POST /api/eval/dataset`
-(dev only) loads the 5 evaluation use cases into a Mastra dataset visible in Studio.
+(dev only) loads the 5 evaluation use cases into a Mastra dataset visible in Studio; with
+`?name=quote-support` it loads the pairs that test the support check.
 
-## Trying the first vertical slice (M3)
+## Trying the first vertical slice (steps 1 and 2)
 
-Apply the new migration and restart the dev server (the Prisma client changed):
+With `npm run dev` running, create a project at <http://localhost:3000/projects/new>: a title,
+your idea in a sentence or two, and if you like your resources (team size, hours a week,
+deadline, monthly budget for running the app, platforms). What you fill in appears as confirmed
+constraint cards; what you leave empty may become a question later.
 
-```bash
-npm run db:migrate && npm run dev
-```
-
-Create a project, then on its workspace page press **Start** on step 1 (Rephrase). It writes
-your idea back in plain language with a concept diagram; confirm it, ask for another version,
-edit it, or write your own (at most 5 rounds). Step 2 (Decompose) then creates the cards and
-asks one screen of prioritised questions (at most 5; low-impact ones are listed as "assumed,
-change if wrong"). Your answers turn cards **Confirmed**; answers given by `auto` or the
-simulated user never do. The board has a list and a graph view, and each card can be confirmed
-or edited inline.
+On the project page, press **Start** on step 1 (Rephrase). It writes your idea back in plain
+language with a concept diagram; confirm it, ask for another version, edit it, or write your own
+(at most 5 rounds). Step 2 (Decompose) then creates the cards and asks one screen of prioritised
+questions (at most 5; low-impact ones are listed as "assumed, change if wrong"). Your answers
+turn cards **Confirmed**; answers given by `auto` or the simulated user never do. The board has a
+list and a graph view; each card can be confirmed or edited inline, and saving an edit confirms
+it. You can reload the page at any time: a waiting question stays.
 
 The agents need an API key (or `MODEL_OVERRIDE=ollama/<model>`). The "How should questions be
 answered?" menu offers a quick run that takes every recommended answer. Without any key,
-`npm test` runs both stages end to end against a scripted model.
+`npm test` runs the steps end to end against a scripted model.
+
+## Trying market research (step 3)
+
+After step 2, press **Start** on step 3. It asks nothing: it plans up to 8 searches, screens the
+pages found, and fills a table with up to 8 existing products and 5 technologies. Each row says
+what it does, who it is for (or when it fits), the price or licence, and what is missing or
+limited. It takes a few minutes or much longer, depending on the model: with a local 12B model,
+expect half an hour.
+
+- Every statement names its page. **Show quote** gives the page's own words.
+- A quote that is not on the page, or does not back the statement, is marked **Not verified** and
+  is not shown as a fact. A price needs an amount or "free" (for a technology, a licence).
+- Warnings mark weak sources: written by a competitor, one person's opinion, no date, out of date.
+- **Add** a product or technology you know by the link to its page. A page that can't be read, or
+  never mentions the name, is refused.
+- **Run again** replaces the rows the step made and keeps the ones you added.
+
+Read the quotes before relying on a row: the checks catch invented quotes and unsupported
+sentences, not every page that says little or is wrong.

@@ -67,7 +67,6 @@ Entries marked ✚ do not exist yet.
 
 ```
 specsoft-loop/
-  MIGRATE_PLAN.md                 # how to bring the code in line with this design
   planning/                       # these documents
   src/
     app/                          # Next.js routes and pages

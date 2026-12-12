@@ -1,0 +1,68 @@
+[
+  {
+    "id": "uc-01-clinic-reminders",
+    "domain": "Small business",
+    "idea": "I want to build an app that helps small clinics reduce missed appointments.",
+    "resources": { "teamSize": 2, "hoursPerWeekEach": 15, "deadlineWeeks": 10, "monthlyBudgetUsd": 50, "platforms": ["web"] },
+    "profile": "The user thinks of clinics with 1 to 5 doctors where a receptionist keeps the calendar. A missed appointment means the patient did not come and did not cancel at least 2 hours before. The receptionist uses a web page; patients get an SMS and install nothing. Patients must be able to confirm or cancel from the message. There is no booking system to connect to in the first version; the receptionist types in or imports appointments. Only name, phone number and appointment time are stored, no medical data. Success: the share of missed appointments falls by a third within 3 months. Preferred direction: much simpler and cheaper than full clinic software.",
+    "mustHave": [
+      "defines a missed appointment, including what a late cancellation is",
+      "patients can confirm or cancel without installing an app",
+      "stores no medical data and says how long contact data is kept",
+      "success metric with a target and a period",
+      "SMS cost is part of the monthly running cost"
+    ]
+  },
+  {
+    "id": "uc-02-shared-expenses",
+    "domain": "Consumer mobile",
+    "idea": "An app for flatmates to share costs and chores so nobody has to nag anyone.",
+    "resources": { "teamSize": 3, "hoursPerWeekEach": 10, "deadlineWeeks": 12, "monthlyBudgetUsd": 0, "platforms": ["ios", "android"] },
+    "profile": "The user is a student in a flat of four. Chores matter more than money: they believe expense apps exist already and the unmet need is fair chore rotation with friendly reminders. Fair means everyone does the same number of minutes per month, not the same number of chores. The app never moves real money; it only shows who owes what. They would drop expenses from the first version if the time is short. Everything must run on free plans.",
+    "mustHave": [
+      "defines what fair means for chores",
+      "states that the app does not process payments",
+      "chore rotation is a must, expenses may be postponed",
+      "runs within free hosting plans or says which limit is the problem"
+    ]
+  },
+  {
+    "id": "uc-03-lab-inventory",
+    "domain": "Internal tool",
+    "idea": "Our university electronics lab keeps losing track of borrowed equipment. I want a simple system for it.",
+    "resources": { "teamSize": 1, "hoursPerWeekEach": 12, "deadlineWeeks": 6, "monthlyBudgetUsd": 0, "platforms": ["web"] },
+    "profile": "The user is the lab assistant. This is for one lab with about 300 items and 150 students a term, not a product to sell, so the direction is own use. Items get a QR sticker; the assistant scans it when an item goes out and comes back. Students do not log in. The main goal is to know who has what and what is overdue. It must run on a computer inside the lab network. Existing open-source tools are fine if they can be set up in a day.",
+    "mustHave": [
+      "chosen direction is own use, without a claimed market gap",
+      "lending and returning an item, and a list of overdue items",
+      "runs inside the lab network",
+      "compares building it with using an existing tool"
+    ]
+  },
+  {
+    "id": "uc-04-release-notes-cli",
+    "domain": "Developer tool",
+    "idea": "A command line tool that writes release notes from git history that normal users can understand.",
+    "resources": { "teamSize": 1, "hoursPerWeekEach": 8, "deadlineWeeks": 5, "monthlyBudgetUsd": 20, "platforms": ["desktop"] },
+    "profile": "The user maintains a small open-source project. The tool reads commits between two tags, groups them, and asks an LLM to write them in plain language. The user always edits the result before publishing; the tool never publishes by itself. Every line must point to its commits so that mistakes can be found. The user brings their own API key, and no code is sent, only commit messages and pull request titles. No server and no screens.",
+    "mustHave": [
+      "no screens and no server in the design",
+      "every release note line refers to its commits",
+      "states which data is sent to the LLM provider",
+      "the user reviews the text before it is published"
+    ]
+  },
+  {
+    "id": "uc-05-tutoring-marketplace",
+    "domain": "Marketplace",
+    "idea": "A platform where students find tutors, book lessons, pay online and have the video lesson right there.",
+    "resources": { "teamSize": 1, "hoursPerWeekEach": 10, "deadlineWeeks": 6, "monthlyBudgetUsd": 30, "platforms": ["web"] },
+    "profile": "The user wants everything but has far too little time. If the tool shows that it does not fit, they accept a first version with only tutor profiles, search and a booking request, for one subject at one school. Lessons then happen over an existing video service through a link, and payment happens outside the platform. They care most about students trusting the tutors, so every tutor is checked by hand before they appear.",
+    "mustHave": [
+      "says clearly that the full idea exceeds the available time",
+      "first version without own video and without online payment",
+      "tutors are checked before they are listed",
+      "postponed features are listed as non-goals"
+    ]
+  }
+]

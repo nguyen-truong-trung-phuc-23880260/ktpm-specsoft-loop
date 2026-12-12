@@ -9,7 +9,7 @@ describe('use-case dataset (no database)', () => {
     const cases = loadUseCases()
     expect(cases).toHaveLength(5)
     expect(new Set(cases.map((c) => c.id)).size).toBe(5)
-    expect(cases.some((c) => c.idea.includes('optimizes prompts over multiple rounds'))).toBe(true)
+    expect(cases.some((c) => c.idea.includes('missed appointments'))).toBe(true)
     expect(new Set(cases.map((c) => c.domain)).size).toBeGreaterThanOrEqual(4)
   })
 

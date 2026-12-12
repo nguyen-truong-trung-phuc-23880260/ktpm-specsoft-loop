@@ -18,12 +18,12 @@ import { loadUseCases } from '@/eval/use-cases'
 import { createMastra } from '@/mastra/create'
 import { answerDecision, getPendingDecision, runAll, startStage } from '@/orchestrator/stages'
 import { dbAvailable } from './helpers/db'
-import { scriptedAgents, type Scenario } from './helpers/scripted-agents'
+import { ambiguityFor, scriptedAgents, type PromptCard, type Scenario } from './helpers/scripted-agents'
 import { scriptedModel } from './helpers/scripted-model'
 
 const available = await dbAvailable()
 const userId = `test-m3-${Date.now()}`
-const BRIEF_IDEA = loadUseCases()[0].idea // the brief's example: optimise prompts to reduce hallucination (RTX 3090)
+const BRIEF_IDEA = loadUseCases()[0].idea // the first use case
 const json = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const ctx = <T>(params: T) => ({ params: Promise.resolve(params) }) as never
 
@@ -76,13 +76,13 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     const cards = await listCards(versionId)
     for (const type of CORE_CARD_TYPES) expect(cards.some((c) => c.type === type), `no ${type} card`).toBe(true)
     expect(cards.every((c) => c.status !== 'CONFIRMED')).toBe(true) // the user has not confirmed anything yet
-    expect(cards.filter((c) => c.status === 'MISSING').map((c) => c.type).sort()).toEqual(['constraint', 'evidence', 'open_question']) // the constraint card was flagged by the "deadline" question
+    expect(cards.filter((c) => c.status === 'MISSING').map((c) => c.type).sort()).toEqual(['constraint', 'open_question', 'target_user']) // the constraint card was flagged by the "deadline" question
 
     const third = createMastra()
     const pending = await getPendingDecision(project.id, s2.runId, { mastra: third })
     expect(pending?.kind).toBe('batch')
     const batch = pending!.request as import('@/domain/schemas').BatchDecisionRequest
-    expect(batch.items.map((i) => i.question)).toEqual(['How is hallucination defined?'])
+    expect(batch.items.map((i) => i.question)).toEqual(['What counts as a missed appointment?'])
     expect(batch.items.length).toBeLessThanOrEqual(5)
 
     // A batch with a missing answer is refused; the run keeps waiting.
@@ -100,15 +100,15 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
 
     // --- What is in the database now.
     const after = await listCards(versionId)
-    const claim = after.find((c) => c.type === 'claim')!
-    expect(claim).toMatchObject({ status: 'CONFIRMED', body: 'Hallucination, defined as a claim the paper does not support.' })
+    const metric = after.find((c) => c.type === 'metric')!
+    expect(metric).toMatchObject({ status: 'CONFIRMED', body: 'Missed appointment, defined as a visit the patient neither attended nor cancelled.' })
     expect(after.filter((c) => c.status === 'CONFIRMED')).toHaveLength(1)
     expect(after.find((c) => c.type === 'constraint')!.status).toBe('PROPOSED') // assumed, not confirmed
     expect((await listIssues(versionId)).map((i) => i.status)).toEqual(['resolved', 'resolved'])
     expect(await db().cardLink.count({ where: { versionId } })).toBe(2)
 
-    const row = await db().card.findFirstOrThrow({ where: { versionId, type: 'claim' } })
-    expect(row).toMatchObject({ sourceStage: 's2', generatedBy: { model: 'injected', promptVersion: '1', stage: 's2' } })
+    const row = await db().card.findFirstOrThrow({ where: { versionId, type: 'metric' } })
+    expect(row).toMatchObject({ sourceStage: 's2', generatedBy: { model: 'injected', promptVersion: '2', stage: 's2' } })
     // The card's history shows who did what: created by the system, then clarified and confirmed by the user.
     expect((row.history as { actor: string }[]).map((h) => h.actor)).toEqual(['system', 'user'])
 
@@ -130,13 +130,13 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     const project = await newProject()
     const versionId = project.currentVersionId!
     await runAll(project.id, 'auto', { stages: ['s1', 's2'] })
-    const [claim] = await db().card.findMany({ where: { versionId, type: 'claim' } })
-    await postConfirm(new Request('http://x', { method: 'POST' }) as never, ctx({ id: project.id, cardId: claim.id }))
+    const [metric] = await db().card.findMany({ where: { versionId, type: 'metric' } })
+    await postConfirm(new Request('http://x', { method: 'POST' }) as never, ctx({ id: project.id, cardId: metric.id }))
 
     const [rerun] = await runAll(project.id, 'auto', { stages: ['s2'] })
     expect(rerun.status).toBe('success')
     const cards = await listCards(versionId)
-    expect(cards.find((c) => c.id === claim.id)?.status).toBe('CONFIRMED')
+    expect(cards.find((c) => c.id === metric.id)?.status).toBe('CONFIRMED')
     // 6 proposed + 2 placeholders from the new run, plus the one confirmed card of the old run.
     expect(cards).toHaveLength(9)
     expect((await listIssues(versionId)).filter((i) => i.status === 'open')).toEqual([])
@@ -174,8 +174,8 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     for (let i = 0; i < 100 && (await db().stageRun.findFirstOrThrow({ where: { runId: s2.runId } })).status !== 'success'; i++) {
       await new Promise((r) => setTimeout(r, 50))
     }
-    const claim = (await listCards(project.currentVersionId!)).find((c) => c.type === 'claim')!
-    expect(claim).toMatchObject({ status: 'CONFIRMED', body: 'Hallucination, defined as a claim the paper does not support.'.replace('a claim the paper does not support', 'a citation that does not exist') })
+    const metric = (await listCards(project.currentVersionId!)).find((c) => c.type === 'metric')!
+    expect(metric).toMatchObject({ status: 'CONFIRMED', body: 'Missed appointment, defined as a visit cancelled too late to offer the slot again.' })
   })
 
   it('every use case runs S1 and S2 unattended in auto mode, and the system confirms nothing', async () => {
@@ -185,10 +185,48 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     expect(runs.every((r) => r.ok && r.outcomes.map((o) => o.status).join() === 'success,success')).toBe(true)
     for (const run of runs) {
       const project = await getProject(run.projectId)
-      const cards = await listCards(project.currentVersionId!)
-      expect(cards.some((c) => c.status === 'CONFIRMED')).toBe(false)
+      // The resources are the user's own confirmed cards; nothing S2 made is.
+      const versionId = project.currentVersionId!
+      expect(await db().card.count({ where: { versionId, sourceStage: 's2', status: 'CONFIRMED' } })).toBe(0)
+      expect(await db().card.count({ where: { versionId, type: 'constraint', status: 'CONFIRMED' } })).toBe(5)
       expect(run.decisions.byActor).toEqual({ auto: 3 }) // one S1 confirmation, plus S2's asked and assumed questions
     }
+  })
+
+  it('turns the resources the user typed in into confirmed constraints that S2 keeps, and asks about the empty one', async () => {
+    const ambiguity = (cards: PromptCard[]) => ({
+      issues: cards
+        .filter((c) => c.title === 'Deadline' && c.status !== 'CONFIRMED')
+        .map((c) => ({ ...ambiguityFor(cards).issues[1], cardId: c.id, question: 'When must the first version be ready?', uncertainty: 0.9 })),
+    })
+    const agents = script({ ambiguity })
+    const resources = { teamSize: 2, hoursPerWeekEach: 15, monthlyBudgetUsd: 50, platforms: ['web' as const] }
+    const project = await createProject(userId, { title: 'With resources', ideaText: BRIEF_IDEA, resources })
+    const versionId = project.currentVersionId!
+
+    const given = await listCards(versionId)
+    expect(given.map((c) => [c.key, c.title, c.status])).toEqual([
+      ['C-1', 'Team size', 'CONFIRMED'],
+      ['C-2', 'Time per person', 'CONFIRMED'],
+      ['C-3', 'Monthly running budget', 'CONFIRMED'],
+      ['C-4', 'Platforms', 'CONFIRMED'],
+    ])
+
+    expect((await (await startStage(project.id, 's1', 'auto')).done).status).toBe('success')
+    const s2 = await startStage(project.id, 's2', 'human')
+    expect((await s2.done).status).toBe('suspended')
+    expect(agents.calls.decomposer[0]).toContain('At most $50 a month')
+    const pending = (await getPendingDecision(project.id, s2.runId))!.request as import('@/domain/schemas').BatchDecisionRequest
+    expect(pending.items.map((i) => i.question)).toEqual(['When must the first version be ready?'])
+
+    const answered = await answerDecision(project.id, s2.runId, { answers: [{ decisionId: 's2-q-1', answer: { kind: 'other', text: '10 weeks.' } }] })
+    expect((await answered.done).status).toBe('success')
+    const [rerun] = await runAll(project.id, 'auto', { stages: ['s2'] })
+    expect(rerun.status).toBe('success')
+
+    const cards = await listCards(versionId)
+    expect(cards.filter((c) => given.some((g) => g.id === c.id))).toEqual(given) // neither repeated nor removed
+    expect(cards.filter((c) => c.title === 'Deadline')).toMatchObject([{ status: 'CONFIRMED', body: '10 weeks.', data: { category: 'deadline' } }])
   })
 
   it('simulated mode answers from the use case profile', async () => {

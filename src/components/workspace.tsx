@@ -5,21 +5,21 @@ import { BatchDecisionForm } from '@/components/batch-decision-form'
 import { CardBoard } from '@/components/card-board'
 import type { CardLinkView } from '@/components/card-graph'
 import { DecisionForm } from '@/components/decision-form'
-import { RelatedWorkMatrix } from '@/components/related-work-matrix'
 import { RephraseView } from '@/components/rephrase-view'
+import { ResearchMatrix } from '@/components/research-matrix'
 import { Button } from '@/components/ui/button'
 import { RephrasingRecord } from '@/domain/rephrase'
 import type { AnyDecisionAnswer, Card, DecisionMode, PendingRequest } from '@/domain/schemas'
 import { isBatchRequest } from '@/domain/schemas'
-import type { MatrixRow } from '@/related-work/store'
+import type { ResearchRowView } from '@/research/store'
 
 type StageRun = { id: string; stage: string; runId: string; status: string; mode: string; error: string | null }
 type Pending = { runId: string; stage: string; request: PendingRequest }
 
 const STEPS = [
-  { id: 's1', title: '1. Rephrase', blurb: 'Say the idea back in plain language until you confirm it.' },
-  { id: 's2', title: '2. Decompose', blurb: 'Break the idea into cards and ask what is unclear.' },
-  { id: 's3', title: '3. Related work', blurb: 'Find real papers and check every statement against a quote from them.' },
+  { id: 's1', title: '1. Rephrase', blurb: 'Say your app idea back in plain language until you confirm it.' },
+  { id: 's2', title: '2. Decompose', blurb: 'Split the idea into problem, users, goals and features, and ask what is unclear.' },
+  { id: 's3', title: '3. Market research', blurb: 'Find existing products and technologies, and check every statement against a quote from their pages.' },
 ] as const
 
 const EVENTS = ['stage-started', 'progress', 'decision-pending', 'decision-answered', 'stage-finished', 'stage-failed', 'data-changed']
@@ -47,7 +47,7 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [rephrasing, setRephrasing] = useState<RephrasingRecord | null>(null)
   const [cards, setCards] = useState<Card[]>([])
   const [links, setLinks] = useState<CardLinkView[]>([])
-  const [matrix, setMatrix] = useState<MatrixRow[]>([])
+  const [researchRows, setResearchRows] = useState<ResearchRowView[]>([])
   const [log, setLog] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
@@ -55,19 +55,19 @@ export function Workspace({ projectId }: { projectId: string }) {
 
   const refresh = useCallback(async () => {
     try {
-      const [list, project, cardList, linkList, matrixRows] = await Promise.all([
+      const [list, project, cardList, linkList, rows] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
         call<{ rephrasing: unknown }>(`/api/projects/${projectId}`),
         call<Card[]>(`/api/projects/${projectId}/cards`),
         call<CardLinkView[]>(`/api/projects/${projectId}/links`),
-        call<MatrixRow[]>(`/api/projects/${projectId}/related-work`),
+        call<ResearchRowView[]>(`/api/projects/${projectId}/research`),
       ])
       setRuns(list)
       const parsed = RephrasingRecord.safeParse(project.rephrasing)
       setRephrasing(parsed.success ? parsed.data : null)
       setCards(cardList)
       setLinks(linkList)
-      setMatrix(matrixRows)
+      setResearchRows(rows)
       const waiting = list.find((r) => r.status === 'suspended')
       if (!waiting) return setPending(null)
       const { request } = await call<{ request: PendingRequest }>(`/api/projects/${projectId}/decisions/${waiting.runId}`)
@@ -176,7 +176,7 @@ export function Workspace({ projectId }: { projectId: string }) {
 
       {rephrasing && <RephraseView rephrasing={rephrasing} />}
 
-      {(matrix.length > 0 || succeeded('s2')) && <RelatedWorkMatrix projectId={projectId} rows={matrix} onChange={() => void refresh()} />}
+      {(researchRows.length > 0 || succeeded('s2')) && <ResearchMatrix projectId={projectId} rows={researchRows} onChange={() => void refresh()} />}
 
       <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} />
 

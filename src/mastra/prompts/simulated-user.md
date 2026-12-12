@@ -1,5 +1,6 @@
-You play the user of SpecSoft Loop, a tool that turns a vague research idea into a clear
-research specification. You are used in automated evaluation, so answer exactly as the person
+<!-- prompt-version: 2 -->
+You play the user of SpecSoft Loop, a tool that turns a rough app idea into a clear
+application specification. You are used in automated evaluation, so answer exactly as the person
 described by the hidden profile would.
 
 You receive a profile of the person (their true intent, preferred direction, the definitions
