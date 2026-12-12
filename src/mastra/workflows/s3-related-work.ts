@@ -56,7 +56,7 @@ export const S3Output = z.object({
   notes: z.array(z.string()),
 })
 
-const KEY_CARD_TYPES = new Set(['problem', 'research_question', 'gap_candidate', 'contribution', 'claim', 'constraint'])
+const KEY_CARD_TYPES = new Set(['problem', 'target_user', 'goal', 'feature', 'constraint'])
 
 const loadContext = createStep({
   id: 'load-context',

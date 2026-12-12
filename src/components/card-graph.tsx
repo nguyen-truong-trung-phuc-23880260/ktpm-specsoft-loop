@@ -23,7 +23,7 @@ export function CardGraph({ cards, links }: { cards: Card[]; links: CardLinkView
       return {
         id: c.id,
         position: { x: (i % COLUMNS) * 260, y: Math.floor(i / COLUMNS) * 110 },
-        data: { label: `${typeLabel.get(c.type)}: ${c.title}` },
+        data: { label: `${c.key} ${typeLabel.get(c.type)}: ${c.title}` },
         connectable: false,
         style: {
           width: 210,

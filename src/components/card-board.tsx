@@ -94,7 +94,10 @@ export function CardBoard({
                           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                         />
                       ) : (
-                        <h4 className="font-medium">{card.title}</h4>
+                        <h4 className="font-medium">
+                          <span className="mr-2 font-mono text-xs text-muted-foreground">{card.key}</span>
+                          {card.title}
+                        </h4>
                       )}
                       <span className="flex items-center gap-1">
                         {card.stale && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-900">stale</span>}

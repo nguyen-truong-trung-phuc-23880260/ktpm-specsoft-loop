@@ -11,7 +11,7 @@ import { memoryStageData } from './helpers/memory-stage-data'
 import { scriptedAgents, type Scenario } from './helpers/scripted-agents'
 import { scriptedModel } from './helpers/scripted-model'
 
-const IDEA = 'I want to optimise prompts over multiple rounds to reduce hallucination when an LLM extracts information from papers.'
+const IDEA = 'I want to build an app that helps small clinics reduce missed appointments.'
 
 function setup(scenario: Scenario = {}) {
   const decisions = memoryDecisionLog()
@@ -72,7 +72,7 @@ describe('S1 Rephrase: the confirm loop (scripted model, no database)', () => {
     const { workflow, store } = setup()
     const { run, result } = await start(workflow, 'human')
     await answerAll(workflow, run, result, [select('A')])
-    expect(store.state.rephrasing!.flow).toEqual([{ from: 'verifier', to: 'optimizer', label: 'feeds errors to' }])
+    expect(store.state.rephrasing!.flow).toEqual([{ from: 'receptionist', to: 'reminder', label: 'enters appointments in' }])
   })
 
   it('"Show a different rephrasing" loops: the next round sees the previous rephrasing and asks again', async () => {
@@ -84,7 +84,7 @@ describe('S1 Rephrase: the confirm loop (scripted model, no database)', () => {
     expect(done.status === 'success' && done.result).toMatchObject({ confirmed: true, attempts: 2 })
     expect(agents.calls.rephraser).toHaveLength(2)
     const second = agents.calls.rephraser[1]
-    expect(second).toContain('Version 1: a method') // the previous rephrasing
+    expect(second).toContain('Version 1: an app') // the previous rephrasing
     expect(second).toContain('different rephrasing') // the feedback
     expect(second).toContain('rephrasing number 2')
     expect(store.state.rephrasing!.plainLanguage).toContain('Version 2')
@@ -94,18 +94,18 @@ describe('S1 Rephrase: the confirm loop (scripted model, no database)', () => {
   it('an edited rephrasing goes into the next round as the user\'s own words, and still needs confirming', async () => {
     const { workflow, agents } = setup()
     const { run, result } = await start(workflow, 'human')
-    const done = await answerAll(workflow, run, result, [{ kind: 'edit', optionId: 'A', text: 'Only papers in NLP, and only methods sections.' }, select('A')])
+    const done = await answerAll(workflow, run, result, [{ kind: 'edit', optionId: 'A', text: 'Only dental clinics, and only first visits.' }, select('A')])
     expect(done.status).toBe('success')
-    expect(agents.calls.rephraser[1]).toContain('Only papers in NLP, and only methods sections.')
+    expect(agents.calls.rephraser[1]).toContain('Only dental clinics, and only first visits.')
     expect(agents.calls.rephraser).toHaveLength(2)
   })
 
   it('an "Other" answer is passed on as the user\'s interpretation', async () => {
     const { workflow, agents } = setup()
     const { run, result } = await start(workflow, 'human')
-    await answerAll(workflow, run, result, [{ kind: 'other', text: 'I really mean a benchmark, not a method.' }, select('A')])
+    await answerAll(workflow, run, result, [{ kind: 'other', text: 'I really mean a waiting list, not reminders.' }, select('A')])
     expect(agents.calls.rephraser[1]).toContain('own interpretation')
-    expect(agents.calls.rephraser[1]).toContain('I really mean a benchmark, not a method.')
+    expect(agents.calls.rephraser[1]).toContain('I really mean a waiting list, not reminders.')
   })
 
   it('stops after 5 rounds without confirmation and keeps the last rephrasing, marked unconfirmed', async () => {

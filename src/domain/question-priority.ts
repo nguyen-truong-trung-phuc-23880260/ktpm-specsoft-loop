@@ -12,21 +12,28 @@ export const QUESTION_BUDGET = {
   threshold: 1.5,
 } as const
 
-/** How much a card weighs when it depends on the answer: core research cards count most. */
+/** How much a card weighs when it depends on the answer: what the app is for counts most. */
 const IMPACT_WEIGHT: Record<CardType, number> = {
   problem: 3,
-  research_question: 3,
-  contribution: 3,
-  claim: 3,
+  target_user: 3,
+  goal: 3,
+  feature: 3,
+  metric: 2,
   constraint: 2,
-  gap_candidate: 2,
-  evidence: 2,
-  open_question: 1,
+  differentiator: 2,
+  requirement: 2,
+  quality_requirement: 2,
   assumption: 1,
-  baseline: 1,
-  metric: 1,
-  dataset: 1,
   risk: 1,
+  open_question: 1,
+  out_of_scope: 1,
+  tech_choice: 1,
+  component: 1,
+  entity: 1,
+  endpoint: 1,
+  screen: 1,
+  milestone: 1,
+  task: 1,
 }
 
 export type QuestionCandidate = {

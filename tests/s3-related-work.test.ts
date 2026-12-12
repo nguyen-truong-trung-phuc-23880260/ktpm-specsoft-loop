@@ -19,7 +19,7 @@ function setup(options: { results?: Record<string, ReturnType<typeof paper>[]>; 
   const decisions = memoryDecisionLog()
   const stage = memoryStageData({ ideaText: IDEA, rephrasing: { ...rephrasing(1), confirmed: true, attempts: 1 } })
   stage.state.cards = [
-    { id: 'c1', type: 'problem', title: 'LLMs invent facts', body: 'Output contains unsupported claims.', status: 'CONFIRMED', stale: false, confidence: 0.8, sourceIds: [] },
+    { id: 'c1', key: 'P-1', type: 'problem', title: 'LLMs invent facts', body: 'Output contains unsupported claims.', status: 'CONFIRMED', stale: false, confidence: 0.8, sourceIds: [] },
   ]
   setDecisionLog(decisions.log)
   setStageData(stage.data)

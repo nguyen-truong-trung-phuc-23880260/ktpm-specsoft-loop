@@ -4,14 +4,16 @@ import { createIssues, dropOpenIssues, resolveIssues } from '@/db/repo/issues'
 import { recordUsage } from '@/db/repo/runs'
 import { db } from '@/db/client'
 import { ConflictError } from '@/db/repo/errors'
-import type { CardDraft } from '@/domain/decompose'
+import { draftData, type CardDraft } from '@/domain/decompose'
 import { RephrasingRecord } from '@/domain/rephrase'
-import type { Card } from '@/domain/schemas'
+import { Resources, type Card } from '@/domain/schemas'
 
 export type ProjectContext = {
   title: string
   ideaText: string
   rephrasing: RephrasingRecord | null
+  /** What the user said they can spend; null when they filled in nothing. */
+  resources: Resources | null
   /** The version stages write to (cards are edited on the working version). */
   workingVersionId: string
 }
@@ -61,6 +63,7 @@ const databaseStageData: StageData = {
       title: project.title,
       ideaText: project.ideaText,
       rephrasing: parsed.success ? parsed.data : null,
+      resources: Resources.safeParse(project.resources).data ?? null,
       workingVersionId: project.currentVersionId,
     }
   },
@@ -73,7 +76,7 @@ const databaseStageData: StageData = {
 
   async replaceStageCards(versionId, stage, drafts, links, generatedBy) {
     await dropOpenIssues(versionId, ['ambiguous', 'missing', 'conflict'])
-    return replaceStageCards(versionId, stage, drafts, links, generatedBy)
+    return replaceStageCards(versionId, stage, drafts.map((d) => ({ ...d, data: draftData(d) })), links, generatedBy)
   },
 
   async flagCard(versionId, cardId, status) {

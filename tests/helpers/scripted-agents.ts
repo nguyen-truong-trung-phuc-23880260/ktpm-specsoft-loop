@@ -19,17 +19,17 @@ export function cardsInPrompt(user: string): PromptCard[] {
 }
 
 export const rephrasing = (n: number): Rephrasing => ({
-  plainLanguage: `Version ${n}: a method that rewrites prompts over several rounds to cut hallucination.`,
+  plainLanguage: `Version ${n}: an app that reminds a small clinic's patients of their visits, so fewer appointments are missed.`,
   components: [
-    { id: 'optimizer', label: 'Prompt optimizer', description: 'Rewrites the prompt each round.' },
-    { id: 'verifier', label: 'Claim verifier', description: 'Checks each extracted claim against the paper.' },
+    { id: 'reminder', label: 'Reminder service', description: 'Sends each patient a message before their visit.' },
+    { id: 'receptionist', label: 'Receptionist', description: 'Keeps the appointment list up to date.' },
   ],
   flow: [
-    { from: 'verifier', to: 'optimizer', label: 'feeds errors to' },
-    { from: 'optimizer', to: 'nowhere', label: 'dangling edge the app must drop' },
+    { from: 'receptionist', to: 'reminder', label: 'enters appointments in' },
+    { from: 'reminder', to: 'nowhere', label: 'dangling edge the app must drop' },
   ],
-  glossary: [{ term: 'hallucination', definition: 'A claim the source paper does not support.' }],
-  assumptions: ['One RTX 3090 is available.'],
+  glossary: [{ term: 'missed appointment', definition: 'A visit the patient did not attend and did not cancel.' }],
+  assumptions: ['Two developers will build it.'],
 })
 
 const draft = (ref: string, type: DecomposerOutput['cards'][number]['type'], title: string, body: string, status: 'PROPOSED' | 'MISSING' | 'AMBIGUOUS' = 'PROPOSED') => ({
@@ -41,41 +41,42 @@ const draft = (ref: string, type: DecomposerOutput['cards'][number]['type'], tit
   confidence: 0.7,
 })
 
-/** A decomposition that leaves out `evidence`, `open_question` and `constraint`, so placeholders are needed. */
+/** A decomposition that leaves out `target_user` and `open_question`, so placeholders are needed. */
 export const decomposition = (): DecomposerOutput => ({
   cards: [
-    draft('problem', 'problem', 'LLMs invent facts when extracting from papers', 'Extraction output often contains claims the paper does not make.'),
-    draft('rq', 'research_question', 'Does evidence feedback reduce hallucination?', 'Does feeding verified errors back into prompt optimisation reduce hallucination?', 'AMBIGUOUS'),
-    draft('gap', 'gap_candidate', 'Optimisers ignore claim-level errors', 'Existing optimisers score whole outputs.'),
-    draft('contribution', 'contribution', 'Claim-level verifier feedback', 'A verifier whose errors drive the next prompt.'),
-    draft('claim', 'claim', 'The method reduces hallucination', 'The method reduces hallucination on paper extraction.', 'AMBIGUOUS'),
-    draft('gpu', 'constraint', 'One RTX 3090', 'All local runs fit 24 GB.'),
+    draft('problem', 'problem', 'Slots stay empty when patients do not come', 'A clinic loses time and income when a patient does not come.'),
+    draft('goal', 'goal', 'Fewer missed appointments', 'Fewer appointments are missed without notice.', 'AMBIGUOUS'),
+    draft('reminder', 'feature', 'Automatic reminder', 'The patient gets a reminder before the visit.'),
+    draft('confirm', 'feature', 'Confirm or cancel with one tap', 'The patient answers the reminder with one tap.'),
+    draft('metric', 'metric', 'Share of missed appointments', 'The share of appointments that are missed, per month.', 'AMBIGUOUS'),
+    { ...draft('team', 'constraint', 'Two developers', 'Two developers build the app.'), constraintCategory: 'team' as const },
   ],
   links: [
-    { from: 'rq', to: 'problem', relation: 'motivated_by' },
-    { from: 'claim', to: 'contribution', relation: 'depends_on' },
+    { from: 'goal', to: 'metric', relation: 'measured_by' },
+    { from: 'confirm', to: 'goal', relation: 'addresses' },
   ],
 })
 
 const options = (about: string) => [
-  { title: `${about}: unsupported claims`, explanation: 'Counts a claim the paper does not support.', example: 'Says the paper used GPT-4 when it did not.', resolution: `${about}, defined as a claim the paper does not support.`, recommended: true },
-  { title: `${about}: wrong facts`, explanation: 'Counts a claim that is false in the world.', example: 'A wrong dataset size.', resolution: `${about}, defined as a factually wrong statement.`, recommended: false },
-  { title: `${about}: invented citations`, explanation: 'Counts references that do not exist.', example: 'A paper that was never written.', resolution: `${about}, defined as a citation that does not exist.`, recommended: false },
+  { title: `${about}: no-show`, explanation: 'Counts a patient who neither came nor cancelled.', example: 'The slot at 10:00 stays empty without a call.', resolution: `${about}, defined as a visit the patient neither attended nor cancelled.`, recommended: true },
+  { title: `${about}: any empty slot`, explanation: 'Counts every visit that did not happen.', example: 'A cancellation a week ahead counts too.', resolution: `${about}, defined as any visit that did not happen.`, recommended: false },
+  { title: `${about}: late cancellation`, explanation: 'Also counts a cancellation made too late to refill.', example: 'A call 10 minutes before the visit.', resolution: `${about}, defined as a visit cancelled too late to offer the slot again.`, recommended: false },
 ]
 
-/** The questions the brief expects, plus cases the app must filter out. */
+/** The questions the running example expects, plus cases the app must filter out. */
 export function ambiguityFor(cards: PromptCard[]): AmbiguityOutput {
-  const id = (type: string) => cards.find((c) => c.type === type)?.id ?? 'unknown'
+  // Like a real checker, it asks about cards the user has not decided yet.
+  const id = (type: string) => cards.find((c) => c.type === type && c.status !== 'CONFIRMED')?.id ?? 'unknown'
   return {
     issues: [
       {
         kind: 'ambiguous',
-        cardId: id('claim'),
-        affectedCardIds: [id('research_question'), id('contribution')],
-        question: 'How is hallucination defined?',
-        whyItMatters: 'The metric, the verifier and the claim all depend on it.',
+        cardId: id('metric'),
+        affectedCardIds: [id('goal'), id('feature')],
+        question: 'What counts as a missed appointment?',
+        whyItMatters: 'The goal, the metric and the reminders all depend on it.',
         uncertainty: 0.9,
-        options: options('Hallucination'),
+        options: options('Missed appointment'),
       },
       {
         // Low impact and a clear reading: assumed, not asked.
@@ -83,19 +84,19 @@ export function ambiguityFor(cards: PromptCard[]): AmbiguityOutput {
         cardId: id('constraint'),
         affectedCardIds: [],
         question: 'Is there a hard deadline?',
-        whyItMatters: 'It limits how many experiments fit.',
+        whyItMatters: 'It limits how many features fit.',
         uncertainty: 0.2,
         options: options('Deadline').slice(0, 2),
       },
       {
-        // A second question about the claim card: merged into the stronger one.
+        // A second question about the metric card: merged into the stronger one.
         kind: 'ambiguous',
-        cardId: id('claim'),
+        cardId: id('metric'),
         affectedCardIds: [],
-        question: 'On which papers?',
-        whyItMatters: 'Scope of the claim.',
+        question: 'Over which period?',
+        whyItMatters: 'Scope of the metric.',
         uncertainty: 0.4,
-        options: options('Scope').slice(0, 2),
+        options: options('Period').slice(0, 2),
       },
       // Not askable: unknown card, and only one option.
       { kind: 'ambiguous', cardId: 'no-such-card', affectedCardIds: [], question: 'Ghost?', whyItMatters: '', uncertainty: 1, options: options('Ghost') },

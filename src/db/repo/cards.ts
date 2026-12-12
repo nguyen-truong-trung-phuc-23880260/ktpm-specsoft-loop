@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { db } from '../client'
+import { KEY_PREFIX, parseCardData } from '@/domain/card-data'
+import type { Prisma } from '@/generated/prisma/client'
 import {
   assertStatusChange,
   historyEntry,
@@ -22,9 +25,11 @@ type CardRow = Awaited<ReturnType<ReturnType<typeof db>['card']['findFirstOrThro
 export function toCard(row: CardRow) {
   return CardSchema.parse({
     id: row.id,
+    key: row.key,
     type: row.type,
     title: row.title,
     body: row.body,
+    data: row.data ?? undefined,
     status: row.status,
     stale: row.stale,
     confidence: row.confidence ?? undefined,
@@ -32,7 +37,7 @@ export function toCard(row: CardRow) {
   })
 }
 
-/** Cards, links and experiments may only change on the working version. */
+/** Cards and links may only change on the working version. */
 export async function assertWorking(versionId: string) {
   const version = await db().specVersion.findUnique({ where: { id: versionId } })
   if (!version) throw new NotFoundError(`Version ${versionId} not found`)
@@ -40,6 +45,24 @@ export async function assertWorking(versionId: string) {
     throw new ConflictError(`Version ${version.number} is a read-only ${version.kind}; edit the working version.`)
   }
   return version
+}
+
+/**
+ * The next free key for each type, in order (planning/03-data-model.md, "Card types"). Call it inside
+ * the transaction that creates the cards: it locks the project row, so two writers never get the
+ * same number, and the counters only grow, so a key is never reused.
+ */
+export async function nextKeys(tx: Prisma.TransactionClient, projectId: string, types: CardType[]): Promise<string[]> {
+  await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`
+  const project = await tx.project.findUniqueOrThrow({ where: { id: projectId }, select: { keyCounters: true } })
+  const counters = { ...(project.keyCounters as Record<string, number>) }
+  const keys = types.map((type) => {
+    const prefix = KEY_PREFIX[type]
+    counters[prefix] = (counters[prefix] ?? 0) + 1
+    return `${prefix}-${counters[prefix]}`
+  })
+  await tx.project.update({ where: { id: projectId }, data: { keyCounters: counters } })
+  return keys
 }
 
 export async function listCards(versionId: string) {
@@ -63,19 +86,23 @@ export async function createCard(
   actor: Actor,
   meta: { sourceStage?: string; generatedBy?: object } = {},
 ) {
-  await assertWorking(versionId)
-  const row = await db().card.create({
-    data: {
-      id: randomUUID(),
-      versionId,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      status: initialStatus(actor),
-      sourceStage: meta.sourceStage,
-      generatedBy: meta.generatedBy,
-      history: [historyEntry(actor, 'created', {})],
-    },
+  const version = await assertWorking(versionId)
+  const row = await db().$transaction(async (tx) => {
+    const [key] = await nextKeys(tx, version.projectId, [input.type])
+    return tx.card.create({
+      data: {
+        id: randomUUID(),
+        versionId,
+        key,
+        type: input.type,
+        title: input.title,
+        body: input.body,
+        status: initialStatus(actor),
+        sourceStage: meta.sourceStage,
+        generatedBy: meta.generatedBy,
+        history: [historyEntry(actor, 'created', {})],
+      },
+    })
   })
   return toCard(row)
 }
@@ -85,11 +112,16 @@ export async function updateCard(versionId: string, id: string, input: UpdateCar
   const current = await findCard(versionId, id)
   const status = statusAfterEdit(actor, current.status as CardStatus)
 
+  const data = input.data === undefined ? undefined : (parseCardData(current.type as CardType, input.data) as Prisma.InputJsonObject)
+
   const changes: HistoryEntry['changes'] = {}
   for (const field of ['title', 'body'] as const) {
     if (input[field] !== undefined && input[field] !== current[field]) {
       changes[field] = { from: current[field], to: input[field] }
     }
+  }
+  if (data !== undefined && !isDeepStrictEqual(data, current.data)) {
+    changes.data = { from: current.data === null ? null : JSON.stringify(current.data), to: JSON.stringify(data) }
   }
   if (status !== current.status) changes.status = { from: current.status, to: status }
   if (!Object.keys(changes).length) return toCard(current)
@@ -99,6 +131,7 @@ export async function updateCard(versionId: string, id: string, input: UpdateCar
     data: {
       title: input.title,
       body: input.body,
+      data,
       status,
       history: [...(current.history as HistoryEntry[]), historyEntry(actor, 'edited', changes)],
     },
@@ -147,6 +180,7 @@ export type DraftCard = {
   body: string
   status: CardStatus
   confidence?: number
+  data?: unknown
 }
 
 /**
@@ -160,7 +194,7 @@ export async function replaceStageCards(
   links: { from: string; to: string; relation: string }[],
   generatedBy: { model: string; promptVersion: string },
 ) {
-  await assertWorking(versionId)
+  const version = await assertWorking(versionId)
   return db().$transaction(async (tx) => {
     const old = await tx.card.findMany({
       where: { versionId, sourceStage: stage, status: { not: 'CONFIRMED' } },
@@ -172,9 +206,10 @@ export async function replaceStageCards(
       await tx.card.deleteMany({ where: { versionId, id: { in: oldIds } } })
     }
 
+    const keys = await nextKeys(tx, version.projectId, drafts.map((d) => d.type))
     const refToId = new Map<string, string>()
     const rows = []
-    for (const d of drafts) {
+    for (const [i, d] of drafts.entries()) {
       const id = randomUUID()
       refToId.set(d.ref, id)
       rows.push(
@@ -182,6 +217,8 @@ export async function replaceStageCards(
           data: {
             id,
             versionId,
+            key: keys[i],
+            data: d.data === undefined ? undefined : (parseCardData(d.type, d.data) as Prisma.InputJsonObject),
             type: d.type,
             title: d.title,
             body: d.body,

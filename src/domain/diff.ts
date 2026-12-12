@@ -1,10 +1,10 @@
+import { isDeepStrictEqual } from 'node:util'
 import { diffWords } from 'diff'
 import { renderSections, type SpecData } from './render-spec'
 
 /** Fields compared per row type. Everything else (timestamps, history) is bookkeeping. */
-const CARD_FIELDS = ['type', 'title', 'body', 'status', 'stale', 'confidence', 'sourceIds'] as const
+const CARD_FIELDS = ['key', 'type', 'title', 'body', 'data', 'status', 'stale', 'confidence', 'sourceIds'] as const
 const LINK_FIELDS = ['fromCardId', 'toCardId', 'relation'] as const
-const EXPERIMENT_FIELDS = ['order', 'name', 'purpose', 'design'] as const
 
 export type FieldChange = { field: string; before: unknown; after: unknown }
 export type RowChange<T> = { id: string; before: T; after: T; changes: FieldChange[] }
@@ -13,7 +13,6 @@ export type TableDiff<T> = { added: T[]; removed: T[]; changed: RowChange<T>[] }
 export type SpecDiff = {
   cards: TableDiff<SpecData['cards'][number]>
   links: TableDiff<SpecData['links'][number]>
-  experiments: TableDiff<SpecData['experiments'][number]>
   sections: SectionDiff[]
   isEmpty: boolean
 }
@@ -22,7 +21,7 @@ export type TextPart = { text: string; kind: 'same' | 'added' | 'removed' }
 export type SectionDiff = { section: string; changed: boolean; parts: TextPart[] }
 
 function sameValue(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+  return isDeepStrictEqual(a ?? null, b ?? null) // `data` objects may list their keys in any order
 }
 
 /** Structured diff of two row lists, matched by stable id. */
@@ -69,13 +68,11 @@ const tableEmpty = (t: TableDiff<unknown>) => !t.added.length && !t.removed.leng
 export function diffSpecs(before: SpecData, after: SpecData): SpecDiff {
   const cards = diffTable(before.cards, after.cards, CARD_FIELDS)
   const links = diffTable(before.links, after.links, LINK_FIELDS)
-  const experiments = diffTable(before.experiments, after.experiments, EXPERIMENT_FIELDS)
   const sections = diffSections(before, after)
   return {
     cards,
     links,
-    experiments,
     sections,
-    isEmpty: tableEmpty(cards) && tableEmpty(links) && tableEmpty(experiments),
+    isEmpty: tableEmpty(cards) && tableEmpty(links),
   }
 }

@@ -1,12 +1,14 @@
 import { db } from '../client'
 import { diffSpecs } from '@/domain/diff'
-import type { SpecData } from '@/domain/render-spec'
+import type { DecisionData, SpecData } from '@/domain/render-spec'
 import type { CellStatus } from '@/domain/related-work'
+import { RephrasingRecord } from '@/domain/rephrase'
 import type { z } from 'zod'
 import { Prisma } from '@/generated/prisma/client'
-import type { CreateSnapshotInput } from '@/domain/schemas'
+import { DecisionAnswer, DecisionRequest, type CreateSnapshotInput } from '@/domain/schemas'
 import { ConflictError, NotFoundError } from './errors'
 import { toCard } from './cards'
+import { listDecisions } from './decisions'
 import { relatedWork } from '@/related-work/store'
 
 export async function getVersion(id: string) {
@@ -21,13 +23,29 @@ export function listVersions(projectId: string) {
 
 const pick = (c: { text: string; quote: string; status: CellStatus }) => ({ text: c.text, quote: c.quote, status: c.status })
 
+/** The decisions answered up to `until`, in the shape the history section renders. */
+async function decisionHistory(projectId: string, until: Date | null): Promise<DecisionData[]> {
+  const rows = await listDecisions(projectId)
+  return rows.flatMap((d) => {
+    const request = DecisionRequest.safeParse(d.request)
+    const answer = DecisionAnswer.safeParse(d.answer)
+    if (!request.success || !answer.success || !d.answeredAt || (until && d.answeredAt > until)) return []
+    return [{ id: d.id, stage: d.stage, request: request.data, answer: answer.data, decidedBy: d.decidedBy ?? 'user', createdAt: d.createdAt.toISOString() }]
+  })
+}
+
 /** Everything the renderer and the differ need for one version. */
 export async function loadSpecData(versionId: string): Promise<SpecData> {
-  const [cards, links, experiments] = await Promise.all([
+  const version = await getVersion(versionId)
+  const [project, cards, links, issues, decisions] = await Promise.all([
+    db().project.findUniqueOrThrow({ where: { id: version.projectId } }),
     db().card.findMany({ where: { versionId }, orderBy: { createdAt: 'asc' } }),
     db().cardLink.findMany({ where: { versionId } }),
-    db().experiment.findMany({ where: { versionId }, orderBy: { order: 'asc' } }),
+    db().issue.findMany({ where: { versionId } }),
+    // A frozen version shows the history as it was when the version was made.
+    decisionHistory(version.projectId, version.kind === 'working' ? null : version.createdAt),
   ])
+  const rephrasing = RephrasingRecord.safeParse(project.rephrasing)
   const matrix = await relatedWork().listRows(versionId)
   return {
     relatedWork: matrix.map((r) => ({
@@ -48,7 +66,9 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
     })),
     cards: cards.map(toCard),
     links: links.map((l) => ({ id: l.id, fromCardId: l.fromCardId, toCardId: l.toCardId, relation: l.relation })),
-    experiments: experiments.map((e) => ({ id: e.id, order: e.order, name: e.name, purpose: e.purpose, design: e.design })),
+    rephrasing: rephrasing.success ? rephrasing.data : null,
+    issues: issues.map((i) => ({ id: i.id, description: i.description, status: i.status })),
+    decisions,
   }
 }
 
@@ -79,10 +99,10 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
       },
     })
 
-    const [cards, links, experiments, matrixRows, checks] = await Promise.all([
+    const [cards, links, issues, matrixRows, checks] = await Promise.all([
       tx.card.findMany({ where: { versionId: working.id } }),
       tx.cardLink.findMany({ where: { versionId: working.id } }),
-      tx.experiment.findMany({ where: { versionId: working.id } }),
+      tx.issue.findMany({ where: { versionId: working.id } }),
       tx.relatedWorkRow.findMany({ where: { versionId: working.id } }),
       tx.evidenceCheck.findMany({ where: { versionId: working.id } }),
     ])
@@ -94,15 +114,14 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
     await tx.card.createMany({
       data: retarget(cards).map((c) => ({
         ...c,
+        data: json(c.data),
         sourceIds: json(c.sourceIds),
         history: json(c.history),
         generatedBy: json(c.generatedBy),
       })),
     })
     await tx.cardLink.createMany({ data: retarget(links) })
-    await tx.experiment.createMany({
-      data: retarget(experiments).map((e) => ({ ...e, design: json(e.design) })),
-    })
+    await tx.issue.createMany({ data: retarget(issues) })
 
     await tx.relatedWorkRow.createMany({ data: retarget(matrixRows).map((r) => ({ ...r, evidenceQuotes: json(r.evidenceQuotes) })) })
     await tx.evidenceCheck.createMany({ data: retarget(checks) })
@@ -114,7 +133,7 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
   })
 }
 
-/** Structured diff of cards/links/experiments by id, plus word-level diff of each rendered section. */
+/** Structured diff of cards and links by id, plus word-level diff of each rendered section. */
 export async function diffVersions(fromVersionId: string, toVersionId: string) {
   const [from, to] = await Promise.all([getVersion(fromVersionId), getVersion(toVersionId)])
   if (from.projectId !== to.projectId) throw new ConflictError('Versions belong to different projects.')

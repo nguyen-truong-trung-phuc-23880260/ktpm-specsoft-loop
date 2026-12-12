@@ -2,19 +2,20 @@ import type { MastraModelConfig } from '@mastra/core/llm'
 
 /** Every model ID lives here so experiments can swap them (planning/05-agents-tools-judges.md). */
 export const MODELS = {
-  generator: 'anthropic/claude-sonnet-5-5', // rephrase, decompose, gap, claims, experiments, revisions
+  generator: 'anthropic/claude-sonnet-5-5', // rephrase, decompose, scope, requirements, design, plan, revisions
   fast: 'anthropic/claude-haiku-5-5', // screening, extraction, simulated user, cheap checks
-  verifier: 'anthropic/claude-sonnet-5-5', // evidence support checks (NLI-style)
+  verifier: 'anthropic/claude-sonnet-5-5', // does this quote support this statement?
+  assistant: 'anthropic/claude-sonnet-5-5', // chat
   judges: {
-    gap: 'openai/gpt-6.2-sol',
-    contribution: 'google/gemini-3.8-flash',
-    experiment: 'anthropic/claude-opus-5-5',
+    scope: 'openai/gpt-6.2-sol',
+    requirements: 'google/gemini-3.8-flash',
+    design: 'anthropic/claude-opus-5-5',
     evidence: 'openai/gpt-6-luna',
     readiness: 'deepseek/deepseek-flash',
   },
 } as const
 
-export type ModelRole = 'generator' | 'fast' | 'verifier' | `judge:${keyof typeof MODELS.judges}`
+export type ModelRole = 'generator' | 'fast' | 'verifier' | 'assistant' | `judge:${keyof typeof MODELS.judges}`
 
 const overrides = new Map<ModelRole, MastraModelConfig>()
 
@@ -31,7 +32,7 @@ function configured(role: ModelRole): `${string}/${string}` {
   if (role.startsWith('judge:')) {
     return MODELS.judges[role.slice('judge:'.length) as keyof typeof MODELS.judges]
   }
-  return MODELS[role as 'generator' | 'fast' | 'verifier']
+  return MODELS[role as Exclude<ModelRole, `judge:${string}`>]
 }
 
 /**

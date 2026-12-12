@@ -1,27 +1,65 @@
 import { describe, expect, it } from 'vitest'
-import { renderSections, renderSpec } from '@/domain/render-spec'
+import { renderSections, renderSpec, type SpecData } from '@/domain/render-spec'
+import type { Card } from '@/domain/schemas'
+
+const card = (id: string, key: string, type: Card['type'], title: string, over: Partial<Card> = {}): Card => ({
+  id, key, type, title, body: '', status: 'PROPOSED', stale: false, sourceIds: [], ...over,
+})
+
+const confirm = {
+  decisionId: 's1-confirm-1', stage: 's1', question: 'Did I understand your idea correctly?', context: '',
+  options: [
+    { id: 'A', title: 'Yes', explanation: '', example: '', recommended: true },
+    { id: 'B', title: 'No', explanation: '', example: '', recommended: false },
+  ],
+  allowEdit: true, allowOther: true,
+}
 
 describe('render-spec', () => {
-  const data = {
+  const data: SpecData = {
     cards: [
-      { id: 'b', type: 'research_question' as const, title: 'RQ', body: '', status: 'CONFIRMED' as const, stale: false, sourceIds: [] },
-      { id: 'a', type: 'problem' as const, title: 'P', body: 'why', status: 'PROPOSED' as const, stale: true, sourceIds: [] },
+      card('b', 'G-1', 'goal', 'Fewer missed visits', { status: 'CONFIRMED' }),
+      card('a', 'P-1', 'problem', 'Empty slots', { body: 'why', stale: true }),
     ],
     links: [],
-    experiments: [],
   }
 
-  it('always renders the 14 sections in order', () => {
-    const sections = renderSections({ cards: [], links: [], experiments: [] })
-    expect(sections).toHaveLength(14)
-    expect(sections[0].title).toBe('Problem statement')
-    expect(sections[13].title).toBe('Decision history')
+  it('always renders the 15 sections in order, with placeholders for what is not there yet', () => {
+    const sections = renderSections({ cards: [], links: [] })
+    expect(sections).toHaveLength(15)
+    expect(sections[0].title).toBe('Summary')
+    expect(sections[14].title).toBe('Decision history')
+    expect(sections.every((s) => s.markdown === '_Not yet generated._')).toBe(true)
   })
 
-  it('renders card-backed sections and is deterministic', () => {
+  it('renders card-backed sections with their keys and is deterministic', () => {
     const md = renderSpec('Demo', data)
-    expect(md).toContain('## 1. Problem statement\n\n- **P** (PROPOSED, stale): why')
-    expect(md).toContain('- **RQ** (CONFIRMED)')
+    expect(md).toContain('## 2. Problem, goals and success metrics\n\n- **P-1 Empty slots** (PROPOSED, stale): why')
+    expect(md).toContain('- **G-1 Fewer missed visits** (CONFIRMED)')
     expect(renderSpec('Demo', { ...data, cards: [...data.cards].reverse() })).toBe(md)
+  })
+
+  it('shows the rephrasing, the features by priority, the open issues and the decision history', () => {
+    const sections = renderSections({
+      cards: [
+        card('f1', 'F-1', 'feature', 'Waiting list', { data: { priority: 'could' } }),
+        card('f2', 'F-2', 'feature', 'Reminder', { data: { priority: 'must' } }),
+        card('f3', 'F-10', 'feature', 'Statistics'),
+      ],
+      links: [],
+      rephrasing: { plainLanguage: 'An app that reminds patients.', confirmed: true, glossary: [{ term: 'no-show', definition: 'A missed visit.' }] },
+      issues: [
+        { id: 'i1', description: 'Who pays for the messages?', status: 'open' },
+        { id: 'i2', description: 'Settled already', status: 'resolved' },
+      ],
+      decisions: [{ id: 'd1', stage: 's1', decidedBy: 'user', createdAt: '2026-01-01T00:00:00.000Z', request: confirm, answer: { kind: 'select', optionId: 'A' } }],
+    })
+    const markdown = (title: string) => sections.find((s) => s.title === title)!.markdown
+    expect(markdown('Summary')).toContain('An app that reminds patients.')
+    expect(markdown('Summary')).toContain('- **no-show**: A missed visit.')
+    expect(markdown('Positioning and scope').split('\n').map((l) => l.split(' ')[1])).toEqual(['**F-2', '**F-1', '**F-10'])
+    expect(markdown('Risks, assumptions and open issues')).toContain('Who pays for the messages?')
+    expect(markdown('Risks, assumptions and open issues')).not.toContain('Settled already')
+    expect(markdown('Decision history')).toBe('- S1: Did I understand your idea correctly? → Yes (user)')
   })
 })

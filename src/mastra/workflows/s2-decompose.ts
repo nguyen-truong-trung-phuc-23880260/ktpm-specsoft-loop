@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { autoAnswer } from '@/domain/decisions'
 import {
   AmbiguityOutput,
+  CheckerIssueKind,
   DecomposerOutput,
-  IssueKind,
   MAX_OPTIONS,
   STATUS_FOR_ISSUE,
   ensureCoreTypes,
@@ -12,11 +12,13 @@ import {
 } from '@/domain/decompose'
 import { prioritizeQuestions, type QuestionCandidate } from '@/domain/question-priority'
 import { RephrasingRecord } from '@/domain/rephrase'
+import { missingResourceDrafts } from '@/domain/resources'
 import {
   BatchDecisionResult,
   BatchDecisionStepInput,
   Card,
   DecisionMode,
+  Resources,
   type DecisionRequest,
 } from '@/domain/schemas'
 import { ambiguityChecker } from '../agents/ambiguity-checker'
@@ -35,6 +37,7 @@ const Ctx = z.object({
   userProfile: z.string().optional(),
   idea: z.string(),
   rephrasing: RephrasingRecord.optional(),
+  resources: Resources.nullable(),
 })
 
 const WithCards = Ctx.extend({ cards: z.array(Card) })
@@ -50,7 +53,7 @@ const Option = z.object({
 const Question = z.object({
   /** Also the decision id. */
   id: z.string(),
-  kind: IssueKind,
+  kind: CheckerIssueKind,
   cardId: z.string(),
   affectedCardIds: z.array(z.string()),
   uncertainty: z.number(),
@@ -103,6 +106,7 @@ const loadContext = createStep({
       userProfile: inputData.userProfile,
       idea: project.ideaText,
       rephrasing: project.rephrasing ?? undefined,
+      resources: project.resources,
     }
   },
 })
@@ -113,27 +117,39 @@ const decompose = createStep({
   outputSchema: WithCards,
   execute: async ({ inputData, writer }) => {
     await writer?.custom({ type: 'data-progress', data: { message: 'Breaking the idea into cards' } })
+    // What the user already confirmed (their resources among it) stays; the rest is replaced by this run.
+    const existing = (await stageData().listCards(inputData.versionId)).filter((c) => c.status === 'CONFIRMED')
     const out = await callAgent(decomposer, {
       role: 'generator',
-      prompt: context(inputData),
+      prompt: existing.length
+        ? `${context(inputData)}\n\nCards already there (don't repeat them):\n${existing.map((c) => `- (${c.type}) ${c.title}: ${c.body}`).join('\n')}`
+        : context(inputData),
       schema: DecomposerOutput,
       projectId: inputData.projectId,
       stage: STAGE,
     })
-    // Every core type must exist; a type the model left out becomes a MISSING placeholder.
-    const { cards: drafts, links } = normalizeDrafts({ cards: ensureCoreTypes(out.cards), links: out.links })
+    // Every core type must exist; a type nothing covers becomes a MISSING placeholder, and so does
+    // every resource the user left empty.
+    const withResources = [...out.cards, ...missingResourceDrafts(inputData.resources, out.cards, existing)]
+    const { cards: drafts, links } = normalizeDrafts({
+      cards: ensureCoreTypes(withResources, existing.map((c) => c.type)),
+      links: out.links,
+    })
     const saved = await stageData().replaceStageCards(inputData.versionId, STAGE, drafts, links, provenance('generator', 'decomposer'))
     await writer?.custom({ type: 'data-progress', data: { message: `Created ${saved.cards.length} cards` } })
-    return { ...inputData, cards: saved.cards }
+    // The checks that follow look at every card of the version, not only the new ones.
+    return { ...inputData, cards: await stageData().listCards(inputData.versionId) }
   },
 })
 
 /** Keeps only questions the user can actually be asked: a real card, 2 to 4 usable options. */
 function toQuestions(out: AmbiguityOutput, cards: z.infer<typeof Card>[]): Question[] {
   const ids = new Set(cards.map((c) => c.id))
+  // A question about a CONFIRMED card is dropped: the user has already decided.
+  const open = new Set(cards.filter((c) => c.status !== 'CONFIRMED').map((c) => c.id))
   const questions: Question[] = []
   for (const issue of out.issues) {
-    if (!ids.has(issue.cardId) || !issue.question.trim()) continue
+    if (!open.has(issue.cardId) || !issue.question.trim()) continue
     const usable = issue.options.filter((o) => o.title.trim()).slice(0, MAX_OPTIONS)
     if (usable.length < 2) continue
     const recommended = usable.findIndex((o) => o.recommended)
