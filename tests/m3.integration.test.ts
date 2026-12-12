@@ -108,7 +108,7 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     expect(await db().cardLink.count({ where: { versionId } })).toBe(2)
 
     const row = await db().card.findFirstOrThrow({ where: { versionId, type: 'metric' } })
-    expect(row).toMatchObject({ sourceStage: 's2', generatedBy: { model: 'injected', promptVersion: '1', stage: 's2' } })
+    expect(row).toMatchObject({ sourceStage: 's2', generatedBy: { model: 'injected', promptVersion: '2', stage: 's2' } })
     // The card's history shows who did what: created by the system, then clarified and confirmed by the user.
     expect((row.history as { actor: string }[]).map((h) => h.actor)).toEqual(['system', 'user'])
 
@@ -185,8 +185,10 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
     expect(runs.every((r) => r.ok && r.outcomes.map((o) => o.status).join() === 'success,success')).toBe(true)
     for (const run of runs) {
       const project = await getProject(run.projectId)
-      const cards = await listCards(project.currentVersionId!)
-      expect(cards.some((c) => c.status === 'CONFIRMED')).toBe(false)
+      // The resources are the user's own confirmed cards; nothing S2 made is.
+      const versionId = project.currentVersionId!
+      expect(await db().card.count({ where: { versionId, sourceStage: 's2', status: 'CONFIRMED' } })).toBe(0)
+      expect(await db().card.count({ where: { versionId, type: 'constraint', status: 'CONFIRMED' } })).toBe(5)
       expect(run.decisions.byActor).toEqual({ auto: 3 }) // one S1 confirmation, plus S2's asked and assumed questions
     }
   })

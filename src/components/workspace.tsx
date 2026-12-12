@@ -17,8 +17,8 @@ type StageRun = { id: string; stage: string; runId: string; status: string; mode
 type Pending = { runId: string; stage: string; request: PendingRequest }
 
 const STEPS = [
-  { id: 's1', title: '1. Rephrase', blurb: 'Say the idea back in plain language until you confirm it.' },
-  { id: 's2', title: '2. Decompose', blurb: 'Break the idea into cards and ask what is unclear.' },
+  { id: 's1', title: '1. Rephrase', blurb: 'Say your app idea back in plain language until you confirm it.' },
+  { id: 's2', title: '2. Decompose', blurb: 'Split the idea into problem, users, goals and features, and ask what is unclear.' },
   { id: 's3', title: '3. Related work', blurb: 'Find real papers and check every statement against a quote from them.' },
 ] as const
 

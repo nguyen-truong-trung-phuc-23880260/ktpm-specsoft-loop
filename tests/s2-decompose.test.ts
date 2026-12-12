@@ -53,7 +53,7 @@ describe('S2 Decompose (scripted model, no database)', () => {
     expect(card(store, 'target_user')).toMatchObject({ status: 'MISSING', body: '' })
     expect(card(store, 'open_question').status).toBe('MISSING')
     expect(store.state.links).toHaveLength(2)
-    expect(store.state.generatedBy).toEqual({ model: 'injected', promptVersion: '1' })
+    expect(store.state.generatedBy).toEqual({ model: 'injected', promptVersion: '2' })
   })
 
   it('asks only the prioritised question ("What counts as a missed appointment?") and assumes the low-impact one', async () => {

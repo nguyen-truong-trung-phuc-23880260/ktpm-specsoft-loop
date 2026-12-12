@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SpecSoft Loop",
-  description: "Turn a vague research idea into a clear, evidence-backed research specification.",
+  description: "Turn a rough app idea into a clear application specification.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
