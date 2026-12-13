@@ -1,4 +1,5 @@
 import { CardData, type Priority } from './card-data'
+import { estimateSummary, type FeasibilityReport } from './plan'
 import { CELL_KEYS, CELL_LABELS, isShownAsFact, type CellKey, type CellStatus } from './research'
 import type { Card, CardType, DecisionAnswer, DecisionRequest, LinkRelation } from './schemas'
 import type { SubjectKind } from './web-page'
@@ -25,11 +26,12 @@ export type DecisionData = {
 /** A change proposal the user decided on. */
 export type ProposalData = { id: string; origin: string; summary: string; status: 'accepted' | 'rejected'; decidedAt: string }
 
-/** Everything the renderer needs. Later milestones add feasibility, etc. */
+/** Everything the renderer needs. */
 export type SpecData = {
   cards: Card[]
   links: { id: string; fromCardId: string; toCardId: string; relation: string }[]
   research?: ResearchData[]
+  feasibility?: FeasibilityReport | null
   rephrasing?: { plainLanguage: string; confirmed: boolean; glossary: { term: string; definition: string }[] } | null
   issues?: { id: string; description: string; status: string }[]
   decisions?: DecisionData[]
@@ -80,6 +82,41 @@ function summarySection(rephrasing: SpecData['rephrasing']): string {
   if (!rephrasing.confirmed) parts.push('_This reading has not been confirmed._')
   if (rephrasing.glossary.length) parts.push(`Glossary:\n${rephrasing.glossary.map((g) => `- **${g.term}**: ${g.definition}`).join('\n')}`)
   return parts.join('\n\n')
+}
+
+/** Milestones in order, each with its tasks and their hours. */
+function planLines(data: SpecData): string[] {
+  const byId = new Map(data.cards.map((c) => [c.id, c]))
+  const milestoneOf = new Map(data.links.flatMap((l) => (l.relation === 'part_of' && byId.has(l.toCardId) ? [[l.fromCardId, l.toCardId] as const] : [])))
+  const taskLine = (t: Card) => {
+    const task = CardData.task.safeParse(t.data).data
+    const note = task ? `, ${task.hours.low} / ${task.hours.likely} / ${task.hours.high} h` : ''
+    return `${cardLine(t, note.slice(2))}${task?.doneWhen ? ` Done when: ${task.doneWhen}` : ''}`
+  }
+  const order = (c: Card) => CardData.milestone.safeParse(c.data).data?.order ?? Number.MAX_SAFE_INTEGER
+  const milestones = ofTypes(data.cards, 'milestone').sort((a, b) => order(a) - order(b))
+  const tasks = ofTypes(data.cards, 'task')
+  const lines = milestones.flatMap((m) => [cardLine(m), ...tasks.filter((t) => milestoneOf.get(t.id) === m.id).map((t) => `  ${taskLine(t)}`)])
+  return [...lines, ...tasks.filter((t) => !milestones.some((m) => m.id === milestoneOf.get(t.id))).map(taskLine)]
+}
+
+function estimateLines({ inputs, estimate, stale }: FeasibilityReport): string {
+  const costs = inputs.costs.map(
+    (c) => `  - ${inline(c.name)}: ${c.unitsPerMonth} × $${c.unitPriceUsd} (${c.source === 'research' ? `quoted: "${inline(c.quote ?? '')}", ${c.url}` : `assumed price per ${c.unit}`})`,
+  )
+  return [
+    `Estimate${stale ? ' (out of date: the plan or a constraint changed since)' : ''}:`,
+    `- ${estimateSummary(estimate, inputs.limits)}`,
+    `- ${Math.round(estimate.effortHours)} expected hours, ${Math.round(estimate.cautiousHours)} with a safety margin. Task hours are estimates by the model.`,
+    `- Assumptions: ${inputs.constants.confidenceZ} standard deviations of margin, ${Math.round((inputs.constants.unlistedWork - 1) * 100)}% added for unlisted work, ${Math.round(inputs.constants.focus * 100)}% of the hours spent on the tasks.`,
+    ...(costs.length ? ['- Running costs a month:', ...costs] : []),
+    ...(inputs.note ? [`- Your note: ${inline(inputs.note)}`] : []),
+  ].join('\n')
+}
+
+function planSection(data: SpecData): string {
+  const parts = [planLines(data).join('\n'), data.feasibility ? estimateLines(data.feasibility) : '']
+  return parts.filter(Boolean).join('\n\n') || PENDING
 }
 
 const TRACE_RELATIONS: LinkRelation[] = ['refines', 'implemented_by', 'delivered_by']
@@ -179,7 +216,7 @@ export function renderSections(data: SpecData): RenderedSection[] {
     { title: 'Data model', markdown: list('entity') },
     { title: 'API and other interfaces', markdown: list('endpoint') },
     { title: 'Screens and flows', markdown: list('screen') },
-    { title: 'Build plan and estimate', markdown: list('milestone', 'task') },
+    { title: 'Build plan and estimate', markdown: planSection(data) },
     { title: 'Traceability matrix', markdown: traceabilitySection(data) },
     { title: 'Risks, assumptions and open issues', markdown: risksSection(data) },
     { title: 'Decision history', markdown: historySection(data.decisions, data.proposals) },

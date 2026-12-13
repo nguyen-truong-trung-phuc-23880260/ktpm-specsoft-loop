@@ -1,6 +1,7 @@
 import { getProject } from '@/db/repo/projects'
 import { addCards, getCard, listCards, removeCards, replaceStageCards, setCardStatus, setFeaturePriority, updateCard, type DraftCard } from '@/db/repo/cards'
 import { listCardChecks, saveCardChecks, type CardCheckInput } from '@/db/repo/evidence'
+import { saveFeasibility } from '@/db/repo/feasibility'
 import { createIssues, dropCardIssues, dropOpenIssues, resolveIssues } from '@/db/repo/issues'
 import { listLinks } from '@/db/repo/links'
 import { recordUsage } from '@/db/repo/runs'
@@ -8,6 +9,7 @@ import { db } from '@/db/client'
 import { ConflictError } from '@/db/repo/errors'
 import type { Priority } from '@/domain/card-data'
 import { draftData, type CardDraft } from '@/domain/decompose'
+import type { FeasibilityReport } from '@/domain/plan'
 import { RephrasingRecord } from '@/domain/rephrase'
 import { Resources, type Card } from '@/domain/schemas'
 
@@ -70,6 +72,8 @@ export type StageData = {
   saveChecks(versionId: string, checks: CardCheckInput[]): Promise<void>
   listChecks(versionId: string): Promise<(CardCheckInput & { pageKind: string })[]>
   dropIssues(versionId: string, kinds: string[], cardIds: (string | null)[]): Promise<void>
+  /** Replaces the version's feasibility report. */
+  saveFeasibility(versionId: string, report: Omit<FeasibilityReport, 'stale'>): Promise<void>
   recordUsage(event: {
     projectId: string
     stage: string
@@ -148,6 +152,7 @@ const databaseStageData: StageData = {
   saveChecks: (versionId, checks) => saveCardChecks(versionId, checks),
   listChecks: (versionId) => listCardChecks(versionId),
   dropIssues: (versionId, kinds, cardIds) => dropCardIssues(versionId, kinds, cardIds),
+  saveFeasibility: (versionId, report) => saveFeasibility(versionId, report),
 
   async recordUsage(event) {
     await recordUsage({ ...event, costUsd: 0 }) // no price table yet: the token budget works, the dollar one does not

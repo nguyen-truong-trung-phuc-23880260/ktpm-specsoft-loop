@@ -51,7 +51,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M7. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M8. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -159,6 +159,22 @@ Step 5 writes requirements with acceptance criteria for every feature in scope, 
 requirements such as privacy and speed, each with a target and a way to check it. Wording that
 can't be checked ("fast", "easy") is highlighted, with suggested rewrites to choose from. Running
 it again replaces the requirements you have not confirmed.
+
+## Trying design and plan (steps 6 and 7)
+
+Step 6 needs step 5. It offers 2 to 4 technologies for each area that needs a choice (app
+platform, backend, database, hosting, outside services), then designs the components, data,
+interfaces and screens for what you chose. A reason without a quote from step 3 is marked as
+general knowledge, not checked. Code checks that every must-have requirement is implemented, every
+quality requirement is covered, nothing is left unused and personal data has a retention rule and
+access control; the designer gets one chance to fix what fails, and you are asked about the rest.
+Deleting a design card shows the requirements it leaves uncovered.
+
+Step 7 plans milestones and tasks with hour ranges. Code, not the model, computes the weeks and the
+monthly running cost and compares them with your limits: **fits**, **tight** (from 80%) or
+**exceeds**. A plan that is tight or exceeds comes with smaller ones, each computed the same way.
+Task hours are the model's estimates, and a price without a quote is marked **assumed**. The limits
+are the ones you gave when creating the project.
 
 ## Trying the chat
 

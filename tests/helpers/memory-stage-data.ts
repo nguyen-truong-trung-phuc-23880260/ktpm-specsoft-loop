@@ -1,6 +1,7 @@
 import type { CardCheckInput } from '@/db/repo/evidence'
 import { KEY_PREFIX } from '@/domain/card-data'
 import { draftData, type CardDraft } from '@/domain/decompose'
+import type { FeasibilityReport } from '@/domain/plan'
 import type { RephrasingRecord } from '@/domain/rephrase'
 import type { Card, CardType, Resources } from '@/domain/schemas'
 import type { StageData } from '@/mastra/workflows/shared/stage-data'
@@ -20,6 +21,7 @@ export function memoryStageData(project: { ideaText: string; rephrasing?: Rephra
     checks: [] as CardCheckInput[],
     /** Kind of page behind each source id, for `listChecks`. */
     pageKinds: {} as Record<string, string>,
+    feasibility: null as Omit<FeasibilityReport, 'stale'> | null,
   }
   let n = 0
   const counters: Record<string, number> = {}
@@ -115,6 +117,9 @@ export function memoryStageData(project: { ideaText: string; rephrasing?: Rephra
     },
     async listChecks() {
       return state.checks.map((c) => ({ ...c, pageKind: state.pageKinds[c.sourceId] ?? 'other' }))
+    },
+    async saveFeasibility(_v, report) {
+      state.feasibility = report
     },
     async dropIssues(_v, kinds, cardIds) {
       state.issues = state.issues.filter((i) => !(i.status === 'open' && kinds.includes(i.kind) && cardIds.includes(i.cardId)))

@@ -22,7 +22,7 @@ diffs, snapshots, traceability, chat proposals and judge findings (`targetCardId
 | `evidence_checks` | (version_id, id), card_id?, row_id?, field?, statement, source_id, quote, quote_found, verdict, rationale, checker_model, created_at | One per checked statement, for a table cell or a card |
 | `issues` | (version_id, id), card_id?, kind, description, impact (1–3), status (`open` / `resolved` / `dismissed`) | Found by checkers in S2 to S7 |
 | `decisions` | id, project_id, version_id, stage, run_id, request (json), answer (json), decided_by (`user` / `auto` / `simulated-user`), created_at, answered_at | Pending decisions have `answer = null` |
-| `feasibility_reports` | (version_id, id), inputs (json), estimates (json), verdict (`fits` / `tight` / `exceeds`), suggestions (json), stale | Step 7 |
+| `feasibility_reports` | (version_id, id), inputs (json), estimates (json), verdict (`fits` / `tight` / `exceeds`, or `unknown` when no limit was given), suggestions (json), stale | Step 7; one per version |
 | `judge_rounds`, `judge_reports`, `judge_aggregates` | see `prisma/schema.prisma` | Step 9 |
 | `chat_messages` | id, project_id, role (`user` / `assistant`), content, focus (json: `{ cardId?, decisionId? }`), interrupted, created_at | Project-level, not copied into snapshots |
 | `change_proposals` | id, project_id, version_id, origin (`chat` / `revision`), message_id?, summary, reason, patch (json SpecPatch), base (json: cardId → updated_at), preview (json: before and after), status, created_at, decided_at | status: `pending` / `accepted` / `rejected` / `superseded` |

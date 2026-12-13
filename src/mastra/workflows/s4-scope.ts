@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
-import { modelLabel } from '@/config/models'
 import { CardData, type Statement } from '@/domain/card-data'
 import { autoAnswer } from '@/domain/decisions'
 import { prioritizeQuestions } from '@/domain/question-priority'
 import { featurePriority } from '@/domain/requirement-checks'
-import { CELL_KEYS, CELL_LABELS, FIELD_NAMES, SupportOutput, isShownAsFact } from '@/domain/research'
 import {
   BatchDecisionResult,
   Card,
@@ -15,7 +13,6 @@ import {
   DecisionResult,
   type BatchDecisionStepInput,
   type DecisionStepInput,
-  type EvidenceVerdict,
 } from '@/domain/schemas'
 import {
   MAX_CANDIDATES,
@@ -28,15 +25,14 @@ import {
   tidyPriorities,
   type CheckView,
 } from '@/domain/scope'
-import { PageKind } from '@/domain/web-page'
-import { pageBlock } from '@/research/pipeline'
-import { research } from '@/research/store'
+import { PageKind, SubjectKind } from '@/domain/web-page'
 import { opportunityFinder } from '../agents/opportunity-finder'
 import { scopePlanner } from '../agents/scope-planner'
-import { verifier } from '../agents/verifier'
 import { batchDecisionStep } from './shared/batch-decision-step'
 import { callAgent, provenance } from './shared/call-agent'
 import { decisionStep } from './shared/decision-step'
+import { cellBlocks, checkRecord, factCells, verifyStatements } from './shared/fact-checks'
+import { leftOut, syncOutOfScope } from './shared/out-of-scope'
 import { stageData } from './shared/stage-data'
 import { StageInput } from './shared/stage-input'
 
@@ -51,10 +47,12 @@ const Ctx = z.object({
   brief: z.string(),
 })
 
-/** A research cell that may be shown as a fact: what a statement can rest on. */
+/** See `FactCell` in shared/fact-checks. */
 const Cell = z.object({
   id: z.string(),
   subject: z.string(),
+  kind: SubjectKind,
+  field: z.string(),
   label: z.string(),
   text: z.string(),
   quote: z.string(),
@@ -108,30 +106,6 @@ const loadContext = createStep({
   },
 })
 
-async function factCells(versionId: string): Promise<z.infer<typeof Cell>[]> {
-  const rows = await research().listRows(versionId)
-  return rows.flatMap((row, i) =>
-    CELL_KEYS.flatMap((key) => {
-      const cell = row.cells[key]
-      const source = row.sources.find((s) => s.id === cell.sourceId)
-      if (!source || !isShownAsFact(cell.status)) return []
-      return [
-        {
-          id: `r${i + 1}.${FIELD_NAMES[key]}`,
-          subject: row.subjectName,
-          label: CELL_LABELS[row.subjectKind][key],
-          text: cell.text,
-          quote: cell.quote,
-          passage: cell.passage ?? cell.quote,
-          url: source.url,
-          sourceId: source.id,
-          pageKind: source.pageKind,
-        },
-      ]
-    }),
-  )
-}
-
 const findOpportunities = createStep({
   id: 'find-opportunities',
   inputSchema: Ctx,
@@ -142,10 +116,9 @@ const findOpportunities = createStep({
       (c) => c.status !== 'MISSING' && c.type !== 'differentiator' && c.type !== 'out_of_scope',
     )
     const cells = await factCells(inputData.versionId)
-    const blocks = cells.map((c) => pageBlock(c.id, c.url, `${c.subject}, ${c.label}: ${c.text}\nQuote: "${c.quote}"\nPage kind: ${c.pageKind.replace('_', ' ')}`))
     const found = await callAgent(opportunityFinder, {
       role: 'generator',
-      prompt: `${inputData.brief}\n\nCards (id, type, status, title: text):\n${cardLines(cards)}\n\nResearch cells:\n${blocks.join('\n') || '(none: no research was done or nothing was verified)'}`,
+      prompt: `${inputData.brief}\n\nCards (id, type, status, title: text):\n${cardLines(cards)}\n\nResearch cells:\n${cellBlocks(cells) || '(none: no research was done or nothing was verified)'}`,
       schema: OpportunityOutput,
       projectId: inputData.projectId,
       stage: STAGE,
@@ -187,32 +160,9 @@ const verifyOpportunities = createStep({
       return { ref, candidate: c, existsToday: statements(ref, 'exists_today', c.existsToday), unmetNeed: statements(ref, 'unmet_need', c.unmetNeed) }
     })
 
-    const verdicts = new Map<string, { verdict: EvidenceVerdict; rationale: string }>()
-    if (pending.length) {
-      await writer?.custom({ type: 'data-progress', data: { message: `Checking ${pending.length} statements against their quotes` } })
-      // Short ids for the model: it has to copy them back.
-      const byShortId = new Map(pending.map((p, i) => [`k${i + 1}`, p]))
-      const checks = [...byShortId].map(([id, p]) => ({ id, subject: p.cell.subject, statement: p.statement, quote: p.cell.quote, passage: p.cell.passage }))
-      try {
-        const out = await callAgent(verifier, {
-          role: 'verifier',
-          prompt: `Checks:\n${JSON.stringify(checks, null, 2)}`,
-          schema: SupportOutput,
-          projectId: ctx.projectId,
-          stage: STAGE,
-        })
-        for (const c of out.checks) {
-          const check = byShortId.get(c.id)
-          if (check) verdicts.set(check.id, { verdict: c.verdict, rationale: c.rationale })
-        }
-      } catch (error) {
-        console.error('Support check of the opportunities failed:', error) // nothing is then supported
-      }
-    }
-
-    const views = new Map<string, CheckView>(
-      pending.map((p) => [p.id, { quoteFound: true, verdict: verdicts.get(p.id)?.verdict ?? 'NOT_ENOUGH_INFO', pageKind: p.cell.pageKind }]),
-    )
+    if (pending.length) await writer?.custom({ type: 'data-progress', data: { message: `Checking ${pending.length} statements against their quotes` } })
+    const outcomes = await verifyStatements(ctx.projectId, STAGE, pending)
+    const views = new Map<string, CheckView>(outcomes.map((o) => [o.id, o]))
 
     // Candidates of an earlier run are replaced; a direction the user confirmed stays.
     const existing = await data.listCards(ctx.versionId)
@@ -242,18 +192,7 @@ const verifyOpportunities = createStep({
     )
     await data.saveChecks(
       ctx.versionId,
-      pending.map((p) => ({
-        id: p.id,
-        cardId: saved.refToId[p.ref],
-        field: p.field,
-        statement: p.statement,
-        sourceId: p.cell.sourceId,
-        quote: p.cell.quote,
-        quoteFound: true,
-        verdict: views.get(p.id)!.verdict,
-        rationale: verdicts.get(p.id)?.rationale ?? 'No support check was available.',
-        checkerModel: verdicts.has(p.id) ? modelLabel('verifier') : 'quote-match',
-      })),
+      outcomes.map((outcome, i) => ({ ...checkRecord(outcome), cardId: saved.refToId[pending[i].ref], field: pending[i].field })),
     )
 
     return {
@@ -325,13 +264,6 @@ const applyDirection = createStep({
   },
 })
 
-/** Out-of-scope cards by the feature they leave out. */
-async function leftOut(versionId: string): Promise<Map<string, Card>> {
-  const cards = new Map((await stageData().listCards(versionId)).filter((c) => c.type === 'out_of_scope').map((c) => [c.id, c]))
-  const links = await stageData().listLinks(versionId)
-  return new Map(links.flatMap((l) => (l.relation === 'depends_on' && cards.has(l.fromCardId) ? [[l.toCardId, cards.get(l.fromCardId)!] as const] : [])))
-}
-
 const planScope = createStep({
   id: 'plan-scope',
   inputSchema: Chosen,
@@ -398,34 +330,8 @@ const applyScope = createStep({
       }
     }
 
-    // One out-of-scope card for each feature left for later, none for the others.
+    await syncOutOfScope(versionId, STAGE, provenance('generator', 'scope-planner'))
     const features = (await data.listCards(versionId)).filter((c) => c.type === 'feature')
-    const excluded = await leftOut(versionId)
-    const notNow = new Set(features.filter((f) => featurePriority(f) === 'not_now').map((f) => f.id))
-    const outdated = [...excluded].filter(([featureId]) => !notNow.has(featureId)).map(([, card]) => card.id)
-    const linked = new Set([...excluded.values()].map((c) => c.id))
-    const orphans = (await data.listCards(versionId)).filter((c) => c.type === 'out_of_scope' && c.status !== 'CONFIRMED' && !linked.has(c.id))
-    await data.removeCards(versionId, [...outdated, ...orphans.map((c) => c.id)])
-
-    const missing = features.filter((f) => notNow.has(f.id) && !excluded.has(f.id))
-    if (missing.length) {
-      const saved = await data.addCards(
-        versionId,
-        STAGE,
-        missing.map((f, i) => ({
-          ref: `x${i}`,
-          type: 'out_of_scope' as const,
-          title: `Not now: ${f.title}`,
-          body: CardData.feature.safeParse(f.data).data?.reason ?? '',
-          status: 'PROPOSED' as const,
-        })),
-        missing.map((f, i) => ({ from: `x${i}`, to: f.id, relation: 'depends_on' })),
-        provenance('generator', 'scope-planner'),
-      )
-      for (const [i, f] of missing.entries()) {
-        if (CardData.feature.safeParse(f.data).data?.byUser) await data.reviseCard(versionId, saved.refToId[`x${i}`], {}, true)
-      }
-    }
 
     const priorities: Record<string, number> = {}
     for (const f of features) priorities[featurePriority(f)] = (priorities[featurePriority(f)] ?? 0) + 1

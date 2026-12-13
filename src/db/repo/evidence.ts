@@ -8,7 +8,8 @@ import { assertWorking } from './cards'
 export type CardCheckInput = {
   id: string
   cardId: string
-  field: 'exists_today' | 'unmet_need'
+  /** `reason`: why a technology was chosen (S6); the others are the direction's statements (S4). */
+  field: 'exists_today' | 'unmet_need' | 'reason'
   statement: string
   sourceId: string
   quote: string

@@ -50,7 +50,7 @@ describe.skipIf(!available)('M6: S4 Opportunity and scope + S5 Requirements agai
     script()
     const project = await createProject(userId, { title: 'M6 demo', ideaText: IDEA })
     const versionId = project.currentVersionId!
-    const outcomes = await runAll(project.id, 'auto')
+    const outcomes = await runAll(project.id, 'auto', { stages: ['s1', 's2', 's3', 's4', 's5'] })
     expect(outcomes.map((o) => o.status)).toEqual(['success', 'success', 'success', 'success', 'success'])
 
     const cards = await listCards(versionId)

@@ -9,6 +9,7 @@ remove the entry here.
 | # | Decision |
 |---|---|
 | D1 | [Settings for models that do and don't enforce the reply format](#d1-settings-for-models-that-do-and-dont-enforce-the-reply-format) |
+| D2 | [Changing the limits of a plan after the project is created](#d2-changing-the-limits-of-a-plan-after-the-project-is-created) |
 
 ## D1. Settings for models that do and don't enforce the reply format
 
@@ -44,3 +45,17 @@ can break it.
 - **B. Two settings, with no repair for enforced models.** A reply that does not match fails the
   step.
 - **C. One setting for all models,** as now.
+
+## D2. Changing the limits of a plan after the project is created
+
+**To decide:** how the user changes team size, hours a week, deadline and monthly budget.
+
+**Until then:** step 7 reads `projects.resources`, which is set only when the project is created.
+Editing a constraint card changes its text and marks the estimate stale, but not the numbers.
+
+**Options:**
+
+- **A. A form on the plan view** that saves `projects.resources`, rewrites the constraint cards made
+  from it and estimates again.
+- **B. Numbers on constraint cards** (`data.value`), read by the estimator in place of
+  `projects.resources`.

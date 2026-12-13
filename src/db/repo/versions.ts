@@ -10,6 +10,7 @@ import { DecisionAnswer, DecisionRequest, type CreateSnapshotInput } from '@/dom
 import { ConflictError, NotFoundError } from './errors'
 import { toCard } from './cards'
 import { listDecisions } from './decisions'
+import { getFeasibility } from './feasibility'
 import { research, type ResearchRowView } from '@/research/store'
 
 export async function getVersion(id: string) {
@@ -74,10 +75,12 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
   ])
   const rephrasing = RephrasingRecord.safeParse(project.rephrasing)
   const rows = await research().listRows(versionId)
+  const feasibility = await getFeasibility(versionId)
   // A frozen version keeps the warnings it had, so it always renders the same text.
   const asOf = version.kind === 'working' ? new Date() : version.createdAt
   return {
     research: rows.map((r) => researchData(r, asOf)),
+    feasibility,
     cards: cards.map(toCard),
     links: links.map((l) => ({ id: l.id, fromCardId: l.fromCardId, toCardId: l.toCardId, relation: l.relation })),
     rephrasing: rephrasing.success ? rephrasing.data : null,
@@ -90,7 +93,7 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
 /**
  * Immutable copy of the working version. Rows keep their ids, so a later diff matches them.
  * The working version stays current and mutable. `kind: 'final'` also confirms the project.
- * Later milestones add the other version-scoped tables (feasibility, judges...) to the copy list
+ * Later milestones add the other version-scoped tables (judges...) to the copy list
  * below.
  */
 export async function createSnapshot(projectId: string, input: z.infer<typeof CreateSnapshotInput>, createdBy: 'system' | 'user') {
@@ -114,12 +117,13 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
       },
     })
 
-    const [cards, links, issues, researchRows, checks] = await Promise.all([
+    const [cards, links, issues, researchRows, checks, feasibility] = await Promise.all([
       tx.card.findMany({ where: { versionId: working.id } }),
       tx.cardLink.findMany({ where: { versionId: working.id } }),
       tx.issue.findMany({ where: { versionId: working.id } }),
       tx.researchRow.findMany({ where: { versionId: working.id } }),
       tx.evidenceCheck.findMany({ where: { versionId: working.id } }),
+      tx.feasibilityReport.findMany({ where: { versionId: working.id } }),
     ])
     const retarget = <T extends { versionId: string }>(rows: T[]) =>
       rows.map((row) => ({ ...row, versionId: snapshot.id }))
@@ -140,6 +144,9 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
 
     await tx.researchRow.createMany({ data: retarget(researchRows).map((r) => ({ ...r, cells: json(r.cells) })) })
     await tx.evidenceCheck.createMany({ data: retarget(checks) })
+    await tx.feasibilityReport.createMany({
+      data: retarget(feasibility).map((r) => ({ ...r, inputs: json(r.inputs), estimates: json(r.estimates), suggestions: json(r.suggestions) })),
+    })
 
     if (input.kind === 'final') {
       await tx.project.update({ where: { id: projectId }, data: { status: 'confirmed', currentVersionId: snapshot.id } })

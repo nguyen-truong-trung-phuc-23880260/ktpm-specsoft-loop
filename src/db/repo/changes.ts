@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { contentChanges, historyEntry, type HistoryEntry } from '@/domain/card-rules'
 import { dependentsOfChange, makesFeasibilityStale, makesResearchStale } from '@/domain/dependencies'
+import { DESIGN_TYPES } from '@/domain/design-checks'
 import { checkPatch, newCardData, updatedCardData, type SpecPatch } from '@/domain/patch'
 import type { CardType } from '@/domain/schemas'
+import { structureFindings, structureIssueScope } from '@/domain/structure'
 import type { Prisma } from '@/generated/prisma/client'
 import { nextKeys, toCard } from './cards'
 import { BadRequestError, ConflictError, NotFoundError } from './errors'
@@ -167,5 +169,23 @@ export async function applyPatchTx(
 
   if (makesResearchStale([...types])) await tx.researchRow.updateMany({ where: { versionId }, data: { stale: true } })
   if (makesFeasibilityStale([...types])) await tx.feasibilityReport.updateMany({ where: { versionId }, data: { stale: true } })
+  await recheckStructureTx(tx, versionId, state.cards, result.removed)
   return result
+}
+
+/** The design and plan checks again after a change, so that taking away a design or a task shows at once. */
+async function recheckStructureTx(tx: Prisma.TransactionClient, versionId: string, before: { type: string }[], removed: string[]) {
+  const { cards, links } = await patchState(tx, versionId)
+  // A spec with no design and no plan, before and after, has nothing to check.
+  if (![...before, ...cards].some((c) => c.type === 'task' || (DESIGN_TYPES as readonly string[]).includes(c.type))) return
+  const scope = structureIssueScope(cards)
+  await tx.issue.deleteMany({
+    where: {
+      versionId,
+      status: 'open',
+      OR: [{ kind: 'uncovered', cardId: { in: [...scope.uncovered, ...removed] } }, { kind: 'conflict', cardId: { in: [...scope.conflict, ...removed] } }],
+    },
+  })
+  const data = structureFindings({ cards, links }).map(({ cardId, kind, description, impact }) => ({ id: randomUUID(), versionId, cardId, kind, description, impact }))
+  if (data.length) await tx.issue.createMany({ data })
 }
