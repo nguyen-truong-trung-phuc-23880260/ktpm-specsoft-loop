@@ -118,7 +118,7 @@ describe.skipIf(!available)('orchestrator and decision routes (needs Postgres)',
     const project = await newProject()
     const params = ctx({ id: project.id })
 
-    const bad = await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 's4' }))
+    const bad = await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 's6' }))
     expect(bad.status).toBe(409) // not implemented yet
     expect((await postStart(new Request('http://x', json({ mode: 'human' })) as never, ctx({ id: project.id, stage: 'bogus' }))).status).toBe(404)
 

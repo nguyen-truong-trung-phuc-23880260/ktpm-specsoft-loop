@@ -1,9 +1,12 @@
 import { getProject } from '@/db/repo/projects'
-import { getCard, listCards, replaceStageCards, setCardStatus, updateCard } from '@/db/repo/cards'
-import { createIssues, dropOpenIssues, resolveIssues } from '@/db/repo/issues'
+import { addCards, getCard, listCards, removeCards, replaceStageCards, setCardStatus, setFeaturePriority, updateCard, type DraftCard } from '@/db/repo/cards'
+import { listCardChecks, saveCardChecks, type CardCheckInput } from '@/db/repo/evidence'
+import { createIssues, dropCardIssues, dropOpenIssues, resolveIssues } from '@/db/repo/issues'
+import { listLinks } from '@/db/repo/links'
 import { recordUsage } from '@/db/repo/runs'
 import { db } from '@/db/client'
 import { ConflictError } from '@/db/repo/errors'
+import type { Priority } from '@/domain/card-data'
 import { draftData, type CardDraft } from '@/domain/decompose'
 import { RephrasingRecord } from '@/domain/rephrase'
 import { Resources, type Card } from '@/domain/schemas'
@@ -18,7 +21,9 @@ export type ProjectContext = {
   workingVersionId: string
 }
 
-export type NewIssueInput = { cardId: string; kind: string; description: string; impact: number }
+export type NewIssueInput = { cardId: string | null; kind: string; description: string; impact: number }
+export type LinkView = { fromCardId: string; toCardId: string; relation: string }
+export type CardChange = { title?: string; body?: string; data?: Record<string, unknown> }
 
 /**
  * Everything a stage workflow reads from and writes to the app database. A seam, like the
@@ -44,6 +49,27 @@ export type StageData = {
    * simulated answer leaves it PROPOSED (the system never sets CONFIRMED).
    */
   applyClarification(versionId: string, cardId: string, body: string, decidedByUser: boolean): Promise<void>
+  listLinks(versionId: string): Promise<LinkView[]>
+  /** Adds cards beside the ones that are there. Link ends are draft refs or existing card ids. */
+  addCards(
+    versionId: string,
+    stage: string,
+    drafts: DraftCard[],
+    links: { from: string; to: string; relation: string }[],
+    generatedBy: { model: string; promptVersion: string },
+  ): Promise<{ cards: Card[]; refToId: Record<string, string> }>
+  /** Removes cards with their links, open issues and evidence checks. */
+  removeCards(versionId: string, cardIds: string[]): Promise<void>
+  /** See `setFeaturePriority`: a priority the user decided is never overwritten by a stage. */
+  setPriority(versionId: string, cardId: string, priority: Priority, reason: string, byUser: boolean): Promise<void>
+  /**
+   * Changes a card after a question about it. A user's answer edits and confirms it; an auto or
+   * simulated one leaves it PROPOSED and never touches a CONFIRMED card. Returns whether it applied.
+   */
+  reviseCard(versionId: string, cardId: string, change: CardChange, decidedByUser: boolean): Promise<boolean>
+  saveChecks(versionId: string, checks: CardCheckInput[]): Promise<void>
+  listChecks(versionId: string): Promise<(CardCheckInput & { pageKind: string })[]>
+  dropIssues(versionId: string, kinds: string[], cardIds: (string | null)[]): Promise<void>
   recordUsage(event: {
     projectId: string
     stage: string
@@ -98,6 +124,30 @@ const databaseStageData: StageData = {
     await updateCard(versionId, cardId, { body }, 'system')
     await setCardStatus(versionId, cardId, 'PROPOSED', 'system')
   },
+
+  listLinks: (versionId) => listLinks(versionId),
+  addCards: (versionId, stage, drafts, links, generatedBy) => addCards(versionId, stage, drafts, links, generatedBy),
+  removeCards: (versionId, ids) => removeCards(versionId, ids),
+
+  async setPriority(versionId, cardId, priority, reason, byUser) {
+    await setFeaturePriority(versionId, cardId, priority, reason, byUser)
+  },
+
+  async reviseCard(versionId, cardId, change, decidedByUser) {
+    if (decidedByUser) {
+      await updateCard(versionId, cardId, change, 'user') // also confirms it, even with nothing to change
+      return true
+    }
+    const card = await getCard(versionId, cardId)
+    if (card.status === 'CONFIRMED') return false
+    if (Object.keys(change).length) await updateCard(versionId, cardId, change, 'system')
+    await setCardStatus(versionId, cardId, 'PROPOSED', 'system')
+    return true
+  },
+
+  saveChecks: (versionId, checks) => saveCardChecks(versionId, checks),
+  listChecks: (versionId) => listCardChecks(versionId),
+  dropIssues: (versionId, kinds, cardIds) => dropCardIssues(versionId, kinds, cardIds),
 
   async recordUsage(event) {
     await recordUsage({ ...event, costUsd: 0 }) // no price table yet: the token budget works, the dollar one does not

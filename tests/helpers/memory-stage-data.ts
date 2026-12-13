@@ -1,10 +1,11 @@
+import type { CardCheckInput } from '@/db/repo/evidence'
 import { KEY_PREFIX } from '@/domain/card-data'
 import { draftData, type CardDraft } from '@/domain/decompose'
 import type { RephrasingRecord } from '@/domain/rephrase'
 import type { Card, CardType, Resources } from '@/domain/schemas'
 import type { StageData } from '@/mastra/workflows/shared/stage-data'
 
-export type MemoryIssue = { id: string; cardId: string; kind: string; description: string; impact: number; status: 'open' | 'resolved' }
+export type MemoryIssue = { id: string; cardId: string | null; kind: string; description: string; impact: number; status: 'open' | 'resolved' }
 
 /** In-memory stand-in for the app database, so stage workflows run in tests without Postgres. */
 export function memoryStageData(project: { ideaText: string; rephrasing?: RephrasingRecord | null; resources?: Resources } = { ideaText: 'An idea' }) {
@@ -16,6 +17,9 @@ export function memoryStageData(project: { ideaText: string; rephrasing?: Rephra
     issues: [] as MemoryIssue[],
     usage: [] as { stage: string; model: string }[],
     generatedBy: undefined as { model: string; promptVersion: string } | undefined,
+    checks: [] as CardCheckInput[],
+    /** Kind of page behind each source id, for `listChecks`. */
+    pageKinds: {} as Record<string, string>,
   }
   let n = 0
   const counters: Record<string, number> = {}
@@ -68,6 +72,52 @@ export function memoryStageData(project: { ideaText: string; rephrasing?: Rephra
     },
     async recordUsage(e) {
       state.usage.push(e)
+    },
+    async listLinks() {
+      return state.links.map((l) => ({ fromCardId: l.from, toCardId: l.to, relation: l.relation }))
+    },
+    async addCards(_v, _stage, drafts, links, generatedBy) {
+      state.generatedBy = generatedBy
+      const refToId: Record<string, string> = {}
+      const created: Card[] = drafts.map((d) => {
+        const id = `c${++n}`
+        refToId[d.ref] = id
+        return { id, key: nextKey(d.type), type: d.type, title: d.title, body: d.body, data: d.data, status: d.status, stale: false, confidence: d.confidence, sourceIds: [] }
+      })
+      state.cards.push(...created)
+      const present = new Set(state.cards.map((c) => c.id))
+      for (const l of links) {
+        const link = { from: refToId[l.from] ?? l.from, to: refToId[l.to] ?? l.to, relation: l.relation }
+        if (present.has(link.from) && present.has(link.to)) state.links.push(link)
+      }
+      return { cards: created.map((c) => ({ ...c })), refToId }
+    },
+    async removeCards(_v, ids) {
+      state.cards = state.cards.filter((c) => !ids.includes(c.id))
+      state.links = state.links.filter((l) => !ids.includes(l.from) && !ids.includes(l.to))
+      state.checks = state.checks.filter((c) => !ids.includes(c.cardId))
+      state.issues = state.issues.filter((i) => !(i.status === 'open' && i.cardId !== null && ids.includes(i.cardId)))
+    },
+    async setPriority(_v, id, priority, reason, byUser) {
+      const c = state.cards.find((x) => x.id === id)
+      if (!c || ((c.data as { byUser?: boolean } | undefined)?.byUser && !byUser)) return
+      c.data = { priority, reason, ...(byUser && { byUser: true }) }
+    },
+    async reviseCard(_v, id, change, decidedByUser) {
+      const c = state.cards.find((x) => x.id === id)
+      if (!c || (c.status === 'CONFIRMED' && !decidedByUser)) return false
+      Object.assign(c, change)
+      c.status = decidedByUser ? 'CONFIRMED' : 'PROPOSED'
+      return true
+    },
+    async saveChecks(_v, checks) {
+      state.checks.push(...checks)
+    },
+    async listChecks() {
+      return state.checks.map((c) => ({ ...c, pageKind: state.pageKinds[c.sourceId] ?? 'other' }))
+    },
+    async dropIssues(_v, kinds, cardIds) {
+      state.issues = state.issues.filter((i) => !(i.status === 'open' && kinds.includes(i.kind) && cardIds.includes(i.cardId)))
     },
   }
   return { data, state }

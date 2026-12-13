@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { db } from '../client'
-import { KEY_PREFIX, parseCardData } from '@/domain/card-data'
+import { CardData, KEY_PREFIX, parseCardData, type Priority } from '@/domain/card-data'
+import { dependentsOfChange } from '@/domain/dependencies'
 import type { Prisma } from '@/generated/prisma/client'
 import {
   assertStatusChange,
@@ -179,59 +180,123 @@ export type DraftCard = {
   data?: unknown
 }
 
+type DraftLink = { from: string; to: string; relation: string }
+type Provenance = { model: string; promptVersion: string }
+
+/** Link ends are draft refs or ids of cards that are already there; a link to anything else is dropped. */
+async function insertCards(
+  tx: Prisma.TransactionClient,
+  version: { id: string; projectId: string },
+  stage: string,
+  drafts: DraftCard[],
+  links: DraftLink[],
+  generatedBy: Provenance,
+) {
+  const versionId = version.id
+  const keys = await nextKeys(tx, version.projectId, drafts.map((d) => d.type))
+  const refToId = new Map<string, string>()
+  const rows = []
+  for (const [i, d] of drafts.entries()) {
+    const id = randomUUID()
+    refToId.set(d.ref, id)
+    rows.push(
+      await tx.card.create({
+        data: {
+          id,
+          versionId,
+          key: keys[i],
+          data: d.data === undefined ? undefined : (parseCardData(d.type, d.data) as Prisma.InputJsonObject),
+          type: d.type,
+          title: d.title,
+          body: d.body,
+          status: d.status,
+          sourceStage: stage,
+          confidence: d.confidence,
+          generatedBy: { ...generatedBy, stage },
+          history: [historyEntry('system', 'created', {})],
+          createdAt: new Date(Date.now() + i), // keeps them in the order of the drafts
+        },
+      }),
+    )
+  }
+  const present = new Set((await tx.card.findMany({ where: { versionId }, select: { id: true } })).map((c) => c.id))
+  for (const l of links) {
+    const from = refToId.get(l.from) ?? l.from
+    const to = refToId.get(l.to) ?? l.to
+    if (present.has(from) && present.has(to)) await tx.cardLink.create({ data: { id: randomUUID(), versionId, fromCardId: from, toCardId: to, relation: l.relation } })
+  }
+  return { cards: rows.map(toCard), refToId: Object.fromEntries(refToId) }
+}
+
+/** Cards, with their links, open issues and evidence checks. */
+async function deleteCards(tx: Prisma.TransactionClient, versionId: string, ids: string[]) {
+  if (!ids.length) return
+  await tx.cardLink.deleteMany({ where: { versionId, OR: [{ fromCardId: { in: ids } }, { toCardId: { in: ids } }] } })
+  await tx.evidenceCheck.deleteMany({ where: { versionId, cardId: { in: ids } } })
+  await tx.issue.deleteMany({ where: { versionId, cardId: { in: ids }, status: 'open' } })
+  await tx.card.deleteMany({ where: { versionId, id: { in: ids } } })
+}
+
 /**
  * Stores the cards a stage generated. A re-run replaces what that stage produced before,
  * except cards the user has CONFIRMED, which are theirs. Links are given by draft ref.
  */
-export async function replaceStageCards(
-  versionId: string,
-  stage: string,
-  drafts: DraftCard[],
-  links: { from: string; to: string; relation: string }[],
-  generatedBy: { model: string; promptVersion: string },
-) {
+export async function replaceStageCards(versionId: string, stage: string, drafts: DraftCard[], links: DraftLink[], generatedBy: Provenance) {
   const version = await assertWorking(versionId)
   return db().$transaction(async (tx) => {
-    const old = await tx.card.findMany({
-      where: { versionId, sourceStage: stage, status: { not: 'CONFIRMED' } },
-      select: { id: true },
-    })
-    const oldIds = old.map((c) => c.id)
-    if (oldIds.length) {
-      await tx.cardLink.deleteMany({ where: { versionId, OR: [{ fromCardId: { in: oldIds } }, { toCardId: { in: oldIds } }] } })
-      await tx.card.deleteMany({ where: { versionId, id: { in: oldIds } } })
-    }
+    const old = await tx.card.findMany({ where: { versionId, sourceStage: stage, status: { not: 'CONFIRMED' } }, select: { id: true } })
+    await deleteCards(tx, versionId, old.map((c) => c.id))
+    return insertCards(tx, version, stage, drafts, links, generatedBy)
+  })
+}
 
-    const keys = await nextKeys(tx, version.projectId, drafts.map((d) => d.type))
-    const refToId = new Map<string, string>()
-    const rows = []
-    for (const [i, d] of drafts.entries()) {
-      const id = randomUUID()
-      refToId.set(d.ref, id)
-      rows.push(
-        await tx.card.create({
+/** Adds a stage's cards beside the ones that are there. */
+export async function addCards(versionId: string, stage: string, drafts: DraftCard[], links: DraftLink[], generatedBy: Provenance) {
+  const version = await assertWorking(versionId)
+  return db().$transaction((tx) => insertCards(tx, version, stage, drafts, links, generatedBy))
+}
+
+export async function removeCards(versionId: string, ids: string[]) {
+  await assertWorking(versionId)
+  await db().$transaction((tx) => deleteCards(tx, versionId, ids))
+}
+
+/**
+ * Puts a priority on a feature. It is the one thing a stage may write on a CONFIRMED card: the user
+ * confirmed what the feature is, not when to build it. A priority the user decided stays theirs.
+ * Changing a priority that was already set marks the direct dependents stale.
+ */
+export async function setFeaturePriority(versionId: string, id: string, priority: Priority, reason: string, byUser: boolean) {
+  await assertWorking(versionId)
+  const current = await findCard(versionId, id)
+  if (current.type !== 'feature') throw new ConflictError(`${current.key} is not a feature.`)
+  const before = CardData.feature.safeParse(current.data).data
+  if (before?.byUser && !byUser) return toCard(current)
+
+  const data = parseCardData('feature', { priority, reason, ...(byUser && { byUser: true }) }) as Prisma.InputJsonObject
+  const changes = contentChanges({ title: current.title, body: current.body, data: current.data ?? undefined }, { data })
+  if (!Object.keys(changes).length) return toCard(current)
+  const actor = byUser ? 'user' : 'system'
+
+  return db().$transaction(async (tx) => {
+    const row = await tx.card.update({
+      where: { versionId_id: { versionId, id } },
+      data: { data, history: [...(current.history as HistoryEntry[]), historyEntry(actor, 'edited', changes)] },
+    })
+    if (before && before.priority !== 'undecided' && before.priority !== priority) {
+      const links = await tx.cardLink.findMany({ where: { versionId } })
+      const { direct } = dependentsOfChange(links, [id])
+      for (const dependent of await tx.card.findMany({ where: { versionId, id: { in: direct }, stale: false } })) {
+        await tx.card.update({
+          where: { versionId_id: { versionId, id: dependent.id } },
           data: {
-            id,
-            versionId,
-            key: keys[i],
-            data: d.data === undefined ? undefined : (parseCardData(d.type, d.data) as Prisma.InputJsonObject),
-            type: d.type,
-            title: d.title,
-            body: d.body,
-            status: d.status,
-            sourceStage: stage,
-            confidence: d.confidence,
-            generatedBy: { ...generatedBy, stage },
-            history: [historyEntry('system', 'created', {})],
+            stale: true,
+            updatedAt: dependent.updatedAt, // being marked is not an edit
+            history: [...(dependent.history as HistoryEntry[]), historyEntry('system', 'stale', { stale: { from: false, to: true } })],
           },
-        }),
-      )
+        })
+      }
     }
-    for (const l of links) {
-      const from = refToId.get(l.from)
-      const to = refToId.get(l.to)
-      if (from && to) await tx.cardLink.create({ data: { id: randomUUID(), versionId, fromCardId: from, toCardId: to, relation: l.relation } })
-    }
-    return { cards: rows.map(toCard), refToId: Object.fromEntries(refToId) }
+    return toCard(row)
   })
 }

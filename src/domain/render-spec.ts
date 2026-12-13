@@ -60,9 +60,12 @@ function cardList(cards: Card[]): string {
 const PRIORITY_ORDER: Priority[] = ['must', 'should', 'could', 'not_now', 'undecided']
 
 /** The chosen differentiator, the features by priority, and what is left out on purpose. */
-function scopeSection(cards: Card[]): string {
+function scopeSection(cards: Card[], links: SpecData['links']): string {
   const priorityOf = (c: Card) => CardData.feature.safeParse(c.data).data?.priority ?? 'undecided'
-  const features = ofTypes(cards, 'feature').sort((a, b) => PRIORITY_ORDER.indexOf(priorityOf(a)) - PRIORITY_ORDER.indexOf(priorityOf(b)))
+  // A feature with an out-of-scope card of its own is listed there.
+  const excluded = new Set(ofTypes(cards, 'out_of_scope').map((c) => c.id))
+  const leftOut = new Set(links.flatMap((l) => (l.relation === 'depends_on' && excluded.has(l.fromCardId) ? [l.toCardId] : [])))
+  const features = ofTypes(cards, 'feature').filter((c) => !leftOut.has(c.id)).sort((a, b) => PRIORITY_ORDER.indexOf(priorityOf(a)) - PRIORITY_ORDER.indexOf(priorityOf(b)))
   const lines = [
     ...ofTypes(cards, 'differentiator').map((c) => cardLine(c)),
     ...features.map((c) => cardLine(c, `priority: ${priorityOf(c).replace('_', ' ')}`)),
@@ -169,7 +172,7 @@ export function renderSections(data: SpecData): RenderedSection[] {
     { title: 'Problem, goals and success metrics', markdown: list('problem', 'goal', 'metric') },
     { title: 'Target users', markdown: list('target_user') },
     { title: 'Market and technology research', markdown: researchSection(data.research) },
-    { title: 'Positioning and scope', markdown: scopeSection(data.cards) },
+    { title: 'Positioning and scope', markdown: scopeSection(data.cards, data.links) },
     { title: 'Functional requirements', markdown: list('requirement') },
     { title: 'Quality requirements', markdown: list('quality_requirement') },
     { title: 'Architecture and technology choices', markdown: list('component', 'tech_choice') },

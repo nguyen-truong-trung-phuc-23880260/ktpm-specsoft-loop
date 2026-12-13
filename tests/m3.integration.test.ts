@@ -240,12 +240,10 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
   })
 
   it('a failed stage shows why it failed (for example a missing API key), not "[object Object]"', async () => {
-    const failing = {
-      ...scriptedModel(() => ({})),
-      async doGenerate(): Promise<never> {
-        throw new Error('Could not find API key process.env.ANTHROPIC_API_KEY for model id anthropic/claude-sonnet-5-5')
-      },
+    const noKey = async (): Promise<never> => {
+      throw new Error('Could not find API key process.env.ANTHROPIC_API_KEY for model id anthropic/claude-sonnet-5-5')
     }
+    const failing = { ...scriptedModel(() => ({})), doGenerate: noKey, doStream: noKey }
     setModel('generator', failing as never)
     const project = await newProject()
     const started = await startStage(project.id, 's1', 'auto')

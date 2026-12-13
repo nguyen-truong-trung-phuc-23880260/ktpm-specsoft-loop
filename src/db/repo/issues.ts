@@ -19,6 +19,13 @@ export async function dropOpenIssues(versionId: string, kinds: string[]) {
   await db().issue.deleteMany({ where: { versionId, status: 'open', kind: { in: kinds } } })
 }
 
+/** Removes the open issues of these kinds on these cards; `null` stands for issues about no card. */
+export async function dropCardIssues(versionId: string, kinds: string[], cardIds: (string | null)[]) {
+  const ids = cardIds.filter((id): id is string => id !== null)
+  const onNone = cardIds.includes(null) ? [{ cardId: null }] : []
+  await db().issue.deleteMany({ where: { versionId, status: 'open', kind: { in: kinds }, OR: [{ cardId: { in: ids } }, ...onNone] } })
+}
+
 export function listIssues(versionId: string) {
   return db().issue.findMany({ where: { versionId }, orderBy: { id: 'asc' } })
 }

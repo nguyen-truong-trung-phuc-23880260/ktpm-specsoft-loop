@@ -6,10 +6,13 @@ import { CardBoard } from '@/components/card-board'
 import { ChatPanel, type AnswerSuggestion } from '@/components/chat-panel'
 import type { CardLinkView } from '@/components/card-graph'
 import { DecisionForm } from '@/components/decision-form'
+import { OpportunityView } from '@/components/opportunity-view'
 import { RephraseView } from '@/components/rephrase-view'
+import { RequirementsTable } from '@/components/requirements-table'
 import { ResearchMatrix } from '@/components/research-matrix'
 import { Button } from '@/components/ui/button'
 import type { ChatFocus } from '@/db/repo/chat'
+import type { CardCheckView } from '@/db/repo/evidence'
 import { RephrasingRecord } from '@/domain/rephrase'
 import type { AnyDecisionAnswer, Card, DecisionAnswer, DecisionMode, PendingRequest } from '@/domain/schemas'
 import { isBatchRequest } from '@/domain/schemas'
@@ -18,10 +21,13 @@ import type { ResearchRowView } from '@/research/store'
 type StageRun = { id: string; stage: string; runId: string; status: string; mode: string; error: string | null }
 type Pending = { runId: string; stage: string; request: PendingRequest }
 
+/** `needs` is the step that must be done first. */
 const STEPS = [
-  { id: 's1', title: '1. Rephrase', blurb: 'Say your app idea back in plain language until you confirm it.' },
-  { id: 's2', title: '2. Decompose', blurb: 'Split the idea into problem, users, goals and features, and ask what is unclear.' },
-  { id: 's3', title: '3. Market research', blurb: 'Find existing products and technologies, and check every statement against a quote from their pages.' },
+  { id: 's1', needs: null, title: '1. Rephrase', blurb: 'Say your app idea back in plain language until you confirm it.' },
+  { id: 's2', needs: 's1', title: '2. Decompose', blurb: 'Split the idea into problem, users, goals and features, and ask what is unclear.' },
+  { id: 's3', needs: 's2', title: '3. Market research', blurb: 'Find existing products and technologies, and check every statement against a quote from their pages.' },
+  { id: 's4', needs: 's2', title: '4. Opportunity and scope', blurb: 'Choose a reason to build it, and what goes into the first version. Step 3 first gives it something to rest on.' },
+  { id: 's5', needs: 's4', title: '5. Requirements', blurb: 'Turn each feature in scope into requirements that can be tested.' },
 ] as const
 
 const EVENTS = ['stage-started', 'progress', 'decision-pending', 'decision-answered', 'stage-finished', 'stage-failed', 'data-changed']
@@ -50,6 +56,7 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [cards, setCards] = useState<Card[]>([])
   const [links, setLinks] = useState<CardLinkView[]>([])
   const [researchRows, setResearchRows] = useState<ResearchRowView[]>([])
+  const [checks, setChecks] = useState<CardCheckView[]>([])
   const [log, setLog] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
@@ -63,12 +70,13 @@ export function Workspace({ projectId }: { projectId: string }) {
   const refresh = useCallback(async () => {
     setRefreshKey((k) => k + 1)
     try {
-      const [list, project, cardList, linkList, rows] = await Promise.all([
+      const [list, project, cardList, linkList, rows, checkList] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
         call<{ rephrasing: unknown }>(`/api/projects/${projectId}`),
         call<Card[]>(`/api/projects/${projectId}/cards`),
         call<CardLinkView[]>(`/api/projects/${projectId}/links`),
         call<ResearchRowView[]>(`/api/projects/${projectId}/research`),
+        call<CardCheckView[]>(`/api/projects/${projectId}/checks`),
       ])
       setRuns(list)
       const parsed = RephrasingRecord.safeParse(project.rephrasing)
@@ -76,6 +84,7 @@ export function Workspace({ projectId }: { projectId: string }) {
       setCards(cardList)
       setLinks(linkList)
       setResearchRows(rows)
+      setChecks(checkList)
       const waiting = list.find((r) => r.status === 'suspended')
       if (!waiting) return setPending(null)
       const { request } = await call<{ request: PendingRequest }>(`/api/projects/${projectId}/decisions/${waiting.runId}`)
@@ -161,8 +170,7 @@ export function Workspace({ projectId }: { projectId: string }) {
         <ol className="flex flex-col gap-2">
           {STEPS.map((step) => {
             const state = stepState(runs, step.id)
-            const needs = step.id === 's2' ? 's1' : step.id === 's3' ? 's2' : null
-            const blocked = needs !== null && !succeeded(needs)
+            const blocked = step.needs !== null && !succeeded(step.needs)
             return (
               <li key={step.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
                 <div className="flex flex-col">
@@ -176,7 +184,7 @@ export function Workspace({ projectId }: { projectId: string }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm ${state.tone}`}>{state.label}</span>
-                  <Button type="button" size="sm" variant="outline" disabled={blocked || active} title={blocked ? `Finish step ${needs?.slice(1)} first` : undefined} onClick={() => void start(step.id, mode)}>
+                  <Button type="button" size="sm" variant="outline" disabled={blocked || active} title={blocked ? `Finish step ${step.needs?.slice(1)} first` : undefined} onClick={() => void start(step.id, mode)}>
                     {state.label === 'Not started' ? 'Start' : 'Run again'}
                   </Button>
                 </div>
@@ -214,6 +222,10 @@ export function Workspace({ projectId }: { projectId: string }) {
       {rephrasing && <RephraseView rephrasing={rephrasing} />}
 
       {(researchRows.length > 0 || succeeded('s2')) && <ResearchMatrix projectId={projectId} rows={researchRows} onChange={() => void refresh()} />}
+
+      <OpportunityView cards={cards} checks={checks} />
+
+      <RequirementsTable cards={cards} links={links} pending={pending?.request ?? null} />
 
       <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} onAsk={(cardId) => ask({ cardId })} />
 

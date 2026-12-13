@@ -14,7 +14,8 @@ export const ConstraintCategory = z.enum(['platform', 'team', 'deadline', 'budge
 export type ConstraintCategory = z.infer<typeof ConstraintCategory>
 
 export const CardData = {
-  feature: z.object({ priority: Priority }),
+  /** `reason` says why it has this priority; `byUser` marks a priority the user decided, which no stage changes. */
+  feature: z.object({ priority: Priority, reason: z.string().optional(), byUser: z.boolean().optional() }),
   constraint: z.object({ category: ConstraintCategory }),
   differentiator: z.object({
     existsToday: z.array(Statement),

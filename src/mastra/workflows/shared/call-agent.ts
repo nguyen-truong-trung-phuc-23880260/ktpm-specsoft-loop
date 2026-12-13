@@ -1,31 +1,87 @@
 import type { Agent } from '@mastra/core/agent'
 import type { z } from 'zod'
 import { modelLabel, type ModelRole } from '@/config/models'
+import { applyRepairs, brokenFields, readJson, repairPrompt, repairSchema, where } from '@/domain/repair'
 import { promptVersion } from '../../prompts/load'
 import { stageData } from './stage-data'
+
+/** How many times the broken fields of one reply are asked for again. */
+const MAX_REPAIRS = 2
+
+type Call<S extends z.ZodType> = { role: ModelRole; prompt: string; schema: S; projectId: string; stage: string }
 
 /**
  * Calls an agent for structured output and records the tokens it used (usage_events), so the
  * per-project budget guard and the evaluation cost metrics have data.
+ *
+ * The result always matches the schema. A local model server may not hold the model to it, so a
+ * reply that does not match is repaired: its valid parts are kept and only the broken fields are
+ * asked for. A reply that can't be repaired (not JSON, cut off, or withheld by a server that checks
+ * it itself) is asked for once more in full.
  */
-export async function callAgent<S extends z.ZodType>(
-  agent: Agent,
-  call: { role: ModelRole; prompt: string; schema: S; projectId: string; stage: string },
-): Promise<z.infer<S>> {
+export async function callAgent<S extends z.ZodType>(agent: Agent, call: Call<S>): Promise<z.infer<S>> {
+  let reply = await ask(agent, call)
+  if (reply.ok) return reply.object
+
+  let value = readJson(reply.text)
+  if (value === undefined || brokenFields(call.schema, value) === null) {
+    reply = await ask(agent, { ...call, prompt: `${call.prompt}\n\nYour last reply did not match the required format. Give every required field.\n${reply.problem}` })
+    if (reply.ok) return reply.object
+    value = readJson(reply.text)
+  }
+
+  for (let round = 0; round < MAX_REPAIRS; round++) {
+    const fields = brokenFields(call.schema, value)
+    if (!fields?.length) break
+    const answer = await ask(agent, { ...call, prompt: repairPrompt(call.prompt, value, fields), schema: repairSchema(fields) })
+    // A reply with only some of the fields right still repairs those.
+    applyRepairs(value, fields, answer.ok ? answer.object : readJson(answer.text))
+  }
+
+  const repaired = call.schema.safeParse(value)
+  if (repaired.success) return repaired.data
+  const problems = repaired.error.issues.slice(0, 10).map((i) => `${where(i.path as (string | number)[]) || 'the reply'}: ${i.message}`)
+  throw new Error(`${agent.name} gave a reply that does not match the required format. ${problems.join('; ')}`)
+}
+
+type Reply<T> = { ok: true; object: T } | { ok: false; text: string; problem: string }
+
+/**
+ * One model call. A reply that does not match the schema is returned as text; anything else that
+ * goes wrong (no connection, no API key) is thrown.
+ *
+ * The reply is streamed: a slow local model can take longer than the HTTP client waits for a
+ * reply sent in one piece.
+ */
+async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>): Promise<Reply<z.infer<S>>> {
   const started = Date.now()
-  const res = await agent.generate(call.prompt, { structuredOutput: { schema: call.schema } })
-  await stageData()
-    .recordUsage({
+  const stream = await agent.stream(call.prompt, { structuredOutput: { schema: call.schema } })
+  // A rejected reply used tokens too.
+  const record = async () => {
+    const usage = await stream.usage
+    await stageData().recordUsage({
       projectId: call.projectId,
       stage: call.stage,
       model: modelLabel(call.role),
-      inputTokens: res.usage?.inputTokens ?? 0,
-      outputTokens: res.usage?.outputTokens ?? 0,
+      inputTokens: usage?.inputTokens ?? 0,
+      outputTokens: usage?.outputTokens ?? 0,
       latencyMs: Date.now() - started,
     })
-    .catch((e) => console.error('Could not record usage:', e)) // accounting must not fail a stage
-  if (res.object == null) throw new Error(`${agent.name} returned no structured output`)
-  return res.object as z.infer<S>
+  }
+  try {
+    const res = await stream.getFullOutput()
+    if (res.error) throw res.error
+    if (res.object == null) return { ok: false, text: await stream.text, problem: 'The reply held no object.' }
+    return { ok: true, object: res.object as z.infer<S> }
+  } catch (error) {
+    const { id, code, message } = error as { id?: string; code?: string; message: string }
+    // Strata checks the reply itself and sends only an error for one it rejects.
+    if (code === 'structured_output_failed') return { ok: false, text: '', problem: message }
+    if (id !== 'STRUCTURED_OUTPUT_SCHEMA_VALIDATION_FAILED') throw error
+    return { ok: false, text: await stream.text, problem: message.slice(0, 1500) }
+  } finally {
+    await record().catch((e) => console.error('Could not record usage:', e)) // accounting must not fail a stage
+  }
 }
 
 /** Where an artifact came from, stored on cards (`generated_by`). */

@@ -115,7 +115,7 @@ export const AmbiguityOutput = z.object({
           example: z.string(),
           /** The card's text rewritten so this reading is explicit; becomes the card body if chosen. */
           resolution: z.string(),
-          recommended: z.boolean(),
+          recommended: z.boolean().default(false),
         }),
       ),
     }),

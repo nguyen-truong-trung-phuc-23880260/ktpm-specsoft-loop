@@ -17,6 +17,15 @@ export const MODELS = {
 
 export type ModelRole = 'generator' | 'fast' | 'verifier' | 'assistant' | `judge:${keyof typeof MODELS.judges}`
 
+/**
+ * Local OpenAI-compatible servers, keyed by the model ID prefix: `strata/<model>` or
+ * `ollama/<model>`. Each has its own URL, so switching between them changes only the model ID.
+ */
+const LOCAL_PROVIDERS = {
+  ollama: { urlVar: 'OLLAMA_BASE_URL', defaultUrl: 'http://localhost:11434/v1' },
+  strata: { urlVar: 'STRATA_BASE_URL', defaultUrl: 'http://127.0.0.1:8080/v1' },
+} as const
+
 const overrides = new Map<ModelRole, MastraModelConfig>()
 
 /** Test hook: make `role` resolve to `model` (e.g. a scripted model). */
@@ -44,11 +53,9 @@ export function getModel(role: ModelRole): MastraModelConfig {
   if (injected) return injected
 
   const id = (process.env.MODEL_OVERRIDE || configured(role)) as `${string}/${string}`
-  // Local Ollama is reached through its OpenAI-compatible endpoint.
-  if (id.startsWith('ollama/')) {
-    return { id, url: process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1' }
-  }
-  return id
+  const prefix = id.split('/', 1)[0]
+  const local = Object.entries(LOCAL_PROVIDERS).find(([name]) => name === prefix)?.[1]
+  return local ? { id, url: process.env[local.urlVar] || local.defaultUrl } : id
 }
 
 /** The model's name for logs and `generated_by` records: the configured id, or "injected" in tests. */

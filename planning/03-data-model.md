@@ -56,7 +56,7 @@ Don't confuse it with `budget_tokens` / `budget_usd`, which limit what *our* AI 
 | `target_user` | U | S2 | – |
 | `goal` | G | S2 | – |
 | `metric` | M | S2 | – |
-| `feature` | F | S2 | `priority` (set in S4) |
+| `feature` | F | S2 | `priority` (set in S4), `reason`, `byUser` (the user chose the priority) |
 | `constraint` | C | project creation (from `resources`), S2 | `category` |
 | `assumption` | A | any | – |
 | `risk` | R | any | – |
@@ -110,7 +110,7 @@ export const Statement = z.object({ text: z.string(), checkIds: z.array(z.string
 export const Priority = z.enum(['must', 'should', 'could', 'not_now', 'undecided'])
 
 export const CardData = {
-  feature: z.object({ priority: Priority }),
+  feature: z.object({ priority: Priority, reason: z.string().optional(), byUser: z.boolean().optional() }),
   constraint: z.object({ category: z.enum(['platform', 'team', 'deadline', 'budget', 'hosting', 'compliance', 'technology', 'integration', 'other']) }),
   differentiator: z.object({
     existsToday: z.array(Statement), unmetNeed: z.array(Statement),

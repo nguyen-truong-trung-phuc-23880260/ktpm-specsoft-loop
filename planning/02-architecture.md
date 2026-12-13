@@ -221,8 +221,9 @@ ANTHROPIC_API_KEY=...
 OPENAI_API_KEY=...                # judges use several providers
 GOOGLE_GENERATIVE_AI_API_KEY=...
 DEEPSEEK_API_KEY=...              # optional
-MODEL_OVERRIDE=                   # optional: send every role to one model, e.g. ollama/<model>
+MODEL_OVERRIDE=                   # optional: send every role to one model, e.g. ollama/<model> or strata/<model>
 OLLAMA_BASE_URL=http://localhost:11434/v1
+STRATA_BASE_URL=http://127.0.0.1:8080/v1
 TAVILY_API_KEY=                   # optional in dev (keyless mode has a low rate limit)
 MASTRA_TELEMETRY_DISABLED=1
 ```

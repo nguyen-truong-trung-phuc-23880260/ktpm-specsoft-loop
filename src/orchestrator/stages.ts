@@ -52,6 +52,8 @@ const REGISTRY: Partial<Record<StageId, StageDefinition>> = {
   s1: { workflow: 's1Rephrase', title: 'Rephrase', pipeline: true },
   s2: { workflow: 's2Decompose', title: 'Decompose into cards', pipeline: true, requires: ['s1'] },
   s3: { workflow: 's3Research', title: 'Market and technology research', pipeline: true, requires: ['s2'] },
+  s4: { workflow: 's4Scope', title: 'Opportunity and scope', pipeline: true, requires: ['s2'] },
+  s5: { workflow: 's5Requirements', title: 'Requirements', pipeline: true, requires: ['s4'] },
   dummy: { workflow: 'dummyStage', title: 'Dummy stage (framework check)', pipeline: false, devOnly: true },
 }
 

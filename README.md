@@ -18,6 +18,7 @@ review the result, and has an AI chat beside every step. The user decides everyt
 | [07-ui.md](planning/07-ui.md) | Screens, components and real-time updates |
 | [08-milestones.md](planning/08-milestones.md) | Build order with tasks and acceptance criteria, testing strategy, deliverables checklist |
 | [09-mastra-reference.md](planning/09-mastra-reference.md) | Verified Mastra 1.x API patterns used by this plan, and known pitfalls |
+| [10-open-decisions.md](planning/10-open-decisions.md) | Choices not made yet, with their options |
 
 ## Key decisions (already made, don't re-litigate)
 
@@ -50,7 +51,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M6. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M7. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -61,7 +62,7 @@ Needs Node ≥ 22.13 and Docker.
 
 ```bash
 npm install              # also generates the Prisma client
-cp .env.example .env     # add API keys, or set MODEL_OVERRIDE=ollama/<model>
+cp .env.example .env     # add API keys, or set a local model (below)
 npm run db:up            # Postgres in Docker
 npx prisma migrate deploy  # create or update the tables
 npm run dev              # web app on http://localhost:3000
@@ -73,6 +74,21 @@ Check the setup with `curl http://localhost:3000/api/health` and
 
 `npm test`, `npm run typecheck` and `npm run lint` need no database or API keys. The database
 tests run only when Postgres is up; they are skipped otherwise. No test uses the network.
+
+### Local models
+
+`MODEL_OVERRIDE` sends every role to one model. The prefix picks the local server:
+
+| Server | `MODEL_OVERRIDE` | Server URL (default) |
+|---|---|---|
+| Ollama | `ollama/<model>` | `OLLAMA_BASE_URL` (`http://localhost:11434/v1`) |
+| Strata | `strata/<model>` | `STRATA_BASE_URL` (`http://127.0.0.1:8080/v1`) |
+
+`<model>` is an ID the running server lists at `<URL>/models`. Keep both URLs in `.env` and change
+only `MODEL_OVERRIDE` to switch, then restart `npm run dev`. Leave it empty to use the cloud models.
+
+A local server may not hold the model to the requested format. The steps check every reply against
+it, keep the valid parts, and ask again only for the fields that are missing or wrong.
 
 ### Web research key
 
@@ -106,7 +122,7 @@ turn cards **Confirmed**; answers given by `auto` or the simulated user never do
 list and a graph view; each card can be confirmed or edited inline, and saving an edit confirms
 it. You can reload the page at any time: a waiting question stays.
 
-The agents need an API key (or `MODEL_OVERRIDE=ollama/<model>`). The "How should questions be
+The agents need an API key (or a [local model](#local-models)). The "How should questions be
 answered?" menu offers a quick run that takes every recommended answer. Without any key,
 `npm test` runs the steps end to end against a scripted model.
 
@@ -128,6 +144,21 @@ expect half an hour.
 
 Read the quotes before relying on a row: the checks catch invented quotes and unsupported
 sentences, not every page that says little or is wrong.
+
+## Trying scope and requirements (steps 4 and 5)
+
+Step 4 needs step 2; do step 3 first to give it something to rest on. It proposes up to three
+directions for the app, plus building it for your own use. Each shows what exists today, what
+stays unmet, and the quotes behind both. A direction is recommended only when a quote from a page
+that is not selling against the product backs its unmet need; otherwise your own use is. Then it
+puts every feature into **must**, **should**, **could** or **not now**, asks about the uncertain
+ones and lists the rest as assumed. To change a priority, edit the feature card: later runs keep
+your choice.
+
+Step 5 writes requirements with acceptance criteria for every feature in scope, then quality
+requirements such as privacy and speed, each with a target and a way to check it. Wording that
+can't be checked ("fast", "easy") is highlighted, with suggested rewrites to choose from. Running
+it again replaces the requirements you have not confirmed.
 
 ## Trying the chat
 

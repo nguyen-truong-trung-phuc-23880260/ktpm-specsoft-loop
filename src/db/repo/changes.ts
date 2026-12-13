@@ -88,7 +88,14 @@ export async function applyPatchTx(
     if (op.op !== 'update_card') continue
     const row = rows.get(op.cardId)!
     const type = row.type as CardType
-    const data = op.data ? updatedCardData({ type, data: row.data ?? undefined }, op.data) : undefined
+    // A priority the user sets is theirs: later stage runs leave it alone.
+    // The planner's reason argued for its own priority, so a different one drops it.
+    let given = op.data
+    if (given && type === 'feature' && 'priority' in given) {
+      const changed = given.priority !== (row.data as { priority?: string } | null)?.priority
+      given = { ...(changed && { reason: '' }), ...given, byUser: true }
+    }
+    const data = given ? updatedCardData({ type, data: row.data ?? undefined }, given) : undefined
     const content = contentChanges({ title: row.title, body: row.body, data: row.data ?? undefined }, { ...op, data })
     const changes: HistoryEntry['changes'] = { ...content }
     if (row.status !== 'CONFIRMED') changes.status = { from: row.status, to: 'CONFIRMED' }

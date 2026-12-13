@@ -13,10 +13,16 @@ import { screener } from './agents/screener'
 import { verifier } from './agents/verifier'
 import { rephraser } from './agents/rephraser'
 import { webTools } from './tools/web-tools'
+import { opportunityFinder } from './agents/opportunity-finder'
+import { requirementChecker } from './agents/requirement-checker'
+import { requirementWriter } from './agents/requirement-writer'
+import { scopePlanner } from './agents/scope-planner'
 import { dummyStage } from './workflows/dummy-stage'
 import { s1Rephrase } from './workflows/s1-rephrase'
 import { s2Decompose } from './workflows/s2-decompose'
 import { s3Research } from './workflows/s3-research'
+import { s4Scope } from './workflows/s4-scope'
+import { s5Requirements } from './workflows/s5-requirements'
 
 /**
  * A factory so tests can build a second instance on the same database to simulate a server
@@ -24,8 +30,8 @@ import { s3Research } from './workflows/s3-research'
  */
 export function createMastra(options: { storage?: MastraCompositeStore } = {}) {
   return new Mastra({
-    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant },
-    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research },
+    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant, opportunityFinder, scopePlanner, requirementWriter, requirementChecker },
+    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research, s4Scope, s5Requirements },
     tools: webTools,
     storage:
       options.storage ??
