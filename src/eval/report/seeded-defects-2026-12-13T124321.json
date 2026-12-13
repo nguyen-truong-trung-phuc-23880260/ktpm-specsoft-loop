@@ -1,0 +1,87 @@
+{
+  "models": {
+    "scope": "strata/qwen4-35b-a3b-ud-q4_k_xl",
+    "requirements": "strata/qwen4-35b-a3b-ud-q4_k_xl",
+    "design": "strata/qwen4-35b-a3b-ud-q4_k_xl",
+    "evidence": "strata/qwen4-35b-a3b-ud-q4_k_xl",
+    "readiness": "strata/qwen4-35b-a3b-ud-q4_k_xl"
+  },
+  "items": [
+    {
+      "id": "clinic-no-criteria",
+      "defect": "missing_criteria",
+      "expected": [
+        "requirements",
+        "readiness"
+      ],
+      "caughtBy": [
+        "requirements",
+        "readiness"
+      ],
+      "alsoOnSound": [
+        "requirements",
+        "readiness"
+      ],
+      "failed": []
+    },
+    {
+      "id": "clinic-contradiction",
+      "defect": "contradiction",
+      "expected": [
+        "requirements",
+        "readiness"
+      ],
+      "caughtBy": [
+        "requirements",
+        "readiness"
+      ],
+      "alsoOnSound": [
+        "requirements",
+        "readiness"
+      ],
+      "failed": []
+    },
+    {
+      "id": "clinic-quote",
+      "defect": "quote_mismatch",
+      "expected": [
+        "evidence"
+      ],
+      "caughtBy": [
+        "evidence"
+      ],
+      "alsoOnSound": [],
+      "failed": []
+    }
+  ],
+  "recall": 1,
+  "judges": {
+    "requirements": {
+      "expected": 2,
+      "caught": 2,
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "majorOnSound": 2,
+      "scoreOnSound": 5.5,
+      "failed": 0
+    },
+    "evidence": {
+      "expected": 1,
+      "caught": 1,
+      "recall": 1,
+      "precision": 1,
+      "majorOnSound": 1,
+      "scoreOnSound": 5,
+      "failed": 0
+    },
+    "readiness": {
+      "expected": 2,
+      "caught": 2,
+      "recall": 1,
+      "precision": 0.3333333333333333,
+      "majorOnSound": 2,
+      "scoreOnSound": 6,
+      "failed": 0
+    }
+  }
+}

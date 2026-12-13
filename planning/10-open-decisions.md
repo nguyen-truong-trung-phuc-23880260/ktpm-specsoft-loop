@@ -10,6 +10,8 @@ remove the entry here.
 |---|---|
 | D1 | [Settings for models that do and don't enforce the reply format](#d1-settings-for-models-that-do-and-dont-enforce-the-reply-format) |
 | D2 | [Changing the limits of a plan after the project is created](#d2-changing-the-limits-of-a-plan-after-the-project-is-created) |
+| D3 | [Judge models when a provider has no API key](#d3-judge-models-when-a-provider-has-no-api-key) |
+| D4 | [Grouping judge findings that are worded differently](#d4-grouping-judge-findings-that-are-worded-differently) |
 
 ## D1. Settings for models that do and don't enforce the reply format
 
@@ -59,3 +61,30 @@ Editing a constraint card changes its text and marks the estimate stale, but not
   from it and estimates again.
 - **B. Numbers on constraint cards** (`data.value`), read by the estimator in place of
   `projects.resources`.
+
+## D3. Judge models when a provider has no API key
+
+**To decide:** which model a judge uses when the provider of its model in `MODELS.judges` has no key.
+
+**Until then:** that judge is reported as failed and the round stands on the others.
+`MODEL_OVERRIDE` sends all five judges to one model, which gives up the mix of model families.
+
+**Options:**
+
+- **A. One setting per judge** in `.env` that replaces its model.
+- **B. A fallback list per judge** in `src/config/models.ts`, taking the first provider with a key.
+- **C. Keep it as now.**
+
+## D4. Grouping judge findings that are worded differently
+
+**To decide:** whether something better than shared words should group the judges' findings.
+
+**Until then:** code groups them by shared words and cards (`05`). It rarely joins two different
+points, but it lists many points raised by several judges as separate ones.
+
+**Options:**
+
+- **A. A model call that only says which findings are the same point**, checked by code.
+- **B. Embeddings** of the findings, with a threshold.
+- **C. Keep it as now.**
+

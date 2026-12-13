@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { BatchDecisionForm } from '@/components/batch-decision-form'
 import { CardBoard } from '@/components/card-board'
@@ -7,6 +8,7 @@ import { ChatPanel, type AnswerSuggestion } from '@/components/chat-panel'
 import type { CardLinkView } from '@/components/card-graph'
 import { DecisionForm } from '@/components/decision-form'
 import { DesignView } from '@/components/design-view'
+import { JudgePanel } from '@/components/judge-panel'
 import { OpportunityView } from '@/components/opportunity-view'
 import { PlanView } from '@/components/plan-view'
 import { RephraseView } from '@/components/rephrase-view'
@@ -15,6 +17,7 @@ import { ResearchMatrix } from '@/components/research-matrix'
 import { Button } from '@/components/ui/button'
 import type { ChatFocus } from '@/db/repo/chat'
 import type { CardCheckView } from '@/db/repo/evidence'
+import type { JudgeRoundView } from '@/db/repo/judges'
 import type { FeasibilityReport } from '@/domain/plan'
 import { RephrasingRecord } from '@/domain/rephrase'
 import type { AnyDecisionAnswer, Card, DecisionAnswer, DecisionMode, PendingRequest } from '@/domain/schemas'
@@ -33,6 +36,8 @@ const STEPS = [
   { id: 's5', needs: 's4', title: '5. Requirements', blurb: 'Turn each feature in scope into requirements that can be tested.' },
   { id: 's6', needs: 's5', title: '6. Design', blurb: 'Choose the technology, then design the parts, data, interfaces and screens.' },
   { id: 's7', needs: 's6', title: '7. Plan and feasibility', blurb: 'Plan the work, and check it against your time and budget.' },
+  { id: 's8', needs: 's7', title: '8. Specification', blurb: 'Put everything into one specification and save it as a version.' },
+  { id: 's9', needs: 's8', title: '9. Independent judges', blurb: 'Five judges review the saved version, each on its own.' },
 ] as const
 
 const EVENTS = ['stage-started', 'progress', 'decision-pending', 'decision-answered', 'stage-finished', 'stage-failed', 'data-changed']
@@ -63,6 +68,7 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [researchRows, setResearchRows] = useState<ResearchRowView[]>([])
   const [checks, setChecks] = useState<CardCheckView[]>([])
   const [feasibility, setFeasibility] = useState<FeasibilityReport | null>(null)
+  const [judgeRound, setJudgeRound] = useState<JudgeRoundView | null>(null)
   const [log, setLog] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
@@ -76,7 +82,7 @@ export function Workspace({ projectId }: { projectId: string }) {
   const refresh = useCallback(async () => {
     setRefreshKey((k) => k + 1)
     try {
-      const [list, project, cardList, linkList, rows, checkList, report] = await Promise.all([
+      const [list, project, cardList, linkList, rows, checkList, report, judged] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
         call<{ rephrasing: unknown }>(`/api/projects/${projectId}`),
         call<Card[]>(`/api/projects/${projectId}/cards`),
@@ -84,6 +90,7 @@ export function Workspace({ projectId }: { projectId: string }) {
         call<ResearchRowView[]>(`/api/projects/${projectId}/research`),
         call<CardCheckView[]>(`/api/projects/${projectId}/checks`),
         call<FeasibilityReport | null>(`/api/projects/${projectId}/feasibility`),
+        call<JudgeRoundView | null>(`/api/projects/${projectId}/judges`),
       ])
       setRuns(list)
       const parsed = RephrasingRecord.safeParse(project.rephrasing)
@@ -93,6 +100,7 @@ export function Workspace({ projectId }: { projectId: string }) {
       setResearchRows(rows)
       setChecks(checkList)
       setFeasibility(report)
+      setJudgeRound(judged)
       const waiting = list.find((r) => r.status === 'suspended')
       if (!waiting) return setPending(null)
       const { request } = await call<{ request: PendingRequest }>(`/api/projects/${projectId}/decisions/${waiting.runId}`)
@@ -200,6 +208,11 @@ export function Workspace({ projectId }: { projectId: string }) {
             )
           })}
         </ol>
+        {succeeded('s8') && (
+          <Link href={`/projects/${projectId}/spec`} className="self-start text-sm font-medium underline underline-offset-2">
+            Read the specification
+          </Link>
+        )}
       </section>
 
       {error && (
@@ -238,6 +251,8 @@ export function Workspace({ projectId }: { projectId: string }) {
       <DesignView cards={cards} links={links} checks={checks} />
 
       <PlanView cards={cards} links={links} report={feasibility} />
+
+      <JudgePanel round={judgeRound} cards={cards} />
 
       <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} onAsk={(cardId) => ask({ cardId })} />
 

@@ -13,7 +13,7 @@ diffs, snapshots, traceability, chat proposals and judge findings (`targetCardId
 | Table | Key columns | Notes |
 |---|---|---|
 | `projects` | id, user_id, title, idea_text, resources (json), rephrasing (json), status, current_version_id, key_counters (json), budget_tokens, budget_usd, created_at | status: `draft` / `in_review` / `confirmed`. `resources`: what the user can spend (below). `key_counters`: last number used per key prefix |
-| `spec_versions` | id, project_id, number, parent_version_id, kind (`working` / `snapshot` / `final`), created_by, summary, created_at | The **working** version is mutable; **snapshots** are immutable copies |
+| `spec_versions` | id, project_id, number, parent_version_id, kind (`working` / `snapshot` / `final`), created_by, summary, prose (json: cardId, from, to), created_at | The **working** version is mutable; **snapshots** are immutable copies |
 | `cards` | (version_id, id), key, type, title, body, data (json), status, stale, source_stage, confidence, source_ids (json), generated_by (json), history (json), created_at, updated_at | `key` is the readable id, e.g. `FR-3`. `data` depends on `type`. The `history` column logs every edit and status change |
 | `card_links` | (version_id, id), from_card_id, to_card_id, relation | Relations below |
 | `sources` | id, project_id, url (unique per project), domain, title, page_kind, published_at, trust (json), fetched_at | One row per **web page**. Project-level, shared by versions |
@@ -23,7 +23,7 @@ diffs, snapshots, traceability, chat proposals and judge findings (`targetCardId
 | `issues` | (version_id, id), card_id?, kind, description, impact (1–3), status (`open` / `resolved` / `dismissed`) | Found by checkers in S2 to S7 |
 | `decisions` | id, project_id, version_id, stage, run_id, request (json), answer (json), decided_by (`user` / `auto` / `simulated-user`), created_at, answered_at | Pending decisions have `answer = null` |
 | `feasibility_reports` | (version_id, id), inputs (json), estimates (json), verdict (`fits` / `tight` / `exceeds`, or `unknown` when no limit was given), suggestions (json), stale | Step 7; one per version |
-| `judge_rounds`, `judge_reports`, `judge_aggregates` | see `prisma/schema.prisma` | Step 9 |
+| `judge_rounds`, `judge_reports`, `judge_aggregates` | see `prisma/schema.prisma` | Step 9. A round belongs to the version it judged and is not copied. Findings name cards by id |
 | `chat_messages` | id, project_id, role (`user` / `assistant`), content, focus (json: `{ cardId?, decisionId? }`), interrupted, created_at | Project-level, not copied into snapshots |
 | `change_proposals` | id, project_id, version_id, origin (`chat` / `revision`), message_id?, summary, reason, patch (json SpecPatch), base (json: cardId → updated_at), preview (json: before and after), status, created_at, decided_at | status: `pending` / `accepted` / `rejected` / `superseded` |
 | `stage_runs` | id, project_id, version_id, stage, run_id, workflow_id, status, mode, started_at, finished_at, error | Links app state to Mastra runs |
@@ -223,6 +223,8 @@ everything; see `06`, ablation A4).
 - Diff = structured diff of cards and links by stable id (added / removed / changed fields,
   including `data`) + a word-level text diff of each rendered section.
 - Export renders a snapshot: Markdown (15 sections), JSON (full data), PDF.
+- `prose` holds the editor's wording. The renderer uses it for a card only while the card's text is
+  still the one that was reworded and the card is not `CONFIRMED`.
 
 ## Spec sections ↔ data
 

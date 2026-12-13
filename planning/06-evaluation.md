@@ -38,6 +38,10 @@ Chat is not part of any variant: it needs a person. It is tested with scripted c
    requirements, personal data without a rule, quote that doesn't support its statement, invented
    product, opportunity supported only by a competitor's page, plan far beyond the resources.
    Ground truth = defect type + location. Used for judges and checks.
+   `seeded-defects.v1.json` has 2 sound specs and 26 items, all about invented products.
+   `npm run eval:judges` runs it through the configured judge models and writes, per judge, recall
+   on the defects of its area, the share of its MAJOR findings that are about the seeded defect, and
+   how harsh it is on the sound specs (`src/eval/seeded-defects.ts`; report in `src/eval/report/`).
 3. **Quote-support pairs (100+), `quote-support.v1.json`:** (statement, passage from a real
    product page, documentation, review or forum, label) for the verifier, labelled by hand;
    include hard negatives: a changed price or limit, "some users" turned into "users", a planned

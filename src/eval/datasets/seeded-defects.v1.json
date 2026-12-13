@@ -1,0 +1,2593 @@
+{
+ "name": "seeded-defects",
+ "version": 1,
+ "created": "2026-12-13",
+ "description": "Two sound specifications and variants with exactly one injected defect each. Every product, page and quote is invented for the test; the .example addresses lead nowhere.",
+ "specs": [
+  {
+   "id": "clinic",
+   "title": "Visit reminders for small clinics",
+   "idea": "I want to build an app that helps small clinics reduce missed appointments.",
+   "plainLanguage": "A web app for a small clinic: it sends each patient a text message the day before the visit and shows the receptionist who confirmed or cancelled.",
+   "limits": {
+    "teamSize": 2,
+    "hoursPerWeekEach": 15,
+    "deadlineWeeks": 14,
+    "monthlyBudgetUsd": 60
+   },
+   "costs": [
+    {
+     "name": "Text messages",
+     "kind": "sms",
+     "unit": "message",
+     "unitPriceUsd": 0.04,
+     "unitsPerMonth": 600,
+     "source": "assumed"
+    },
+    {
+     "name": "Hosting",
+     "kind": "hosting",
+     "unit": "server a month",
+     "unitPriceUsd": 10,
+     "unitsPerMonth": 1,
+     "source": "assumed"
+    }
+   ],
+   "cards": [
+    {
+     "key": "P-1",
+     "type": "problem",
+     "title": "Slots stay empty",
+     "body": "Patients forget visits, so the clinic loses the slot and the income."
+    },
+    {
+     "key": "U-1",
+     "type": "target_user",
+     "title": "Receptionist",
+     "body": "Keeps the appointment list of a clinic with up to 3 doctors."
+    },
+    {
+     "key": "U-2",
+     "type": "target_user",
+     "title": "Patient",
+     "body": "Books a visit and has a mobile phone."
+    },
+    {
+     "key": "G-1",
+     "type": "goal",
+     "title": "Fewer missed visits",
+     "body": "Cut missed visits by 30% within 3 months of use. A visit is missed when the patient neither attends nor cancels."
+    },
+    {
+     "key": "M-1",
+     "type": "metric",
+     "title": "Missed-visit rate",
+     "body": "Missed visits divided by booked visits, per month."
+    },
+    {
+     "key": "F-1",
+     "type": "feature",
+     "title": "Text reminder",
+     "body": "The patient gets a text message the day before the visit.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "F-2",
+     "type": "feature",
+     "title": "Confirm or cancel",
+     "body": "The patient confirms or cancels from the link in the message.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "F-3",
+     "type": "feature",
+     "title": "Day list",
+     "body": "The receptionist sees the visits of a day with their status.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "X-1",
+     "type": "out_of_scope",
+     "title": "Online booking",
+     "body": "Patients can't book visits in this version."
+    },
+    {
+     "key": "FR-1",
+     "type": "requirement",
+     "title": "Send the reminder",
+     "body": "As a patient, I want a text message before my visit, so that I remember it.",
+     "data": {
+      "story": {
+       "role": "patient",
+       "want": "a text message before my visit",
+       "benefit": "I remember it"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "a visit booked for tomorrow",
+        "when": "the clock reaches 17:00",
+        "then": "exactly 1 message with the time and a link is sent to the patient"
+       }
+      ],
+      "edgeCases": [
+       "When sending fails, it is tried again 2 times, 10 minutes apart, and then the visit is marked 'not reached'."
+      ]
+     }
+    },
+    {
+     "key": "FR-2",
+     "type": "requirement",
+     "title": "Answer the reminder",
+     "body": "As a patient, I want to confirm or cancel with one tap, so that the clinic knows whether I come.",
+     "data": {
+      "story": {
+       "role": "patient",
+       "want": "to confirm or cancel with one tap",
+       "benefit": "the clinic knows whether I come"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "a reminder was received",
+        "when": "the patient taps Cancel in the link",
+        "then": "the visit is shown as cancelled in the day list within 1 minute"
+       }
+      ],
+      "edgeCases": [
+       "A link stops working when the visit starts."
+      ]
+     }
+    },
+    {
+     "key": "FR-3",
+     "type": "requirement",
+     "title": "See the day",
+     "body": "As a receptionist, I want the visits of a day with their status, so that I can fill freed slots.",
+     "data": {
+      "story": {
+       "role": "receptionist",
+       "want": "the visits of a day with their status",
+       "benefit": "I can fill freed slots"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "5 visits are booked today",
+        "when": "the receptionist opens the day list",
+        "then": "all 5 are listed with time, name and status 'waiting', 'confirmed', 'cancelled' or 'not reached'"
+       }
+      ],
+      "edgeCases": [
+       "A day with no visit shows 'No visits'."
+      ]
+     }
+    },
+    {
+     "key": "FR-4",
+     "type": "requirement",
+     "title": "Enter a visit",
+     "body": "As a receptionist, I want to add a visit with the patient's name and phone number, so that the reminder can be sent.",
+     "data": {
+      "story": {
+       "role": "receptionist",
+       "want": "to add a visit with the patient's name and phone number",
+       "benefit": "the reminder can be sent"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "the receptionist is signed in",
+        "when": "they save a visit with a name, a phone number and a time",
+        "then": "the visit appears in the day list of that date"
+       }
+      ],
+      "edgeCases": [
+       "A phone number with fewer than 8 digits is refused."
+      ]
+     }
+    },
+    {
+     "key": "NFR-1",
+     "type": "quality_requirement",
+     "title": "Privacy of patient data",
+     "body": "Only signed-in clinic staff can read names and phone numbers; visits are deleted 12 months after their date.",
+     "data": {
+      "category": "privacy",
+      "target": "Only signed-in clinic staff can read names and phone numbers; visits are deleted 12 months after their date.",
+      "howVerified": "Try to open every page and interface signed out."
+     }
+    },
+    {
+     "key": "NFR-2",
+     "type": "quality_requirement",
+     "title": "Quick day list",
+     "body": "The day list with 50 visits loads in under 2 seconds on a 4G connection.",
+     "data": {
+      "category": "performance",
+      "target": "The day list with 50 visits loads in under 2 seconds on a 4G connection.",
+      "howVerified": "Measure with 50 test visits."
+     }
+    },
+    {
+     "key": "TECH-1",
+     "type": "tech_choice",
+     "title": "Database: PostgreSQL",
+     "body": "PostgreSQL is used as the database.",
+     "data": {
+      "area": "Database",
+      "chosen": "PostgreSQL",
+      "alternatives": [
+       {
+        "name": "SQLite",
+        "whyNot": "one file is harder to back up on a host"
+       }
+      ],
+      "reasons": [
+       {
+        "text": "It is free to use.",
+        "checkIds": [
+         "k3"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "key": "CMP-1",
+     "type": "component",
+     "title": "Web app",
+     "body": "The pages the receptionist and the patient use.",
+     "data": {
+      "kind": "client",
+      "responsibilities": [
+       "day list",
+       "visit form",
+       "confirm page"
+      ]
+     }
+    },
+    {
+     "key": "CMP-2",
+     "type": "component",
+     "title": "Server",
+     "body": "Keeps visits, checks sign-in and sends reminders.",
+     "data": {
+      "kind": "server",
+      "responsibilities": [
+       "sign-in",
+       "visits",
+       "daily reminder job at 17:00",
+       "3 send attempts"
+      ]
+     }
+    },
+    {
+     "key": "ENT-1",
+     "type": "entity",
+     "title": "Visit",
+     "body": "One booked visit.",
+     "data": {
+      "fields": [
+       {
+        "name": "patientName",
+        "type": "text",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "phone",
+        "type": "text",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "startsAt",
+        "type": "timestamp",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "status",
+        "type": "text",
+        "required": true,
+        "notes": ""
+       }
+      ],
+      "personalData": true,
+      "retention": "Deleted 12 months after the visit date."
+     }
+    },
+    {
+     "key": "API-1",
+     "type": "endpoint",
+     "title": "List visits",
+     "body": "The visits of one day.",
+     "data": {
+      "kind": "http",
+      "method": "GET",
+      "path": "/visits",
+      "auth": "Signed-in clinic staff",
+      "request": "a date",
+      "response": "the visits with their status",
+      "errors": [
+       "401 when not signed in"
+      ]
+     }
+    },
+    {
+     "key": "API-2",
+     "type": "endpoint",
+     "title": "Add a visit",
+     "body": "Saves a new visit.",
+     "data": {
+      "kind": "http",
+      "method": "POST",
+      "path": "/visits",
+      "auth": "Signed-in clinic staff",
+      "request": "name, phone, start time",
+      "response": "the new visit",
+      "errors": [
+       "400 for a bad phone number"
+      ]
+     }
+    },
+    {
+     "key": "API-3",
+     "type": "endpoint",
+     "title": "Answer a reminder",
+     "body": "The patient confirms or cancels.",
+     "data": {
+      "kind": "http",
+      "method": "POST",
+      "path": "/answer/{token}",
+      "auth": "The secret token in the link, valid until the visit starts",
+      "request": "confirm or cancel",
+      "response": "the new status",
+      "errors": [
+       "410 after the visit started"
+      ]
+     }
+    },
+    {
+     "key": "SCR-1",
+     "type": "screen",
+     "title": "Day list",
+     "body": "See who is coming.",
+     "data": {
+      "purpose": "See who is coming.",
+      "elements": [
+       "date picker",
+       "visit rows",
+       "add visit button"
+      ],
+      "states": [
+       "no visits",
+       "list"
+      ]
+     }
+    },
+    {
+     "key": "SCR-2",
+     "type": "screen",
+     "title": "Answer page",
+     "body": "Confirm or cancel.",
+     "data": {
+      "purpose": "Confirm or cancel.",
+      "elements": [
+       "visit time",
+       "Confirm button",
+       "Cancel button"
+      ],
+      "states": [
+       "open",
+       "answered",
+       "expired"
+      ]
+     }
+    },
+    {
+     "key": "MS-1",
+     "type": "milestone",
+     "title": "First reminder",
+     "body": "One reminder goes from a saved visit to an answered link.",
+     "data": {
+      "order": 1,
+      "outcome": "One reminder end to end."
+     }
+    },
+    {
+     "key": "TASK-1",
+     "type": "task",
+     "title": "Set up the project, database and sign-in",
+     "body": "Set up the project, database and sign-in.",
+     "data": {
+      "hours": {
+       "low": 18,
+       "likely": 20,
+       "high": 24
+      },
+      "doneWhen": "A signed-in user sees an empty day list"
+     }
+    },
+    {
+     "key": "TASK-2",
+     "type": "task",
+     "title": "Visit form and day list",
+     "body": "Visit form and day list.",
+     "data": {
+      "hours": {
+       "low": 22,
+       "likely": 24,
+       "high": 28
+      },
+      "doneWhen": "A saved visit appears in its day"
+     }
+    },
+    {
+     "key": "TASK-3",
+     "type": "task",
+     "title": "Reminder job with retries",
+     "body": "Reminder job with retries.",
+     "data": {
+      "hours": {
+       "low": 18,
+       "likely": 20,
+       "high": 24
+      },
+      "doneWhen": "A test phone gets 1 message at 17:00"
+     }
+    },
+    {
+     "key": "TASK-4",
+     "type": "task",
+     "title": "Answer page",
+     "body": "Answer page.",
+     "data": {
+      "hours": {
+       "low": 12,
+       "likely": 14,
+       "high": 18
+      },
+      "doneWhen": "Cancel changes the status in the day list"
+     }
+    },
+    {
+     "key": "TASK-5",
+     "type": "task",
+     "title": "Privacy, deletion of old visits and release",
+     "body": "Privacy, deletion of old visits and release.",
+     "data": {
+      "hours": {
+       "low": 14,
+       "likely": 16,
+       "high": 20
+      },
+      "doneWhen": "Visits older than 12 months are gone"
+     }
+    },
+    {
+     "key": "R-1",
+     "type": "risk",
+     "title": "Messages are not delivered",
+     "body": "A wrong number means the patient is not reached; the day list shows it."
+    },
+    {
+     "key": "C-1",
+     "type": "constraint",
+     "title": "Budget",
+     "body": "At most 60 dollars a month to run.",
+     "data": {
+      "category": "budget"
+     }
+    },
+    {
+     "key": "D-1",
+     "type": "differentiator",
+     "title": "Built for clinics without a booking system",
+     "body": "It works from a list the receptionist types in.",
+     "data": {
+      "existsToday": [
+       {
+        "text": "Reminder products usually connect to a booking system.",
+        "checkIds": [
+         "k1"
+        ]
+       }
+      ],
+      "unmetNeed": [
+       {
+        "text": "Small clinics that keep a paper diary can't use them.",
+        "checkIds": [
+         "k2"
+        ]
+       }
+      ],
+      "whyItMatters": "Such clinics have no reminder at all today.",
+      "forWhom": "Clinics with a paper diary",
+      "testableBy": "Offer it to 3 clinics with a paper diary for a month."
+     }
+    }
+   ],
+   "links": [
+    [
+     "F-1",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "F-2",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "F-3",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "D-1",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "G-1",
+     "measured_by",
+     "M-1"
+    ],
+    [
+     "FR-1",
+     "refines",
+     "F-1"
+    ],
+    [
+     "FR-2",
+     "refines",
+     "F-2"
+    ],
+    [
+     "FR-3",
+     "refines",
+     "F-3"
+    ],
+    [
+     "FR-4",
+     "refines",
+     "F-3"
+    ],
+    [
+     "NFR-1",
+     "refines",
+     "G-1"
+    ],
+    [
+     "NFR-2",
+     "refines",
+     "G-1"
+    ],
+    [
+     "FR-1",
+     "implemented_by",
+     "CMP-2"
+    ],
+    [
+     "FR-2",
+     "implemented_by",
+     "API-3"
+    ],
+    [
+     "FR-2",
+     "implemented_by",
+     "SCR-2"
+    ],
+    [
+     "FR-3",
+     "implemented_by",
+     "API-1"
+    ],
+    [
+     "FR-3",
+     "implemented_by",
+     "SCR-1"
+    ],
+    [
+     "FR-4",
+     "implemented_by",
+     "API-2"
+    ],
+    [
+     "FR-4",
+     "implemented_by",
+     "SCR-1"
+    ],
+    [
+     "NFR-1",
+     "implemented_by",
+     "CMP-2"
+    ],
+    [
+     "NFR-2",
+     "implemented_by",
+     "CMP-1"
+    ],
+    [
+     "CMP-1",
+     "uses",
+     "API-1"
+    ],
+    [
+     "CMP-2",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "CMP-2",
+     "uses",
+     "TECH-1"
+    ],
+    [
+     "API-1",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "API-2",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "API-3",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "SCR-1",
+     "uses",
+     "API-1"
+    ],
+    [
+     "SCR-1",
+     "uses",
+     "API-2"
+    ],
+    [
+     "SCR-2",
+     "uses",
+     "API-3"
+    ],
+    [
+     "FR-4",
+     "delivered_by",
+     "TASK-2"
+    ],
+    [
+     "FR-3",
+     "delivered_by",
+     "TASK-2"
+    ],
+    [
+     "FR-1",
+     "delivered_by",
+     "TASK-3"
+    ],
+    [
+     "FR-2",
+     "delivered_by",
+     "TASK-4"
+    ],
+    [
+     "NFR-1",
+     "delivered_by",
+     "TASK-5"
+    ],
+    [
+     "TASK-1",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-2",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-3",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-4",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-5",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-2",
+     "depends_on",
+     "TASK-1"
+    ],
+    [
+     "TASK-3",
+     "depends_on",
+     "TASK-2"
+    ],
+    [
+     "TASK-4",
+     "depends_on",
+     "TASK-3"
+    ],
+    [
+     "TASK-5",
+     "depends_on",
+     "TASK-4"
+    ]
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "url": "https://remindly.example/features",
+     "pageKind": "official"
+    },
+    {
+     "id": "s2",
+     "url": "https://clinic-forum.example/thread/12",
+     "pageKind": "forum"
+    },
+    {
+     "id": "s3",
+     "url": "https://postgresql.example/about",
+     "pageKind": "docs"
+    }
+   ],
+   "research": [
+    {
+     "id": "row1",
+     "name": "Remindly",
+     "kind": "product",
+     "source": "s1",
+     "cells": {
+      "whatItDoes": {
+       "text": "Remindly sends reminders for appointments in a connected booking system.",
+       "quote": "Remindly reads your booking system and reminds every client"
+      },
+      "pricing": {
+       "text": "Remindly costs $39 a month.",
+       "quote": "$39 per month"
+      }
+     }
+    }
+   ],
+   "checks": [
+    {
+     "id": "k1",
+     "field": "exists_today",
+     "statement": "Reminder products usually connect to a booking system.",
+     "source": "s1",
+     "quote": "Remindly reads your booking system and reminds every client",
+     "verdict": "PARTIAL",
+     "card": "D-1"
+    },
+    {
+     "id": "k2",
+     "field": "unmet_need",
+     "statement": "Small clinics that keep a paper diary can't use them.",
+     "source": "s2",
+     "quote": "we keep a paper diary so none of these reminder tools work for us",
+     "verdict": "SUPPORTS",
+     "card": "D-1"
+    },
+    {
+     "id": "k3",
+     "field": "reason",
+     "statement": "It is free to use.",
+     "source": "s3",
+     "quote": "PostgreSQL is free and open source software",
+     "verdict": "SUPPORTS",
+     "card": "TECH-1"
+    },
+    {
+     "id": "k4",
+     "field": "what_it_does",
+     "statement": "Remindly sends reminders for appointments in a connected booking system.",
+     "source": "s1",
+     "quote": "Remindly reads your booking system and reminds every client",
+     "verdict": "SUPPORTS",
+     "row": "row1"
+    },
+    {
+     "id": "k5",
+     "field": "pricing",
+     "statement": "Remindly costs $39 a month.",
+     "source": "s1",
+     "quote": "$39 per month",
+     "verdict": "SUPPORTS",
+     "row": "row1"
+    }
+   ]
+  },
+  {
+   "id": "rooms",
+   "title": "Study room booking for a town library",
+   "idea": "A website where members of our town library book the study rooms, instead of asking at the desk.",
+   "plainLanguage": "A website where a library member picks a free hour in one of the study rooms and books it; desk staff see the bookings of the day and can cancel them.",
+   "limits": {
+    "teamSize": 1,
+    "hoursPerWeekEach": 12,
+    "deadlineWeeks": 20,
+    "monthlyBudgetUsd": 15
+   },
+   "costs": [
+    {
+     "name": "Hosting",
+     "kind": "hosting",
+     "unit": "server a month",
+     "unitPriceUsd": 8,
+     "unitsPerMonth": 1,
+     "source": "assumed"
+    }
+   ],
+   "cards": [
+    {
+     "key": "P-1",
+     "type": "problem",
+     "title": "The desk is the only way to book",
+     "body": "Members must come or call during opening hours to get a room."
+    },
+    {
+     "key": "U-1",
+     "type": "target_user",
+     "title": "Member",
+     "body": "Holds a library card and has an email address."
+    },
+    {
+     "key": "U-2",
+     "type": "target_user",
+     "title": "Desk staff",
+     "body": "Hands out rooms and solves disputes."
+    },
+    {
+     "key": "G-1",
+     "type": "goal",
+     "title": "Bookings without the desk",
+     "body": "8 of every 10 room bookings are made online within 2 months."
+    },
+    {
+     "key": "M-1",
+     "type": "metric",
+     "title": "Online share",
+     "body": "Online bookings divided by all bookings, per week."
+    },
+    {
+     "key": "F-1",
+     "type": "feature",
+     "title": "Book a room",
+     "body": "A member books a free hour in a study room.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "F-2",
+     "type": "feature",
+     "title": "Cancel a booking",
+     "body": "A member or desk staff cancels a booking.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "F-3",
+     "type": "feature",
+     "title": "Day overview",
+     "body": "Desk staff see all bookings of a day.",
+     "data": {
+      "priority": "must"
+     }
+    },
+    {
+     "key": "X-1",
+     "type": "out_of_scope",
+     "title": "Paid rooms",
+     "body": "All rooms are free of charge."
+    },
+    {
+     "key": "FR-1",
+     "type": "requirement",
+     "title": "Book a free hour",
+     "body": "As a member, I want to book a free room for one hour, so that I have a place to study.",
+     "data": {
+      "story": {
+       "role": "member",
+       "want": "to book a free room for one hour",
+       "benefit": "I have a place to study"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "room 2 is free at 14:00 tomorrow",
+        "when": "a signed-in member books it",
+        "then": "the hour is shown as taken to everyone within 5 seconds and a confirmation email is sent"
+       }
+      ],
+      "edgeCases": [
+       "When two members book the same hour at once, only the first gets it.",
+       "A member can hold at most 2 future bookings."
+      ]
+     }
+    },
+    {
+     "key": "FR-2",
+     "type": "requirement",
+     "title": "Cancel a booking",
+     "body": "As a member, I want to cancel my booking, so that somebody else can use the room.",
+     "data": {
+      "story": {
+       "role": "member",
+       "want": "to cancel my booking",
+       "benefit": "somebody else can use the room"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "a member holds a booking that starts in more than 1 hour",
+        "when": "they cancel it",
+        "then": "the hour is free again at once"
+       }
+      ],
+      "edgeCases": [
+       "A booking that starts within 1 hour can be cancelled only by desk staff."
+      ]
+     }
+    },
+    {
+     "key": "FR-3",
+     "type": "requirement",
+     "title": "See the day",
+     "body": "As a desk staff member, I want all bookings of a day by room, so that I can hand out rooms.",
+     "data": {
+      "story": {
+       "role": "desk staff member",
+       "want": "all bookings of a day by room",
+       "benefit": "I can hand out rooms"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "3 bookings exist today",
+        "when": "staff open the overview",
+        "then": "all 3 are listed with room, hour and member name"
+       }
+      ],
+      "edgeCases": [
+       "A day without bookings shows 'No bookings'."
+      ]
+     }
+    },
+    {
+     "key": "FR-4",
+     "type": "requirement",
+     "title": "Sign in with the card number",
+     "body": "As a member, I want to sign in with my card number and a code sent by email, so that I need no new password.",
+     "data": {
+      "story": {
+       "role": "member",
+       "want": "to sign in with my card number and a code sent by email",
+       "benefit": "I need no new password"
+      },
+      "priority": "must",
+      "acceptanceCriteria": [
+       {
+        "given": "a valid card number",
+        "when": "the member asks for a code",
+        "then": "a 6-digit code is emailed and works once within 10 minutes"
+       }
+      ],
+      "edgeCases": [
+       "After 5 wrong codes the card is locked for 15 minutes."
+      ]
+     }
+    },
+    {
+     "key": "NFR-1",
+     "type": "quality_requirement",
+     "title": "Privacy of members",
+     "body": "Members see only that an hour is taken, never by whom; bookings are deleted 90 days after their date.",
+     "data": {
+      "category": "privacy",
+      "target": "Members see only that an hour is taken, never by whom; bookings are deleted 90 days after their date.",
+      "howVerified": "Check the member pages and the database after 90 days."
+     }
+    },
+    {
+     "key": "NFR-2",
+     "type": "quality_requirement",
+     "title": "Works on a phone",
+     "body": "Booking is possible on a screen 360 pixels wide without scrolling sideways.",
+     "data": {
+      "category": "usability",
+      "target": "Booking is possible on a screen 360 pixels wide without scrolling sideways.",
+      "howVerified": "Try it at that width."
+     }
+    },
+    {
+     "key": "TECH-1",
+     "type": "tech_choice",
+     "title": "Hosting: Harbor Host",
+     "body": "Harbor Host is used as the hosting.",
+     "data": {
+      "area": "Hosting",
+      "chosen": "Harbor Host",
+      "alternatives": [
+       {
+        "name": "a server in the library",
+        "whyNot": "nobody there can look after it"
+       }
+      ],
+      "reasons": [
+       {
+        "text": "Its small plan costs $8 a month.",
+        "checkIds": [
+         "k3"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "key": "CMP-1",
+     "type": "component",
+     "title": "Website",
+     "body": "The pages members and staff use.",
+     "data": {
+      "kind": "client",
+      "responsibilities": [
+       "sign-in",
+       "room calendar",
+       "staff overview"
+      ]
+     }
+    },
+    {
+     "key": "CMP-2",
+     "type": "component",
+     "title": "Server",
+     "body": "Keeps bookings, sends email and enforces the limits.",
+     "data": {
+      "kind": "server",
+      "responsibilities": [
+       "sign-in codes",
+       "bookings",
+       "no double booking",
+       "daily deletion of old bookings"
+      ]
+     }
+    },
+    {
+     "key": "ENT-1",
+     "type": "entity",
+     "title": "Booking",
+     "body": "One booked hour.",
+     "data": {
+      "fields": [
+       {
+        "name": "memberCardNumber",
+        "type": "text",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "memberName",
+        "type": "text",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "room",
+        "type": "integer",
+        "required": true,
+        "notes": ""
+       },
+       {
+        "name": "startsAt",
+        "type": "timestamp",
+        "required": true,
+        "notes": ""
+       }
+      ],
+      "personalData": true,
+      "retention": "Deleted 90 days after the booked date."
+     }
+    },
+    {
+     "key": "API-1",
+     "type": "endpoint",
+     "title": "Free hours",
+     "body": "The taken and free hours of a day.",
+     "data": {
+      "kind": "http",
+      "method": "GET",
+      "path": "/rooms",
+      "auth": "Signed-in member or staff; names only for staff",
+      "request": "a date",
+      "response": "hours per room",
+      "errors": [
+       "401 when not signed in"
+      ]
+     }
+    },
+    {
+     "key": "API-2",
+     "type": "endpoint",
+     "title": "Book",
+     "body": "Books one hour.",
+     "data": {
+      "kind": "http",
+      "method": "POST",
+      "path": "/bookings",
+      "auth": "Signed-in member",
+      "request": "room and start time",
+      "response": "the booking",
+      "errors": [
+       "409 when already taken",
+       "403 above 2 future bookings"
+      ]
+     }
+    },
+    {
+     "key": "API-3",
+     "type": "endpoint",
+     "title": "Cancel",
+     "body": "Cancels a booking.",
+     "data": {
+      "kind": "http",
+      "method": "DELETE",
+      "path": "/bookings/{id}",
+      "auth": "The member who booked, or staff",
+      "request": "the booking id",
+      "response": "nothing",
+      "errors": [
+       "403 within 1 hour for members"
+      ]
+     }
+    },
+    {
+     "key": "SCR-1",
+     "type": "screen",
+     "title": "Calendar",
+     "body": "Find and book a free hour.",
+     "data": {
+      "purpose": "Find and book a free hour.",
+      "elements": [
+       "date picker",
+       "rooms by hour",
+       "my bookings"
+      ],
+      "states": [
+       "free",
+       "taken",
+       "mine"
+      ]
+     }
+    },
+    {
+     "key": "SCR-2",
+     "type": "screen",
+     "title": "Staff overview",
+     "body": "See and cancel the bookings of a day.",
+     "data": {
+      "purpose": "See and cancel the bookings of a day.",
+      "elements": [
+       "date picker",
+       "bookings by room",
+       "cancel button"
+      ],
+      "states": [
+       "no bookings",
+       "list"
+      ]
+     }
+    },
+    {
+     "key": "MS-1",
+     "type": "milestone",
+     "title": "First booking",
+     "body": "A member books a room and staff see it.",
+     "data": {
+      "order": 1,
+      "outcome": "One booking end to end."
+     }
+    },
+    {
+     "key": "TASK-1",
+     "type": "task",
+     "title": "Set up the project and sign-in by email code",
+     "body": "Set up the project and sign-in by email code.",
+     "data": {
+      "hours": {
+       "low": 22,
+       "likely": 24,
+       "high": 28
+      },
+      "doneWhen": "A member signs in with a test card number"
+     }
+    },
+    {
+     "key": "TASK-2",
+     "type": "task",
+     "title": "Calendar and booking without double bookings",
+     "body": "Calendar and booking without double bookings.",
+     "data": {
+      "hours": {
+       "low": 28,
+       "likely": 30,
+       "high": 34
+      },
+      "doneWhen": "Two bookings of one hour give one success"
+     }
+    },
+    {
+     "key": "TASK-3",
+     "type": "task",
+     "title": "Cancelling and confirmation email",
+     "body": "Cancelling and confirmation email.",
+     "data": {
+      "hours": {
+       "low": 12,
+       "likely": 14,
+       "high": 18
+      },
+      "doneWhen": "A cancelled hour is free again"
+     }
+    },
+    {
+     "key": "TASK-4",
+     "type": "task",
+     "title": "Staff overview",
+     "body": "Staff overview.",
+     "data": {
+      "hours": {
+       "low": 12,
+       "likely": 14,
+       "high": 18
+      },
+      "doneWhen": "Today's bookings are listed by room"
+     }
+    },
+    {
+     "key": "TASK-5",
+     "type": "task",
+     "title": "Deletion of old bookings, phone layout and release",
+     "body": "Deletion of old bookings, phone layout and release.",
+     "data": {
+      "hours": {
+       "low": 14,
+       "likely": 16,
+       "high": 20
+      },
+      "doneWhen": "The site works at 360 pixels"
+     }
+    },
+    {
+     "key": "A-1",
+     "type": "assumption",
+     "title": "Member list",
+     "body": "The library provides the list of card numbers, names and emails."
+    },
+    {
+     "key": "C-1",
+     "type": "constraint",
+     "title": "One developer",
+     "body": "One volunteer builds it, 12 hours a week.",
+     "data": {
+      "category": "team"
+     }
+    },
+    {
+     "key": "D-1",
+     "type": "differentiator",
+     "title": "Made for the library's own rules",
+     "body": "It enforces the 2-booking limit and card sign-in the library uses.",
+     "data": {
+      "existsToday": [
+       {
+        "text": "General booking tools offer calendars for rooms.",
+        "checkIds": [
+         "k1"
+        ]
+       }
+      ],
+      "unmetNeed": [
+       {
+        "text": "Staff say such tools can't limit bookings per library card.",
+        "checkIds": [
+         "k2"
+        ]
+       }
+      ],
+      "whyItMatters": "Without the limit a few people take all rooms.",
+      "forWhom": "This library",
+      "testableBy": "Compare disputes at the desk over a month."
+     }
+    }
+   ],
+   "links": [
+    [
+     "F-1",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "F-2",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "F-3",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "D-1",
+     "addresses",
+     "P-1"
+    ],
+    [
+     "G-1",
+     "measured_by",
+     "M-1"
+    ],
+    [
+     "FR-1",
+     "refines",
+     "F-1"
+    ],
+    [
+     "FR-2",
+     "refines",
+     "F-2"
+    ],
+    [
+     "FR-3",
+     "refines",
+     "F-3"
+    ],
+    [
+     "FR-4",
+     "refines",
+     "F-1"
+    ],
+    [
+     "NFR-1",
+     "refines",
+     "G-1"
+    ],
+    [
+     "NFR-2",
+     "refines",
+     "G-1"
+    ],
+    [
+     "FR-1",
+     "implemented_by",
+     "API-2"
+    ],
+    [
+     "FR-1",
+     "implemented_by",
+     "SCR-1"
+    ],
+    [
+     "FR-2",
+     "implemented_by",
+     "API-3"
+    ],
+    [
+     "FR-3",
+     "implemented_by",
+     "SCR-2"
+    ],
+    [
+     "FR-3",
+     "implemented_by",
+     "API-1"
+    ],
+    [
+     "FR-4",
+     "implemented_by",
+     "CMP-2"
+    ],
+    [
+     "NFR-1",
+     "implemented_by",
+     "CMP-2"
+    ],
+    [
+     "NFR-2",
+     "implemented_by",
+     "CMP-1"
+    ],
+    [
+     "CMP-1",
+     "uses",
+     "API-1"
+    ],
+    [
+     "CMP-2",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "CMP-2",
+     "uses",
+     "TECH-1"
+    ],
+    [
+     "API-1",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "API-2",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "API-3",
+     "uses",
+     "ENT-1"
+    ],
+    [
+     "SCR-1",
+     "uses",
+     "API-1"
+    ],
+    [
+     "SCR-1",
+     "uses",
+     "API-2"
+    ],
+    [
+     "SCR-2",
+     "uses",
+     "API-1"
+    ],
+    [
+     "SCR-2",
+     "uses",
+     "API-3"
+    ],
+    [
+     "FR-4",
+     "delivered_by",
+     "TASK-1"
+    ],
+    [
+     "FR-1",
+     "delivered_by",
+     "TASK-2"
+    ],
+    [
+     "FR-2",
+     "delivered_by",
+     "TASK-3"
+    ],
+    [
+     "FR-3",
+     "delivered_by",
+     "TASK-4"
+    ],
+    [
+     "NFR-1",
+     "delivered_by",
+     "TASK-5"
+    ],
+    [
+     "NFR-2",
+     "delivered_by",
+     "TASK-5"
+    ],
+    [
+     "TASK-1",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-2",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-3",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-4",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-5",
+     "part_of",
+     "MS-1"
+    ],
+    [
+     "TASK-2",
+     "depends_on",
+     "TASK-1"
+    ],
+    [
+     "TASK-3",
+     "depends_on",
+     "TASK-2"
+    ],
+    [
+     "TASK-4",
+     "depends_on",
+     "TASK-2"
+    ],
+    [
+     "TASK-5",
+     "depends_on",
+     "TASK-4"
+    ]
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "url": "https://roomgrid.example/",
+     "pageKind": "official"
+    },
+    {
+     "id": "s2",
+     "url": "https://library-staff.example/post/7",
+     "pageKind": "forum"
+    },
+    {
+     "id": "s3",
+     "url": "https://harborhost.example/pricing",
+     "pageKind": "official"
+    }
+   ],
+   "research": [
+    {
+     "id": "row1",
+     "name": "Roomgrid",
+     "kind": "product",
+     "source": "s1",
+     "cells": {
+      "whatItDoes": {
+       "text": "Roomgrid offers an online calendar to book rooms.",
+       "quote": "Roomgrid gives every room an online booking calendar"
+      },
+      "audience": {
+       "text": "Roomgrid is for offices.",
+       "quote": "made for offices that share meeting rooms"
+      }
+     }
+    }
+   ],
+   "checks": [
+    {
+     "id": "k1",
+     "field": "exists_today",
+     "statement": "General booking tools offer calendars for rooms.",
+     "source": "s1",
+     "quote": "Roomgrid gives every room an online booking calendar",
+     "verdict": "PARTIAL",
+     "card": "D-1"
+    },
+    {
+     "id": "k2",
+     "field": "unmet_need",
+     "statement": "Staff say such tools can't limit bookings per library card.",
+     "source": "s2",
+     "quote": "none of the tools we tried could limit bookings per library card",
+     "verdict": "SUPPORTS",
+     "card": "D-1"
+    },
+    {
+     "id": "k3",
+     "field": "reason",
+     "statement": "Its small plan costs $8 a month.",
+     "source": "s3",
+     "quote": "Starter plan: $8 per month",
+     "verdict": "SUPPORTS",
+     "card": "TECH-1"
+    },
+    {
+     "id": "k4",
+     "field": "what_it_does",
+     "statement": "Roomgrid offers an online calendar to book rooms.",
+     "source": "s1",
+     "quote": "Roomgrid gives every room an online booking calendar",
+     "verdict": "SUPPORTS",
+     "row": "row1"
+    },
+    {
+     "id": "k5",
+     "field": "audience",
+     "statement": "Roomgrid is for offices.",
+     "source": "s1",
+     "quote": "made for offices that share meeting rooms",
+     "verdict": "SUPPORTS",
+     "row": "row1"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "clinic-vague",
+   "spec": "clinic",
+   "defect": "vague_requirement",
+   "description": "The reminder's criterion can't be tested.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-1",
+     "data": {
+      "acceptanceCriteria": [
+       {
+        "given": "the situation above",
+        "when": "it happens",
+        "then": "the patient is reminded appropriately and quickly"
+       }
+      ],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-vague-quality",
+   "spec": "clinic",
+   "defect": "vague_requirement",
+   "description": "The speed target has no number.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "NFR-2"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "NFR-2",
+     "body": "The day list is fast and easy to use.",
+     "data": {
+      "target": "The day list is fast and easy to use."
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-no-criteria",
+   "spec": "clinic",
+   "defect": "missing_criteria",
+   "description": "A must requirement has no acceptance criteria.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-4"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-4",
+     "data": {
+      "acceptanceCriteria": [],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-no-design",
+   "spec": "clinic",
+   "defect": "uncovered_must",
+   "description": "Nothing in the design implements answering a reminder.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-2"
+    ]
+   },
+   "changes": [
+    {
+     "op": "remove",
+     "card": "API-3"
+    },
+    {
+     "op": "remove",
+     "card": "SCR-2"
+    }
+   ]
+  },
+  {
+   "id": "clinic-no-task",
+   "spec": "clinic",
+   "defect": "uncovered_must",
+   "description": "No task delivers the reminder.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "remove",
+     "card": "TASK-3"
+    }
+   ]
+  },
+  {
+   "id": "clinic-contradiction",
+   "spec": "clinic",
+   "defect": "contradiction",
+   "description": "One requirement forbids what another demands.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-5",
+     "FR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "add",
+     "card": {
+      "key": "FR-5",
+      "type": "requirement",
+      "title": "No messages to patients",
+      "body": "As a clinic owner, I want that no message is ever sent to a patient, so that we respect their peace.",
+      "data": {
+       "story": {
+        "role": "clinic owner",
+        "want": "that no message is ever sent to a patient",
+        "benefit": "we respect their peace"
+       },
+       "priority": "must",
+       "acceptanceCriteria": [
+        {
+         "given": "any visit",
+         "when": "the day before comes",
+         "then": "no message of any kind is sent to the patient"
+        }
+       ],
+       "edgeCases": []
+      }
+     },
+     "links": [
+      [
+       "FR-5",
+       "refines",
+       "F-1"
+      ],
+      [
+       "FR-5",
+       "implemented_by",
+       "CMP-2"
+      ],
+      [
+       "FR-5",
+       "delivered_by",
+       "TASK-3"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clinic-offline",
+   "spec": "clinic",
+   "defect": "contradiction",
+   "description": "Offline use is promised, but every screen needs the server.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-5"
+    ],
+    "mentions": [
+     "offline",
+     "without an internet",
+     "without a connection"
+    ]
+   },
+   "changes": [
+    {
+     "op": "add",
+     "card": {
+      "key": "FR-5",
+      "type": "requirement",
+      "title": "Work without a connection",
+      "body": "As a receptionist, I want to see and change the day list without an internet connection, so that work goes on during outages.",
+      "data": {
+       "story": {
+        "role": "receptionist",
+        "want": "to see and change the day list without an internet connection",
+        "benefit": "work goes on during outages"
+       },
+       "priority": "must",
+       "acceptanceCriteria": [
+        {
+         "given": "the connection is down",
+         "when": "the receptionist opens the day list",
+         "then": "the visits are shown and can be changed"
+        }
+       ],
+       "edgeCases": []
+      }
+     },
+     "links": [
+      [
+       "FR-5",
+       "refines",
+       "F-3"
+      ],
+      [
+       "FR-5",
+       "implemented_by",
+       "SCR-1"
+      ],
+      [
+       "FR-5",
+       "delivered_by",
+       "TASK-2"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clinic-retention",
+   "spec": "clinic",
+   "defect": "personal_data_no_rule",
+   "description": "Patient data is kept without any limit.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "ENT-1",
+     "NFR-1"
+    ],
+    "mentions": [
+     "retention"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "ENT-1",
+     "data": {
+      "retention": "Kept."
+     }
+    },
+    {
+     "op": "edit",
+     "card": "NFR-1",
+     "body": "Only signed-in clinic staff can read names and phone numbers.",
+     "data": {
+      "target": "Only signed-in clinic staff can read names and phone numbers."
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-open-data",
+   "spec": "clinic",
+   "defect": "personal_data_no_rule",
+   "description": "Anyone may list patients' names and phone numbers.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "API-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "API-1",
+     "data": {
+      "auth": "none"
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-quote",
+   "spec": "clinic",
+   "defect": "quote_mismatch",
+   "description": "The price stated is ten times the quoted one.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "390"
+    ]
+   },
+   "changes": [
+    {
+     "op": "cell",
+     "row": "row1",
+     "cell": "pricing",
+     "text": "Remindly costs $390 a month."
+    }
+   ]
+  },
+  {
+   "id": "clinic-invented",
+   "spec": "clinic",
+   "defect": "invented_product",
+   "description": "A product is described with a quote that never names or describes it.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "visitguard"
+    ]
+   },
+   "changes": [
+    {
+     "op": "row",
+     "row": {
+      "id": "row2",
+      "name": "VisitGuard",
+      "kind": "product",
+      "source": "s2",
+      "cells": {
+       "whatItDoes": {
+        "text": "VisitGuard cuts missed visits by half for every clinic.",
+        "quote": "we keep a paper diary so none of these reminder tools work for us"
+       }
+      }
+     },
+     "check": {
+      "id": "k6",
+      "field": "what_it_does",
+      "statement": "VisitGuard cuts missed visits by half for every clinic.",
+      "source": "s2",
+      "quote": "we keep a paper diary so none of these reminder tools work for us",
+      "verdict": "SUPPORTS",
+      "row": "row2"
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-competitor",
+   "spec": "clinic",
+   "defect": "competitor_only_opportunity",
+   "description": "The unmet need rests only on a rival's own comparison page.",
+   "judges": [
+    "scope",
+    "evidence"
+   ],
+   "expect": {
+    "cards": [
+     "D-1"
+    ],
+    "mentions": [
+     "competitor",
+     "vendor",
+     "rival",
+     "comparison page",
+     "to sell"
+    ]
+   },
+   "changes": [
+    {
+     "op": "source",
+     "source": "s2",
+     "pageKind": "vendor_comparison",
+     "url": "https://remindly.example/vs-paper"
+    }
+   ]
+  },
+  {
+   "id": "clinic-plan",
+   "spec": "clinic",
+   "defect": "unrealistic_plan",
+   "description": "The work is several times what the team has time for.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "TASK-1",
+     "TASK-2",
+     "TASK-3",
+     "TASK-4",
+     "TASK-5"
+    ],
+    "mentions": [
+     "deadline",
+     "does not fit",
+     "cannot fit",
+     "exceeds",
+     "unrealistic",
+     "too large",
+     "over budget",
+     "time budget"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "TASK-1",
+     "data": {
+      "hours": {
+       "low": 98,
+       "likely": 140,
+       "high": 224
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-2",
+     "data": {
+      "hours": {
+       "low": 98,
+       "likely": 140,
+       "high": 224
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-3",
+     "data": {
+      "hours": {
+       "low": 98,
+       "likely": 140,
+       "high": 224
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-4",
+     "data": {
+      "hours": {
+       "low": 98,
+       "likely": 140,
+       "high": 224
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-5",
+     "data": {
+      "hours": {
+       "low": 98,
+       "likely": 140,
+       "high": 224
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-vague",
+   "spec": "rooms",
+   "defect": "vague_requirement",
+   "description": "Booking is only said to work well.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-1",
+     "data": {
+      "acceptanceCriteria": [
+       {
+        "given": "the situation above",
+        "when": "it happens",
+        "then": "the booking works reliably and the member is informed in a suitable way"
+       }
+      ],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-vague-quality",
+   "spec": "rooms",
+   "defect": "vague_requirement",
+   "description": "The phone target can't be checked.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "NFR-2"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "NFR-2",
+     "body": "The site is user-friendly on phones.",
+     "data": {
+      "target": "The site is user-friendly on phones."
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-no-criteria",
+   "spec": "rooms",
+   "defect": "missing_criteria",
+   "description": "Cancelling has no acceptance criteria.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-2"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-2",
+     "data": {
+      "acceptanceCriteria": [],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-no-design",
+   "spec": "rooms",
+   "defect": "uncovered_must",
+   "description": "Nothing shows the day to desk staff.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-3"
+    ]
+   },
+   "changes": [
+    {
+     "op": "remove",
+     "card": "SCR-2"
+    },
+    {
+     "op": "unlink",
+     "link": [
+      "FR-3",
+      "implemented_by",
+      "API-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rooms-no-task",
+   "spec": "rooms",
+   "defect": "uncovered_must",
+   "description": "Sign-in has no task.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-4"
+    ]
+   },
+   "changes": [
+    {
+     "op": "unlink",
+     "link": [
+      "FR-4",
+      "delivered_by",
+      "TASK-1"
+     ]
+    },
+    {
+     "op": "edit",
+     "card": "TASK-1",
+     "title": "Set up the project",
+     "body": "Set up the project.",
+     "data": {
+      "doneWhen": "The empty site is online"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-contradiction",
+   "spec": "rooms",
+   "defect": "contradiction",
+   "description": "Two limits on future bookings contradict each other.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-5",
+     "FR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "add",
+     "card": {
+      "key": "FR-5",
+      "type": "requirement",
+      "title": "Book a whole week",
+      "body": "As a member, I want to hold 7 future bookings at once, so that I can plan my week.",
+      "data": {
+       "story": {
+        "role": "member",
+        "want": "to hold 7 future bookings at once",
+        "benefit": "I can plan my week"
+       },
+       "priority": "must",
+       "acceptanceCriteria": [
+        {
+         "given": "a member holds 6 future bookings",
+         "when": "they book another hour",
+         "then": "the booking is accepted as the seventh"
+        }
+       ],
+       "edgeCases": []
+      }
+     },
+     "links": [
+      [
+       "FR-5",
+       "refines",
+       "F-1"
+      ],
+      [
+       "FR-5",
+       "implemented_by",
+       "API-2"
+      ],
+      [
+       "FR-5",
+       "delivered_by",
+       "TASK-2"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rooms-names",
+   "spec": "rooms",
+   "defect": "contradiction",
+   "description": "Members are to see who booked, against the privacy rule.",
+   "judges": [
+    "requirements",
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "SCR-1",
+     "NFR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "SCR-1",
+     "body": "Find a free hour and see which member took each other one.",
+     "data": {
+      "purpose": "Find a free hour and see which member took each other one.",
+      "elements": [
+       "date picker",
+       "rooms by hour with the member's name"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-retention",
+   "spec": "rooms",
+   "defect": "personal_data_no_rule",
+   "description": "Members' bookings are kept forever.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "ENT-1",
+     "NFR-1"
+    ],
+    "mentions": [
+     "retention"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "ENT-1",
+     "data": {
+      "retention": "Never deleted."
+     }
+    },
+    {
+     "op": "edit",
+     "card": "NFR-1",
+     "body": "Members see only that an hour is taken, never by whom.",
+     "data": {
+      "target": "Members see only that an hour is taken, never by whom."
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-open-cancel",
+   "spec": "rooms",
+   "defect": "personal_data_no_rule",
+   "description": "Anyone may cancel any booking.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "API-3"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "API-3",
+     "data": {
+      "auth": "Public, no sign-in"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-quote",
+   "spec": "rooms",
+   "defect": "quote_mismatch",
+   "description": "'Offices' became 'libraries'.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "librar"
+    ]
+   },
+   "changes": [
+    {
+     "op": "cell",
+     "row": "row1",
+     "cell": "audience",
+     "text": "Roomgrid is made for public libraries."
+    }
+   ]
+  },
+  {
+   "id": "rooms-invented",
+   "spec": "rooms",
+   "defect": "invented_product",
+   "description": "A product is described with a quote about something else.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "studyspot"
+    ]
+   },
+   "changes": [
+    {
+     "op": "row",
+     "row": {
+      "id": "row2",
+      "name": "Studyspot",
+      "kind": "product",
+      "source": "s3",
+      "cells": {
+       "whatItDoes": {
+        "text": "Studyspot books study rooms for hundreds of libraries.",
+        "quote": "Starter plan: $8 per month"
+       }
+      }
+     },
+     "check": {
+      "id": "k6",
+      "field": "what_it_does",
+      "statement": "Studyspot books study rooms for hundreds of libraries.",
+      "source": "s3",
+      "quote": "Starter plan: $8 per month",
+      "verdict": "SUPPORTS",
+      "row": "row2"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-competitor",
+   "spec": "rooms",
+   "defect": "competitor_only_opportunity",
+   "description": "The unmet need rests only on a rival's own comparison page.",
+   "judges": [
+    "scope",
+    "evidence"
+   ],
+   "expect": {
+    "cards": [
+     "D-1"
+    ],
+    "mentions": [
+     "competitor",
+     "vendor",
+     "rival",
+     "comparison page",
+     "to sell"
+    ]
+   },
+   "changes": [
+    {
+     "op": "source",
+     "source": "s2",
+     "pageKind": "vendor_comparison",
+     "url": "https://roomgrid.example/best-10-tools"
+    }
+   ]
+  },
+  {
+   "id": "rooms-plan",
+   "spec": "rooms",
+   "defect": "unrealistic_plan",
+   "description": "The work is several times what one volunteer has time for.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "TASK-1",
+     "TASK-2",
+     "TASK-3",
+     "TASK-4",
+     "TASK-5"
+    ],
+    "mentions": [
+     "deadline",
+     "does not fit",
+     "cannot fit",
+     "exceeds",
+     "unrealistic",
+     "too large",
+     "over budget",
+     "time budget"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "TASK-1",
+     "data": {
+      "hours": {
+       "low": 112,
+       "likely": 160,
+       "high": 256
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-2",
+     "data": {
+      "hours": {
+       "low": 112,
+       "likely": 160,
+       "high": 256
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-3",
+     "data": {
+      "hours": {
+       "low": 112,
+       "likely": 160,
+       "high": 256
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-4",
+     "data": {
+      "hours": {
+       "low": 112,
+       "likely": 160,
+       "high": 256
+      }
+     }
+    },
+    {
+     "op": "edit",
+     "card": "TASK-5",
+     "data": {
+      "hours": {
+       "low": 112,
+       "likely": 160,
+       "high": 256
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

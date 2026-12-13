@@ -77,6 +77,7 @@ specsoft-loop/
       api/projects/[id]/research/...             ✚     # rows of the comparison table, add by link
       api/projects/[id]/chat/route.ts            ✚     # GET history, POST message (streamed reply)
       api/projects/[id]/proposals/[proposalId]/route.ts ✚  # accept / reject
+      api/projects/[id]/judges/route.ts
       api/projects/[id]/export/route.ts          ✚
       projects/[id]/...           # pages (see 07-ui.md)
     components/                   # UI (card board, decision forms, matrix, chat panel, diff...)

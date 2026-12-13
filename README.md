@@ -51,7 +51,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M8. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M9. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -193,4 +193,25 @@ mark.
 
 With a local model the assistant sometimes returns nothing; the panel says so, and you can send
 the message again.
+
+## Trying the specification and the judges (steps 8 and 9)
+
+Step 8 needs step 7. An editor model smooths the wording of cards you have not confirmed, and code
+refuses any rewording that touches a number, card key, link, quote, or a word such as "not" or
+"must". The result is saved as a version. **Read the specification** shows its 15 sections,
+including the traceability matrix (requirement → design → task, holes in red), and can show it as
+Markdown.
+
+Step 9 gives that saved version to five judges at once: scope, requirements, design, evidence and
+build readiness. Each has its own prompt and model and never sees another's report. The panel shows
+what two or more of them raised, where they disagree, and each one's findings and scores. Changing
+the spec afterwards marks the round as out of date; run steps 8 and 9 again.
+
+The judge models are in `src/config/models.ts` and need keys from several providers. A judge
+without a key is reported as failed and the others still count. `MODEL_OVERRIDE` sends all five to
+one model, which works without keys but makes them less independent.
+
+To measure the judges on specs with one injected defect each, run `npm run eval:judges`. It calls
+the real models (140 calls for the whole set; `EVAL_LIMIT=4` or `EVAL_ASK=expected` runs less) and
+writes a report to `src/eval/report/`.
 

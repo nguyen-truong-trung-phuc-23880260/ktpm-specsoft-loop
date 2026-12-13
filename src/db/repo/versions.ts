@@ -1,14 +1,15 @@
 import { db } from '../client'
 import { diffSpecs } from '@/domain/diff'
-import type { DecisionData, ProposalData, ResearchData, SpecData } from '@/domain/render-spec'
+import { ProseEdit } from '@/domain/prose'
+import type { DecisionData, ProposalData, ResearchData, SpecCheck, SpecData } from '@/domain/render-spec'
 import { RephrasingRecord } from '@/domain/rephrase'
 import { CELL_KEYS } from '@/domain/research'
-import { cellWarnings } from '@/domain/web-page'
-import type { z } from 'zod'
+import { cellWarnings, PageKind } from '@/domain/web-page'
+import { z } from 'zod'
 import { Prisma } from '@/generated/prisma/client'
-import { DecisionAnswer, DecisionRequest, type CreateSnapshotInput } from '@/domain/schemas'
+import { DecisionAnswer, DecisionRequest, EvidenceVerdict, type CreateSnapshotInput } from '@/domain/schemas'
 import { ConflictError, NotFoundError } from './errors'
-import { toCard } from './cards'
+import { assertWorking, toCard } from './cards'
 import { listDecisions } from './decisions'
 import { getFeasibility } from './feasibility'
 import { research, type ResearchRowView } from '@/research/store'
@@ -60,6 +61,29 @@ async function proposalHistory(projectId: string, until: Date | null): Promise<P
   }))
 }
 
+/** Every evidence check of a version, of table cells and of statements on cards. */
+async function checkData(versionId: string): Promise<SpecCheck[]> {
+  const rows = await db().evidenceCheck.findMany({ where: { versionId }, include: { source: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] })
+  return rows.map((r) => ({
+    id: r.id,
+    cardId: r.cardId,
+    rowId: r.rowId,
+    field: r.field,
+    statement: r.statement,
+    quote: r.quote,
+    quoteFound: r.quoteFound,
+    verdict: EvidenceVerdict.parse(r.verdict),
+    url: r.source.url,
+    pageKind: PageKind.parse(r.source.pageKind),
+  }))
+}
+
+/** Replaces the editor's wording for the working version's spec. */
+export async function saveProse(versionId: string, edits: ProseEdit[]) {
+  await assertWorking(versionId)
+  await db().specVersion.update({ where: { id: versionId }, data: { prose: edits } })
+}
+
 /** Everything the renderer and the differ need for one version. */
 export async function loadSpecData(versionId: string): Promise<SpecData> {
   const version = await getVersion(versionId)
@@ -79,6 +103,8 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
   // A frozen version keeps the warnings it had, so it always renders the same text.
   const asOf = version.kind === 'working' ? new Date() : version.createdAt
   return {
+    checks: await checkData(versionId),
+    prose: z.array(ProseEdit).catch([]).parse(version.prose),
     research: rows.map((r) => researchData(r, asOf)),
     feasibility,
     cards: cards.map(toCard),
@@ -93,8 +119,8 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
 /**
  * Immutable copy of the working version. Rows keep their ids, so a later diff matches them.
  * The working version stays current and mutable. `kind: 'final'` also confirms the project.
- * Later milestones add the other version-scoped tables (judges...) to the copy list
- * below.
+ * A later version-scoped table (one with a `(version_id, id)` key) must be added to the copy list
+ * below. Judge rounds are not copied: they belong to the version they judged.
  */
 export async function createSnapshot(projectId: string, input: z.infer<typeof CreateSnapshotInput>, createdBy: 'system' | 'user') {
   return db().$transaction(async (tx) => {
@@ -114,6 +140,7 @@ export async function createSnapshot(projectId: string, input: z.infer<typeof Cr
         kind: input.kind,
         createdBy,
         summary: input.summary,
+        prose: working.prose as Prisma.InputJsonValue,
       },
     })
 

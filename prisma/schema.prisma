@@ -51,6 +51,7 @@ model SpecVersion {
   kind            String // working | snapshot | final
   createdBy       String   @map("created_by") // system | user
   summary         String   @default("")
+  prose           Json     @default("[]") // the editor's wording for the rendered spec (ProseEdit[])
   createdAt       DateTime @default(now()) @map("created_at")
 
   project        Project             @relation("ProjectVersions", fields: [projectId], references: [id], onDelete: Cascade)

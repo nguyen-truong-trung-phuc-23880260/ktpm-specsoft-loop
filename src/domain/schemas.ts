@@ -120,6 +120,7 @@ export type AnyDecisionAnswer = z.infer<typeof AnyDecisionAnswer>
 
 // Judges (see planning/05-agents-tools-judges.md)
 export const JudgeId = z.enum(['scope', 'requirements', 'design', 'evidence', 'readiness'])
+export type JudgeId = z.infer<typeof JudgeId>
 export const Finding = z.object({
   issue: z.string(),
   reason: z.string(),

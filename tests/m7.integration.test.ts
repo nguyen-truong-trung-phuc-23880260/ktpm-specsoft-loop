@@ -39,7 +39,7 @@ function script(s67Script: S67Script) {
 
 async function run(title: string) {
   const project = await createProject(userId, { title, ideaText: IDEA, resources: EXAMPLE })
-  const outcomes = await runAll(project.id, 'auto')
+  const outcomes = await runAll(project.id, 'auto', { stages: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'] })
   expect(outcomes.map((o) => `${o.status} ${o.error ?? ''}`.trim())).toEqual(Array(7).fill('success'))
   return { id: project.id, versionId: project.currentVersionId!, outcomes }
 }

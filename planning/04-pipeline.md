@@ -194,9 +194,18 @@ A workflow, not one agent, so each part can be tested and measured:
 
 ### S8. Assemble the spec (Step 8)
 
-Deterministic: `render-spec.ts` renders the 15 sections from the DB. An optional `editor` agent
-smooths the prose **without changing facts**: it edits text fields only; code rejects its output
-if a card key, number, link or quote was added or removed. Then create a **snapshot**.
+Deterministic: `render-spec.ts` renders the 15 sections from the DB. The `editor` agent smooths
+the prose **without changing facts**, in batches of 20 texts:
+
+- It works on the text of cards that are not `CONFIRMED` (requirements are built from their story
+  and are left as they are).
+- Code refuses an edit that adds or removes a card key, number, link, quote, amount of money, or a
+  word such as "not", "only", "must" or "may", that adds a vague word, or that changes the length
+  too much (`src/domain/prose.ts`).
+- The accepted wording is kept beside the version (`spec_versions.prose`). **No card changes.**
+- A failed editor call is noted; the spec is assembled all the same.
+
+Then create a **snapshot**.
 
 ### S9. Independent judges (Step 9)
 
@@ -211,6 +220,10 @@ createWorkflow({ id: 's9-judges', ... })
 - Each judge gets only the spec, its own rubric, and the rule-based results that belong to it. It
   never sees another judge's output.
 - `aggregateJudges` groups similar findings and computes consensus and disagreement. Details in `05`.
+- The judges read the newest **snapshot**, so the spec they judge can't change under them. The round
+  is stored on that version.
+- A judge that fails (no key, provider down) is reported as failed; the round stands on the others.
+  The stage fails only when no judge answers.
 
 ### S10. Revision loop (Step 10)
 

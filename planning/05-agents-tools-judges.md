@@ -178,24 +178,37 @@ rather than describing it; mention what else the change may affect.
 
 Each judge returns a `JudgeReport`: findings (issue, reason, severity MAJOR·MINOR·SUGGESTION,
 suggestion, targetCardIds) and scores. Rubrics have **anchored scales** (what a 3, 6 and 9 look
-like) in their prompt files.
+like) in their prompt files. A judge names cards by their keys; code turns them into ids. At most
+15 findings per judge are kept.
+
+| Judge | Scores (1 to 10) |
+|---|---|
+| Scope | clarity, completeness |
+| Requirements | clarity, completeness, consistency, testability |
+| Design | completeness, consistency, feasibility |
+| Evidence | support |
+| Build Readiness | clarity, completeness, consistency, feasibility, testability |
 
 ### Independence protocol
 
 - Run in parallel via `.foreach(runJudge, { concurrency: 5 })`; each call has its own model and
   prompt; no shared memory; inputs contain no other judge's output.
-- Present the spec in a neutral, deterministic rendering; leave out confidence scores and
-  "recommended" labels (they would steer the judge).
+- Present the spec in a neutral, deterministic rendering; leave out confidence scores, "recommended"
+  labels and who has confirmed or proposed a card (they would steer the judge). Evidence checks are
+  shown without the checker's reason.
 - Optional: run each judge twice with shuffled section order and keep only findings that appear
   in both (reduces position bias and noise).
 
 ### Aggregation (`aggregateJudges`)
 
-1. Cluster findings (same target cards + similar issue).
+1. Cluster findings by the words they share, rare words counting more, and the cards they name.
+   Every member of a cluster must be like every other, so different points are not chained together.
+   Grouping in code misses points that two judges put in very different words.
 2. **Consensus:** a cluster raised by ≥ 2 judges. **Disagreement:** one judge says MAJOR while
-   others are silent on the same target, or severity differs by 2 levels, or scores spread widely.
-3. Agreement statistics for the report: pairwise agreement on flagged cards; spread of readiness
-   scores per criterion; Krippendorff's alpha over repeated runs.
+   others are silent on the same target, or severity differs by 2 levels, or scores on a criterion
+   are 4 or more points apart.
+3. Agreement statistics for the report: pairwise agreement on flagged cards; spread of scores per
+   criterion; Krippendorff's alpha over repeated runs (evaluation, `06`).
 4. The output feeds S10: consensus first, then MAJOR disagreements (shown as "judges disagree",
    with both arguments), then grouped MINOR items.
 

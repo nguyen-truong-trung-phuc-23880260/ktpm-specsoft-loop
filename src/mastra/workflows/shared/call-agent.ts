@@ -8,7 +8,8 @@ import { stageData } from './stage-data'
 /** How many times the broken fields of one reply are asked for again. */
 const MAX_REPAIRS = 2
 
-type Call<S extends z.ZodType> = { role: ModelRole; prompt: string; schema: S; projectId: string; stage: string }
+/** Without a `projectId` (an evaluation run) no usage is recorded. */
+type Call<S extends z.ZodType> = { role: ModelRole; prompt: string; schema: S; projectId?: string; stage: string }
 
 /**
  * Calls an agent for structured output and records the tokens it used (usage_events), so the
@@ -61,6 +62,7 @@ async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>, unchecked =
   const stream = await agent.stream(call.prompt, { structuredOutput: { schema: call.schema, ...(unchecked && { jsonPromptInjection: true }) } })
   // A rejected reply used tokens too.
   const record = async () => {
+    if (!call.projectId) return
     const usage = await stream.usage
     await stageData().recordUsage({
       projectId: call.projectId,
