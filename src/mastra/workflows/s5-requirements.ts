@@ -1,7 +1,8 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { autoAnswer } from '@/domain/decisions'
-import { prioritizeQuestions } from '@/domain/question-priority'
+import { NO_BUDGET, prioritizeQuestions } from '@/domain/question-priority'
 import {
   checkRequirements,
   featurePriority,
@@ -31,6 +32,9 @@ import { batchDecisionStep } from './shared/batch-decision-step'
 import { callAgent, provenance } from './shared/call-agent'
 import { stageData, type NewIssueInput } from './shared/stage-data'
 import { StageInput } from './shared/stage-input'
+
+/** A3 asks everything instead of spending a budget. */
+const budget = () => (switches().askEverything ? NO_BUDGET : undefined)
 
 const STAGE = 's5'
 const SPEC_TYPES = new Set(['requirement', 'quality_requirement'])
@@ -229,7 +233,7 @@ const check = createStep({
     const specs = cards.filter((c) => SPEC_TYPES.has(c.type) && c.status !== 'MISSING')
     await writer?.custom({ type: 'data-progress', data: { message: 'Checking the requirements' } })
 
-    const findings = checkRequirements({ cards, links, idea: ctx.idea })
+    const findings = switches().skipRuleChecks ? [] : checkRequirements({ cards, links, idea: ctx.idea })
     const vague = findings.filter((f): f is VagueFinding => f.kind === 'vague').map((finding, i) => ({ id: `v${i + 1}`, finding }))
 
     let out: CheckerOutput = { issues: [], rewrites: [] }
@@ -331,6 +335,7 @@ const prioritize = createStep({
     const { asked, assumed } = prioritizeQuestions(
       questions.map((q) => ({ ...q, id: questionId(q.cardId), affectedCardIds: [] })),
       (id) => types.get(id),
+      budget(),
     )
     return { ctx, notes, issues, asked, assumed }
   },

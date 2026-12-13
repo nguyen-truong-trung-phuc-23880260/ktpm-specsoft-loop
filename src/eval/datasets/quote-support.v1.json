@@ -2,7 +2,7 @@
   "name": "quote-support-v1",
   "version": 1,
   "created": "2026-12-12",
-  "description": "Pairs of (statement, passage from a real product or documentation page) labelled for whether the passage supports the statement. Used to measure the support verifier (planning/05-agents-tools-judges.md, planning/06-evaluation.md). Pages read on 2026-12-12.",
+  "description": "Pairs of (statement, passage from a real product or documentation page) labelled for whether the passage supports the statement. Used to measure the support verifier (planning/05-agents-tools-judges.md, planning/06-evaluation.md). Pages read on 2026-12-12 and 2026-12-13.",
   "labels": {
     "SUPPORTS": "the passage says what the statement says",
     "PARTIAL": "part of the statement is supported; a detail, number, condition or the generality is not",
@@ -58,6 +58,108 @@
       "title": "Notification API India – SMS, WhatsApp & Email Notification Service",
       "url": "https://bulksmsind.in/notification-api.html",
       "text": "Yes. Transactional and service SMS in India must match a DLT-approved template."
+    },
+    {
+      "id": "osm-nominatim",
+      "title": "Nominatim Usage Policy (aka Geocoding Policy)",
+      "url": "https://operations.osmfoundation.org/policies/nominatim/",
+      "text": "the definition of heavy use may need to be modified in the future and you might have your access withdrawn.\n\nUse that is directly triggered by the end-user (for example, user searches for something) is ok, provided that your number of users is moderate."
+    },
+    {
+      "id": "osm-tiles",
+      "title": "Tile Usage Policy",
+      "url": "https://operations.osmfoundation.org/policies/tiles/",
+      "text": "Offline use is not permitted on tile.openstreetmap.org. Features such as “Download city/country for offline use” or “Save area for later” rely on prefetch/bulk downloading and are therefore prohibited.\n\nAvailability is best-effort: there is no SLA or guarantee."
+    },
+    {
+      "id": "letsencrypt-limits",
+      "title": "Rate Limits - Let's Encrypt",
+      "url": "https://letsencrypt.org/docs/rate-limits/",
+      "text": "Up to 50 certificates can be issued per registered domain (or IPv4 address, or IPv6 /64 range) every 7 days.\n\nUp to 10 accounts can be created from a single IP address every 3 hours.\n\nA single certificate can include up to 100 identifiers (DNS names or IP addresses) depending on the certificate profile selected."
+    },
+    {
+      "id": "cloudflare-workers-limits",
+      "title": "Limits · Cloudflare Workers docs",
+      "url": "https://developers.cloudflare.com/workers/platform/limits/",
+      "text": "Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC. When a Worker exceeds this limit, Cloudflare returns Error 1027.\n\nCPU time measures how long the CPU spends executing your Worker code. Waiting on network requests (such as fetch() calls, KV reads, or database queries) does not count toward CPU time."
+    },
+    {
+      "id": "mdn-push-api",
+      "title": "Push API - Web APIs | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Push_API",
+      "text": "For an app to receive push messages, it has to have an active service worker.\n\nThe Push API gives web applications the ability to receive messages pushed to them from a server, whether or not the web app is in the foreground, or even currently loaded, on a user agent.\n\nFirefox allows a limited number (quota) of push messages to be sent to an application, although Push messages that generate notifications are exempt from this limit. The limit is refreshed each time the site is visited. In Chrome there are no limits."
+    },
+    {
+      "id": "sqlite-when-to-use",
+      "title": "Appropriate Uses For SQLite",
+      "url": "https://www.sqlite.org/whentouse.html",
+      "text": "any site that gets fewer than 100K hits/day should work fine with SQLite.\n\nSQLite supports an unlimited number of simultaneous readers, but it will only allow one writer at any instant in time."
+    },
+    {
+      "id": "github-rate-limits",
+      "title": "Rate limits for the REST API - GitHub Docs",
+      "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "text": "The primary rate limit for unauthenticated requests is 60 requests per hour.\n\nNo more than 100 concurrent requests are allowed. This limit is shared across the REST API and GraphQL API."
+    },
+    {
+      "id": "resend-pricing",
+      "title": "Pricing · Resend",
+      "url": "https://resend.com/pricing",
+      "text": "Registered nonprofits can apply for 50% off paid plans at resend.com/nonprofits. We do not offer education pricing.\n\nThe API rate limit (requests per second) is set per team and is the same on every plan, so upgrading doesn't change it.\n\nthe Batch Email API sends up to 100 emails in one request, and each batch request counts as a single request against the limit."
+    },
+    {
+      "id": "supabase-pricing",
+      "title": "Pricing & Fees | Supabase",
+      "url": "https://supabase.com/pricing",
+      "text": "Free projects are paused after 1 week of inactivity. Limit of 2 active projects.\n\n500 MB database size\n\nDaily backups stored for 7 days\n7-day log retention"
+    },
+    {
+      "id": "uptimerobot-pricing",
+      "title": "Plans & Pricing | UptimeRobot",
+      "url": "https://uptimerobot.com/pricing/",
+      "text": "60-second monitoring interval\n\nGood for personal and commercial projects. No credit card required!"
+    },
+    {
+      "id": "render-free",
+      "title": "Deploy for Free – Render Docs",
+      "url": "https://render.com/docs/free",
+      "text": "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic.\n\nFree Render Postgres databases expire 30 days after creation. An expired Free database is inaccessible unless you upgrade it to a paid compute plan.\n\nFree web services can't send outbound network traffic on ports 25, 465, or 587, commonly used for SMTP.\n\nRender grants 750 Free instance hours to each workspace per calendar month\n\nPaid services can preserve local filesystem changes by attaching a persistent disk, but Free web services cannot."
+    },
+    {
+      "id": "ntfy-publish",
+      "title": "Sending messages - ntfy",
+      "url": "https://docs.ntfy.sh/publish/",
+      "text": "the max attachment size is 15 MB (with 100 MB total per visitor). Attachments expire after 3 hours\n\nthe minimum delay you can set is 10 seconds and the maximum delay is 3 days. This can be configured with the message-delay-limit option.\n\nthe topic is essentially a password, so pick\n\nThe daily limit for free users is 5 emails per visitor per day."
+    },
+    {
+      "id": "whisper-readme",
+      "title": "GitHub - openai/whisper: Robust Speech Recognition via Large-Scale Weak Supervision · GitHub",
+      "url": "https://github.com/openai/whisper",
+      "text": "There are six model sizes, four with English-only versions, offering speed and accuracy tradeoffs.\n\nthe turbo model is not trained for translation tasks. If you need to translate non-English speech into English, use one of the multilingual models\n\nIt also requires the command-line tool ffmpeg to be installed on your system"
+    },
+    {
+      "id": "postmark-pricing",
+      "title": "Postmark Pricing and Free Trial",
+      "url": "https://postmarkapp.com/pricing",
+      "text": "Everyone starts on our free Developer plan, which includes 100 emails every month. And it never expires or runs out.\n\nWe do not offer a tier between 100 emails/month (our free developer plan) and 10,000 emails/month.\n\nI was shocked to see Postmark open rates were an 11% improvement over SES in our test.\n\nOur fully managed dedicated IPs are available to customers sending 300,000 emails per month or more."
+    },
+    {
+      "id": "calcom-pricing",
+      "title": "Pricing | Cal.com",
+      "url": "https://cal.com/pricing",
+      "text": "Everything you could need for scheduling as an individual.\n\nFree for individuals, no credit card, no usage limits.\n\nListing is free, and the only fee is on a new client’s first completed booking.\n\nCompare our Free and Teams plans to see why Cal.com is the better choice."
+    },
+    {
+      "id": "neon-pricing",
+      "title": "Neon Pricing: Free Plan With 100 Projects, Typical Spend $15/Month",
+      "url": "https://neon.com/pricing",
+      "text": "when your database is idle, compute can scale down to zero, so you don't consume CU-hours while it's not running.\n\nEach CU allocates approximately 4 GB of RAM, along with associated CPU."
+    },
+    {
+      "id": "mdn-service-worker",
+      "title": "Service Worker API - Web APIs | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API",
+      "text": "Service workers are only available in secure contexts: this means that their document is served over HTTPS\n\nintercepting and modifying navigation and resource requests, and caching resources"
     }
   ],
   "items": [
@@ -219,6 +321,1110 @@
       "passage": "Yes. Transactional and service SMS in India must match a DLT-approved template.",
       "statement": "Bulk SMS India registers message templates free of charge.",
       "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-21",
+      "sourceId": "osm-nominatim",
+      "passage": "the definition of heavy use may need to be modified in the future and you might have your access withdrawn.",
+      "statement": "OpenStreetMap warns that what counts as heavy use may change and access may be withdrawn.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-22",
+      "sourceId": "osm-nominatim",
+      "passage": "the definition of heavy use may need to be modified in the future and you might have your access withdrawn.",
+      "statement": "The definition of heavy use has been changed and access has been withdrawn from commercial applications.",
+      "label": "CONTRADICTS",
+      "kind": "planned_as_existing"
+    },
+    {
+      "id": "qs-23",
+      "sourceId": "osm-nominatim",
+      "passage": "the definition of heavy use may need to be modified in the future and you might have your access withdrawn.",
+      "statement": "Commercial applications are given six months of notice before access is withdrawn.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-24",
+      "sourceId": "osm-nominatim",
+      "passage": "Use that is directly triggered by the end-user (for example, user searches for something) is ok, provided that your number of users is moderate.",
+      "statement": "With a moderate number of users, searches that the users start themselves are allowed on the public Nominatim server.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-25",
+      "sourceId": "osm-nominatim",
+      "passage": "Use that is directly triggered by the end-user (for example, user searches for something) is ok, provided that your number of users is moderate.",
+      "statement": "Any number of searches started by users is allowed on the public Nominatim server.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-26",
+      "sourceId": "osm-nominatim",
+      "passage": "Use that is directly triggered by the end-user (for example, user searches for something) is ok, provided that your number of users is moderate.",
+      "statement": "The public Nominatim server forbids searches that end users trigger.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-27",
+      "sourceId": "osm-tiles",
+      "passage": "Offline use is not permitted on tile.openstreetmap.org. Features such as “Download city/country for offline use” or “Save area for later” rely on prefetch/bulk downloading and are therefore prohibited.",
+      "statement": "Apps may not offer offline maps made from the tile.openstreetmap.org servers.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-28",
+      "sourceId": "osm-tiles",
+      "passage": "Offline use is not permitted on tile.openstreetmap.org. Features such as “Download city/country for offline use” or “Save area for later” rely on prefetch/bulk downloading and are therefore prohibited.",
+      "statement": "Apps may let users download a city from tile.openstreetmap.org for offline use.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-29",
+      "sourceId": "osm-tiles",
+      "passage": "Offline use is not permitted on tile.openstreetmap.org. Features such as “Download city/country for offline use” or “Save area for later” rely on prefetch/bulk downloading and are therefore prohibited.",
+      "statement": "No OpenStreetMap data may be used in offline maps from any provider.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-30",
+      "sourceId": "osm-tiles",
+      "passage": "Availability is best-effort: there is no SLA or guarantee.",
+      "statement": "The OpenStreetMap tile servers come with no guarantee of availability.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-31",
+      "sourceId": "osm-tiles",
+      "passage": "Availability is best-effort: there is no SLA or guarantee.",
+      "statement": "The OpenStreetMap tile servers guarantee 99.9% availability.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-32",
+      "sourceId": "osm-tiles",
+      "passage": "Availability is best-effort: there is no SLA or guarantee.",
+      "statement": "The tile servers are unavailable for several hours every month.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-33",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 50 certificates can be issued per registered domain (or IPv4 address, or IPv6 /64 range) every 7 days.",
+      "statement": "Let's Encrypt issues at most 50 certificates for one registered domain in 7 days.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-34",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 50 certificates can be issued per registered domain (or IPv4 address, or IPv6 /64 range) every 7 days.",
+      "statement": "Let's Encrypt issues at most 50 certificates for one registered domain per day.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-35",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 50 certificates can be issued per registered domain (or IPv4 address, or IPv6 /64 range) every 7 days.",
+      "statement": "Let's Encrypt limits certificates per domain and charges a fee for going over the limit.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-36",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 10 accounts can be created from a single IP address every 3 hours.",
+      "statement": "One IP address can register up to 10 Let’s Encrypt accounts every 3 hours.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-37",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 10 accounts can be created from a single IP address every 3 hours.",
+      "statement": "One IP address can register up to 100 Let’s Encrypt accounts every 3 hours.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-38",
+      "sourceId": "letsencrypt-limits",
+      "passage": "Up to 10 accounts can be created from a single IP address every 3 hours.",
+      "statement": "One IP address can register up to 10 accounts every 3 hours, and this limit can be raised on request.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-39",
+      "sourceId": "letsencrypt-limits",
+      "passage": "A single certificate can include up to 100 identifiers (DNS names or IP addresses) depending on the certificate profile selected.",
+      "statement": "Depending on the profile, one certificate can cover up to 100 names or IP addresses.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-40",
+      "sourceId": "letsencrypt-limits",
+      "passage": "A single certificate can include up to 100 identifiers (DNS names or IP addresses) depending on the certificate profile selected.",
+      "statement": "Every certificate profile allows 100 names or IP addresses in one certificate.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-41",
+      "sourceId": "letsencrypt-limits",
+      "passage": "A single certificate can include up to 100 identifiers (DNS names or IP addresses) depending on the certificate profile selected.",
+      "statement": "Certificates from Let’s Encrypt are valid for 100 days.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-42",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC. When a Worker exceeds this limit, Cloudflare returns Error 1027.",
+      "statement": "On the free Workers plan an account can serve 100,000 requests a day.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-43",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC. When a Worker exceeds this limit, Cloudflare returns Error 1027.",
+      "statement": "All Workers accounts, paid ones included, are limited to 100,000 requests a day.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-44",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC. When a Worker exceeds this limit, Cloudflare returns Error 1027.",
+      "statement": "The free plan’s daily request limit resets at midnight in the account’s local time zone.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-45",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC. When a Worker exceeds this limit, Cloudflare returns Error 1027.",
+      "statement": "A free account that reaches the limit is moved to the paid plan automatically.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-46",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "CPU time measures how long the CPU spends executing your Worker code. Waiting on network requests (such as fetch() calls, KV reads, or database queries) does not count toward CPU time.",
+      "statement": "Time a Worker spends waiting for a database query is not counted as CPU time.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-47",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "CPU time measures how long the CPU spends executing your Worker code. Waiting on network requests (such as fetch() calls, KV reads, or database queries) does not count toward CPU time.",
+      "statement": "Waiting for network requests counts toward a Worker’s CPU time.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-48",
+      "sourceId": "cloudflare-workers-limits",
+      "passage": "CPU time measures how long the CPU spends executing your Worker code. Waiting on network requests (such as fetch() calls, KV reads, or database queries) does not count toward CPU time.",
+      "statement": "Waiting on the network is free of any limit in a Worker.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-49",
+      "sourceId": "mdn-push-api",
+      "passage": "For an app to receive push messages, it has to have an active service worker.",
+      "statement": "A web app needs an active service worker to receive push messages.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-50",
+      "sourceId": "mdn-push-api",
+      "passage": "For an app to receive push messages, it has to have an active service worker.",
+      "statement": "A web app can receive push messages without a service worker.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-51",
+      "sourceId": "mdn-push-api",
+      "passage": "For an app to receive push messages, it has to have an active service worker.",
+      "statement": "A web app needs an active service worker and the user’s paid subscription to receive push messages.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-52",
+      "sourceId": "mdn-push-api",
+      "passage": "The Push API gives web applications the ability to receive messages pushed to them from a server, whether or not the web app is in the foreground, or even currently loaded, on a user agent.",
+      "statement": "With the Push API a server can reach a web app that is not currently open.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-53",
+      "sourceId": "mdn-push-api",
+      "passage": "The Push API gives web applications the ability to receive messages pushed to them from a server, whether or not the web app is in the foreground, or even currently loaded, on a user agent.",
+      "statement": "The Push API delivers messages only while the web app is in the foreground.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-54",
+      "sourceId": "mdn-push-api",
+      "passage": "The Push API gives web applications the ability to receive messages pushed to them from a server, whether or not the web app is in the foreground, or even currently loaded, on a user agent.",
+      "statement": "The Push API guarantees that every message arrives within a few seconds.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-55",
+      "sourceId": "mdn-push-api",
+      "passage": "Firefox allows a limited number (quota) of push messages to be sent to an application, although Push messages that generate notifications are exempt from this limit. The limit is refreshed each time the site is visited. In Chrome there are no limits.",
+      "statement": "In Firefox, push messages that show a notification do not count against the quota.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-56",
+      "sourceId": "mdn-push-api",
+      "passage": "Firefox allows a limited number (quota) of push messages to be sent to an application, although Push messages that generate notifications are exempt from this limit. The limit is refreshed each time the site is visited. In Chrome there are no limits.",
+      "statement": "Browsers put a quota on the push messages sent to an application.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-57",
+      "sourceId": "mdn-push-api",
+      "passage": "Firefox allows a limited number (quota) of push messages to be sent to an application, although Push messages that generate notifications are exempt from this limit. The limit is refreshed each time the site is visited. In Chrome there are no limits.",
+      "statement": "Chrome limits the number of push messages an application can receive.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-58",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "any site that gets fewer than 100K hits/day should work fine with SQLite.",
+      "statement": "SQLite is expected to be enough for a website with fewer than 100,000 hits a day.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-59",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "any site that gets fewer than 100K hits/day should work fine with SQLite.",
+      "statement": "SQLite cannot handle a website with more than 100,000 hits a day.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-60",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "any site that gets fewer than 100K hits/day should work fine with SQLite.",
+      "statement": "SQLite should work fine for any website.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-61",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "SQLite supports an unlimited number of simultaneous readers, but it will only allow one writer at any instant in time.",
+      "statement": "SQLite lets many readers work at once but only one writer at a time.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-62",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "SQLite supports an unlimited number of simultaneous readers, but it will only allow one writer at any instant in time.",
+      "statement": "SQLite lets many writers write at the same instant.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-63",
+      "sourceId": "sqlite-when-to-use",
+      "passage": "SQLite supports an unlimited number of simultaneous readers, but it will only allow one writer at any instant in time.",
+      "statement": "SQLite allows one writer at a time, so writes usually take several seconds.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-64",
+      "sourceId": "github-rate-limits",
+      "passage": "The primary rate limit for unauthenticated requests is 60 requests per hour.",
+      "statement": "Without signing in, the GitHub REST API allows 60 requests an hour.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-65",
+      "sourceId": "github-rate-limits",
+      "passage": "The primary rate limit for unauthenticated requests is 60 requests per hour.",
+      "statement": "Without signing in, the GitHub REST API allows 5,000 requests an hour.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-66",
+      "sourceId": "github-rate-limits",
+      "passage": "The primary rate limit for unauthenticated requests is 60 requests per hour.",
+      "statement": "Every request to the GitHub REST API is limited to 60 an hour.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-67",
+      "sourceId": "github-rate-limits",
+      "passage": "No more than 100 concurrent requests are allowed. This limit is shared across the REST API and GraphQL API.",
+      "statement": "GitHub allows at most 100 requests at the same time, counted over both of its APIs together.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-68",
+      "sourceId": "github-rate-limits",
+      "passage": "No more than 100 concurrent requests are allowed. This limit is shared across the REST API and GraphQL API.",
+      "statement": "GitHub allows 100 concurrent requests to the REST API and another 100 to the GraphQL API.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-69",
+      "sourceId": "github-rate-limits",
+      "passage": "No more than 100 concurrent requests are allowed. This limit is shared across the REST API and GraphQL API.",
+      "statement": "GitHub blocks an account for a day after it exceeds 100 concurrent requests.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-70",
+      "sourceId": "resend-pricing",
+      "passage": "Registered nonprofits can apply for 50% off paid plans at resend.com/nonprofits. We do not offer education pricing.",
+      "statement": "Registered nonprofits can apply for half price on Resend’s paid plans.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-71",
+      "sourceId": "resend-pricing",
+      "passage": "Registered nonprofits can apply for 50% off paid plans at resend.com/nonprofits. We do not offer education pricing.",
+      "statement": "Nonprofits and schools can apply for half price on Resend’s paid plans.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-72",
+      "sourceId": "resend-pricing",
+      "passage": "Registered nonprofits can apply for 50% off paid plans at resend.com/nonprofits. We do not offer education pricing.",
+      "statement": "Resend offers a discounted price for education.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-73",
+      "sourceId": "resend-pricing",
+      "passage": "Registered nonprofits can apply for 50% off paid plans at resend.com/nonprofits. We do not offer education pricing.",
+      "statement": "Resend gives registered nonprofits its paid plans free.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-74",
+      "sourceId": "resend-pricing",
+      "passage": "The API rate limit (requests per second) is set per team and is the same on every plan, so upgrading doesn't change it.",
+      "statement": "Upgrading the Resend plan does not raise the API rate limit.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-75",
+      "sourceId": "resend-pricing",
+      "passage": "The API rate limit (requests per second) is set per team and is the same on every plan, so upgrading doesn't change it.",
+      "statement": "Paid Resend plans allow more API requests per second than the free plan.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-76",
+      "sourceId": "resend-pricing",
+      "passage": "The API rate limit (requests per second) is set per team and is the same on every plan, so upgrading doesn't change it.",
+      "statement": "Resend’s API rate limit is 2 requests per second on every plan.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-77",
+      "sourceId": "resend-pricing",
+      "passage": "the Batch Email API sends up to 100 emails in one request, and each batch request counts as a single request against the limit.",
+      "statement": "One Resend batch request can send up to 100 emails.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-78",
+      "sourceId": "resend-pricing",
+      "passage": "the Batch Email API sends up to 100 emails in one request, and each batch request counts as a single request against the limit.",
+      "statement": "One Resend batch request can send up to 1,000 emails.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-79",
+      "sourceId": "resend-pricing",
+      "passage": "the Batch Email API sends up to 100 emails in one request, and each batch request counts as a single request against the limit.",
+      "statement": "Batch requests do not count against Resend’s rate limit.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-80",
+      "sourceId": "supabase-pricing",
+      "passage": "Free projects are paused after 1 week of inactivity. Limit of 2 active projects.",
+      "statement": "A free Supabase project is paused after a week without activity.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-81",
+      "sourceId": "supabase-pricing",
+      "passage": "Free projects are paused after 1 week of inactivity. Limit of 2 active projects.",
+      "statement": "A free Supabase project is deleted after a week without activity.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-82",
+      "sourceId": "supabase-pricing",
+      "passage": "Free projects are paused after 1 week of inactivity. Limit of 2 active projects.",
+      "statement": "Supabase projects are paused after a week of inactivity.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-83",
+      "sourceId": "supabase-pricing",
+      "passage": "Free projects are paused after 1 week of inactivity. Limit of 2 active projects.",
+      "statement": "A paused free project takes a few minutes to start again.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-84",
+      "sourceId": "supabase-pricing",
+      "passage": "500 MB database size",
+      "statement": "The free Supabase plan includes a database of up to 500 MB.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-85",
+      "sourceId": "supabase-pricing",
+      "passage": "500 MB database size",
+      "statement": "A database size of 500 MB is listed.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-86",
+      "sourceId": "supabase-pricing",
+      "passage": "Daily backups stored for 7 days\n7-day log retention",
+      "statement": "Backups are made daily and kept for 7 days.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-87",
+      "sourceId": "supabase-pricing",
+      "passage": "Daily backups stored for 7 days\n7-day log retention",
+      "statement": "Backups are made daily and kept for 30 days.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-88",
+      "sourceId": "supabase-pricing",
+      "passage": "Daily backups stored for 7 days\n7-day log retention",
+      "statement": "Every Supabase plan, the free one included, has daily backups kept for 7 days.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-89",
+      "sourceId": "uptimerobot-pricing",
+      "passage": "60-second monitoring interval",
+      "statement": "A monitoring interval of 60 seconds is offered.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-90",
+      "sourceId": "uptimerobot-pricing",
+      "passage": "60-second monitoring interval",
+      "statement": "The free UptimeRobot plan checks every 60 seconds.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-91",
+      "sourceId": "uptimerobot-pricing",
+      "passage": "Good for personal and commercial projects. No credit card required!",
+      "statement": "UptimeRobot says this plan may be used for commercial projects and needs no credit card.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-92",
+      "sourceId": "uptimerobot-pricing",
+      "passage": "Good for personal and commercial projects. No credit card required!",
+      "statement": "UptimeRobot says this plan is for personal projects only.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-93",
+      "sourceId": "uptimerobot-pricing",
+      "passage": "Good for personal and commercial projects. No credit card required!",
+      "statement": "No UptimeRobot plan requires a credit card.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-94",
+      "sourceId": "render-free",
+      "passage": "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic.",
+      "statement": "A free web service on Render is stopped after 15 minutes without traffic.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-95",
+      "sourceId": "render-free",
+      "passage": "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic.",
+      "statement": "A free web service on Render is stopped after an hour without traffic.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-96",
+      "sourceId": "render-free",
+      "passage": "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic.",
+      "statement": "Render stops every web service after 15 minutes without traffic.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-97",
+      "sourceId": "render-free",
+      "passage": "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic.",
+      "statement": "A stopped free service is billed at a reduced rate.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-98",
+      "sourceId": "render-free",
+      "passage": "Free Render Postgres databases expire 30 days after creation. An expired Free database is inaccessible unless you upgrade it to a paid compute plan.",
+      "statement": "A free Postgres database on Render stops working 30 days after it is created unless it is upgraded.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-99",
+      "sourceId": "render-free",
+      "passage": "Free Render Postgres databases expire 30 days after creation. An expired Free database is inaccessible unless you upgrade it to a paid compute plan.",
+      "statement": "A free Postgres database on Render can be used without any time limit.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-100",
+      "sourceId": "render-free",
+      "passage": "Free Render Postgres databases expire 30 days after creation. An expired Free database is inaccessible unless you upgrade it to a paid compute plan.",
+      "statement": "All Render Postgres databases expire 30 days after creation.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-101",
+      "sourceId": "render-free",
+      "passage": "Free web services can't send outbound network traffic on ports 25, 465, or 587, commonly used for SMTP.",
+      "statement": "A free web service on Render cannot send mail over the usual SMTP ports.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-102",
+      "sourceId": "render-free",
+      "passage": "Free web services can't send outbound network traffic on ports 25, 465, or 587, commonly used for SMTP.",
+      "statement": "A free web service on Render cannot send email in any way.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-103",
+      "sourceId": "render-free",
+      "passage": "Free web services can't send outbound network traffic on ports 25, 465, or 587, commonly used for SMTP.",
+      "statement": "A free web service on Render can send mail through port 587.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-104",
+      "sourceId": "render-free",
+      "passage": "Render grants 750 Free instance hours to each workspace per calendar month",
+      "statement": "Each Render workspace gets 750 free instance hours a month.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-105",
+      "sourceId": "render-free",
+      "passage": "Render grants 750 Free instance hours to each workspace per calendar month",
+      "statement": "Each free web service gets its own 750 instance hours a month.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-106",
+      "sourceId": "render-free",
+      "passage": "Render grants 750 Free instance hours to each workspace per calendar month",
+      "statement": "Unused free instance hours are added to the next month.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-107",
+      "sourceId": "render-free",
+      "passage": "Paid services can preserve local filesystem changes by attaching a persistent disk, but Free web services cannot.",
+      "statement": "A persistent disk can be attached to paid Render services but not to free ones.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-108",
+      "sourceId": "render-free",
+      "passage": "Paid services can preserve local filesystem changes by attaching a persistent disk, but Free web services cannot.",
+      "statement": "Any Render web service can attach a persistent disk.",
+      "label": "CONTRADICTS",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-109",
+      "sourceId": "ntfy-publish",
+      "passage": "the max attachment size is 15 MB (with 100 MB total per visitor). Attachments expire after 3 hours",
+      "statement": "By default ntfy.sh accepts attachments up to 15 MB and keeps them for 3 hours.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-110",
+      "sourceId": "ntfy-publish",
+      "passage": "the max attachment size is 15 MB (with 100 MB total per visitor). Attachments expire after 3 hours",
+      "statement": "By default ntfy.sh keeps attachments for 3 days.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-111",
+      "sourceId": "ntfy-publish",
+      "passage": "the max attachment size is 15 MB (with 100 MB total per visitor). Attachments expire after 3 hours",
+      "statement": "ntfy servers always limit attachments to 15 MB.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-112",
+      "sourceId": "ntfy-publish",
+      "passage": "the minimum delay you can set is 10 seconds and the maximum delay is 3 days. This can be configured with the message-delay-limit option.",
+      "statement": "As configured by default, an ntfy message can be scheduled at most 3 days ahead.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-113",
+      "sourceId": "ntfy-publish",
+      "passage": "the minimum delay you can set is 10 seconds and the maximum delay is 3 days. This can be configured with the message-delay-limit option.",
+      "statement": "An ntfy message can be scheduled up to 30 days ahead by default.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-114",
+      "sourceId": "ntfy-publish",
+      "passage": "the minimum delay you can set is 10 seconds and the maximum delay is 3 days. This can be configured with the message-delay-limit option.",
+      "statement": "Scheduled ntfy messages are delivered at exactly the second requested.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-115",
+      "sourceId": "ntfy-publish",
+      "passage": "the topic is essentially a password, so pick",
+      "statement": "The ntfy documentation likens a topic name to a password.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-116",
+      "sourceId": "ntfy-publish",
+      "passage": "the topic is essentially a password, so pick",
+      "statement": "ntfy topics are protected by a password that the server checks.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-117",
+      "sourceId": "ntfy-publish",
+      "passage": "The daily limit for free users is 5 emails per visitor per day.",
+      "statement": "Free users of ntfy.sh can send 5 email notifications a day.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-118",
+      "sourceId": "ntfy-publish",
+      "passage": "The daily limit for free users is 5 emails per visitor per day.",
+      "statement": "Free users of ntfy.sh can send 50 email notifications a day.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-119",
+      "sourceId": "ntfy-publish",
+      "passage": "The daily limit for free users is 5 emails per visitor per day.",
+      "statement": "ntfy limits every user, paying ones included, to 5 emails a day.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-120",
+      "sourceId": "whisper-readme",
+      "passage": "There are six model sizes, four with English-only versions, offering speed and accuracy tradeoffs.",
+      "statement": "Whisper comes in six model sizes, four of which also have an English-only version.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-121",
+      "sourceId": "whisper-readme",
+      "passage": "There are six model sizes, four with English-only versions, offering speed and accuracy tradeoffs.",
+      "statement": "All six Whisper model sizes have an English-only version.",
+      "label": "CONTRADICTS",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-122",
+      "sourceId": "whisper-readme",
+      "passage": "There are six model sizes, four with English-only versions, offering speed and accuracy tradeoffs.",
+      "statement": "The six Whisper models can each be used through a paid API.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-123",
+      "sourceId": "whisper-readme",
+      "passage": "the turbo model is not trained for translation tasks. If you need to translate non-English speech into English, use one of the multilingual models",
+      "statement": "Whisper’s turbo model should not be used to translate speech into English.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-124",
+      "sourceId": "whisper-readme",
+      "passage": "the turbo model is not trained for translation tasks. If you need to translate non-English speech into English, use one of the multilingual models",
+      "statement": "Whisper’s turbo model is the recommended one for translating speech into English.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-125",
+      "sourceId": "whisper-readme",
+      "passage": "the turbo model is not trained for translation tasks. If you need to translate non-English speech into English, use one of the multilingual models",
+      "statement": "Whisper’s multilingual models translate English speech into other languages.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-126",
+      "sourceId": "whisper-readme",
+      "passage": "It also requires the command-line tool ffmpeg to be installed on your system",
+      "statement": "Running Whisper needs ffmpeg to be installed.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-127",
+      "sourceId": "whisper-readme",
+      "passage": "It also requires the command-line tool ffmpeg to be installed on your system",
+      "statement": "Whisper needs ffmpeg and a graphics card to be installed.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-128",
+      "sourceId": "postmark-pricing",
+      "passage": "Everyone starts on our free Developer plan, which includes 100 emails every month. And it never expires or runs out.",
+      "statement": "Postmark’s free Developer plan includes 100 emails a month and does not expire.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-129",
+      "sourceId": "postmark-pricing",
+      "passage": "Everyone starts on our free Developer plan, which includes 100 emails every month. And it never expires or runs out.",
+      "statement": "Postmark’s free Developer plan includes 1,000 emails a month.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-130",
+      "sourceId": "postmark-pricing",
+      "passage": "Everyone starts on our free Developer plan, which includes 100 emails every month. And it never expires or runs out.",
+      "statement": "Postmark’s free plan is a trial that ends after 30 days.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-131",
+      "sourceId": "postmark-pricing",
+      "passage": "We do not offer a tier between 100 emails/month (our free developer plan) and 10,000 emails/month.",
+      "statement": "Postmark has no plan between 100 and 10,000 emails a month.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-132",
+      "sourceId": "postmark-pricing",
+      "passage": "We do not offer a tier between 100 emails/month (our free developer plan) and 10,000 emails/month.",
+      "statement": "Postmark offers a plan of 1,000 emails a month.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-133",
+      "sourceId": "postmark-pricing",
+      "passage": "I was shocked to see Postmark open rates were an 11% improvement over SES in our test.",
+      "statement": "One customer quoted by Postmark says its open rates beat SES by 11% in their test.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-134",
+      "sourceId": "postmark-pricing",
+      "passage": "I was shocked to see Postmark open rates were an 11% improvement over SES in our test.",
+      "statement": "Postmark’s open rates are 11% better than those of Amazon SES for every sender.",
+      "label": "PARTIAL",
+      "kind": "rival_claim"
+    },
+    {
+      "id": "qs-135",
+      "sourceId": "postmark-pricing",
+      "passage": "I was shocked to see Postmark open rates were an 11% improvement over SES in our test.",
+      "statement": "Amazon SES delivers no more than 89% of emails.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "rival_claim"
+    },
+    {
+      "id": "qs-136",
+      "sourceId": "postmark-pricing",
+      "passage": "Our fully managed dedicated IPs are available to customers sending 300,000 emails per month or more.",
+      "statement": "A dedicated IP at Postmark needs a volume of at least 300,000 emails a month.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-137",
+      "sourceId": "postmark-pricing",
+      "passage": "Our fully managed dedicated IPs are available to customers sending 300,000 emails per month or more.",
+      "statement": "Every Postmark customer can get a dedicated IP.",
+      "label": "CONTRADICTS",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-138",
+      "sourceId": "calcom-pricing",
+      "passage": "Everything you could need for scheduling as an individual.",
+      "statement": "Cal.com says its individual plan has everything one person needs for scheduling.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-139",
+      "sourceId": "calcom-pricing",
+      "passage": "Everything you could need for scheduling as an individual.",
+      "statement": "Cal.com says its individual plan has everything a team needs for scheduling.",
+      "label": "CONTRADICTS",
+      "kind": "wrong_detail"
+    },
+    {
+      "id": "qs-140",
+      "sourceId": "calcom-pricing",
+      "passage": "Free for individuals, no credit card, no usage limits.",
+      "statement": "Cal.com is free for one person, without a credit card or usage limits.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-141",
+      "sourceId": "calcom-pricing",
+      "passage": "Free for individuals, no credit card, no usage limits.",
+      "statement": "Cal.com is free for everyone, teams included.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-142",
+      "sourceId": "calcom-pricing",
+      "passage": "Free for individuals, no credit card, no usage limits.",
+      "statement": "Cal.com charges individuals after 100 bookings.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-143",
+      "sourceId": "calcom-pricing",
+      "passage": "Listing is free, and the only fee is on a new client’s first completed booking.",
+      "statement": "Listing on Cal.com’s Discover costs nothing; a fee applies to a new client’s first completed booking.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-144",
+      "sourceId": "calcom-pricing",
+      "passage": "Listing is free, and the only fee is on a new client’s first completed booking.",
+      "statement": "Cal.com takes a fee on every booking made through Discover.",
+      "label": "CONTRADICTS",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-145",
+      "sourceId": "calcom-pricing",
+      "passage": "Listing is free, and the only fee is on a new client’s first completed booking.",
+      "statement": "The Discover fee is 5% of the booking price.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-146",
+      "sourceId": "calcom-pricing",
+      "passage": "Compare our Free and Teams plans to see why Cal.com is the better choice.",
+      "statement": "Cal.com claims to be the better choice.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-147",
+      "sourceId": "calcom-pricing",
+      "passage": "Compare our Free and Teams plans to see why Cal.com is the better choice.",
+      "statement": "Cal.com is a better scheduling product than its competitors.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "rival_claim"
+    },
+    {
+      "id": "qs-148",
+      "sourceId": "neon-pricing",
+      "passage": "when your database is idle, compute can scale down to zero, so you don't consume CU-hours while it's not running.",
+      "statement": "An idle Neon database can scale to zero and then uses no compute hours.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-149",
+      "sourceId": "neon-pricing",
+      "passage": "when your database is idle, compute can scale down to zero, so you don't consume CU-hours while it's not running.",
+      "statement": "A Neon database is billed for compute also while it is scaled to zero.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-150",
+      "sourceId": "neon-pricing",
+      "passage": "when your database is idle, compute can scale down to zero, so you don't consume CU-hours while it's not running.",
+      "statement": "An idle Neon database costs nothing at all, storage included.",
+      "label": "PARTIAL",
+      "kind": "some_to_all"
+    },
+    {
+      "id": "qs-151",
+      "sourceId": "neon-pricing",
+      "passage": "Each CU allocates approximately 4 GB of RAM, along with associated CPU.",
+      "statement": "One Neon compute unit comes with about 4 GB of RAM.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-152",
+      "sourceId": "neon-pricing",
+      "passage": "Each CU allocates approximately 4 GB of RAM, along with associated CPU.",
+      "statement": "One Neon compute unit comes with about 8 GB of RAM.",
+      "label": "CONTRADICTS",
+      "kind": "changed_price_or_limit"
+    },
+    {
+      "id": "qs-153",
+      "sourceId": "neon-pricing",
+      "passage": "Each CU allocates approximately 4 GB of RAM, along with associated CPU.",
+      "statement": "One Neon compute unit comes with 4 GB of RAM and 100 GB of disk.",
+      "label": "PARTIAL",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-154",
+      "sourceId": "mdn-service-worker",
+      "passage": "Service workers are only available in secure contexts: this means that their document is served over HTTPS",
+      "statement": "A page must be served securely, over HTTPS, to use a service worker.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-155",
+      "sourceId": "mdn-service-worker",
+      "passage": "Service workers are only available in secure contexts: this means that their document is served over HTTPS",
+      "statement": "Service workers work on pages served over plain HTTP anywhere on the web.",
+      "label": "CONTRADICTS",
+      "kind": "negated"
+    },
+    {
+      "id": "qs-156",
+      "sourceId": "mdn-service-worker",
+      "passage": "Service workers are only available in secure contexts: this means that their document is served over HTTPS",
+      "statement": "Only paid browsers support service workers.",
+      "label": "NOT_ENOUGH_INFO",
+      "kind": "added_claim"
+    },
+    {
+      "id": "qs-157",
+      "sourceId": "mdn-service-worker",
+      "passage": "intercepting and modifying navigation and resource requests, and caching resources",
+      "statement": "A service worker can intercept requests and cache resources.",
+      "label": "SUPPORTS",
+      "kind": "faithful"
+    },
+    {
+      "id": "qs-158",
+      "sourceId": "mdn-service-worker",
+      "passage": "intercepting and modifying navigation and resource requests, and caching resources",
+      "statement": "A service worker can intercept requests and write to the device’s file system.",
+      "label": "PARTIAL",
       "kind": "added_claim"
     }
   ]

@@ -188,7 +188,7 @@ describe.skipIf(!available)('orchestrator and decision routes (needs Postgres)',
     expect(runs.every((r) => r.ok)).toBe(true)
     expect(runs.every((r) => r.decisions.byActor['simulated-user'] === 1)).toBe(true)
     // Each simulated user saw its own hidden profile, and nobody else's.
-    expect(seen).toHaveLength(5)
+    expect(seen).toHaveLength(loadUseCases().length)
     loadUseCases().forEach((u, i) => {
       expect(seen[i]).toContain(JSON.stringify(u.profile).slice(1, 40))
     })

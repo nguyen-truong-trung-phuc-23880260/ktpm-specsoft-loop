@@ -1,5 +1,6 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { JUDGES, aggregateJudges } from '@/domain/judges'
 import { JudgeRun, JudgeTask, judgeTasks, runJudgeTask } from './shared/judging'
 import { specStore } from './shared/spec-store'
@@ -26,8 +27,9 @@ const prepare = createStep({
   execute: async ({ inputData, writer }) => {
     const snapshot = await specStore().latestSnapshot(inputData.projectId)
     if (!snapshot) throw new Error('There is no saved specification to judge. Run step 8 first.')
-    await writer?.custom({ type: 'data-progress', data: { message: `${JUDGES.length} judges are reading version ${snapshot.number}, each on its own` } })
-    return judgeTasks(inputData.projectId, snapshot, JUDGES)
+    const judges = switches().judges ?? JUDGES
+    await writer?.custom({ type: 'data-progress', data: { message: `${judges.length} judges are reading version ${snapshot.number}, each on its own` } })
+    return judgeTasks(inputData.projectId, snapshot, judges)
   },
 })
 

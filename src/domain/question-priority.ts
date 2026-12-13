@@ -12,6 +12,9 @@ export const QUESTION_BUDGET = {
   threshold: 1.5,
 } as const
 
+/** Every question is asked: the evaluation measures what the budget saves against this. */
+export const NO_BUDGET = { max: Number.MAX_SAFE_INTEGER, threshold: 0 }
+
 /** How much a card weighs when it depends on the answer: what the app is for counts most. */
 const IMPACT_WEIGHT: Record<CardType, number> = {
   problem: 3,

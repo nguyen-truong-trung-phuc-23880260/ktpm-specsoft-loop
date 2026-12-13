@@ -18,7 +18,9 @@ export const databaseHttpCache: HttpCache = {
   async get(key) {
     const row = await db().sourceCache.findUnique({ where: { key: cacheKey(key) } })
     const payload = row?.payload as { status: number; body: string; until: number } | undefined
-    return payload && payload.until > Date.now() ? { status: payload.status, body: payload.body } : undefined
+    // An evaluation reads each page once: all variants see the same text, however long the run takes.
+    const fresh = payload && (payload.until > Date.now() || !!process.env.WEB_CACHE_KEEP)
+    return fresh ? { status: payload.status, body: payload.body } : undefined
   },
   async set(key, value, ttlMs) {
     const payload = { ...value, until: Date.now() + ttlMs } as unknown as Prisma.InputJsonValue

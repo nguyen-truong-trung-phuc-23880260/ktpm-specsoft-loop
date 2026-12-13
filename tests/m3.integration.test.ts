@@ -181,7 +181,7 @@ describe.skipIf(!available)('M3: S1 Rephrase + S2 Decompose against Postgres (sc
   it('every use case runs S1 and S2 unattended in auto mode, and the system confirms nothing', async () => {
     script()
     const runs = await runAllUseCases({ mode: 'auto', userId, stages: ['s1', 's2'] })
-    expect(runs).toHaveLength(5)
+    expect(runs).toHaveLength(loadUseCases().length)
     expect(runs.every((r) => r.ok && r.outcomes.map((o) => o.status).join() === 'success,success')).toBe(true)
     for (const run of runs) {
       const project = await getProject(run.projectId)

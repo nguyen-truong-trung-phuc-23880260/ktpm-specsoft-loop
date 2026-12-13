@@ -84,7 +84,7 @@ specsoft-loop/
     components/                   # UI (card board, decision forms, matrix, chat panel, diff...)
     config/
       models.ts                   # every model ID in one place
-      pricing.ts                  ✚ # token prices, default unit prices for running costs
+      pricing.ts                    # token prices, default unit prices for running costs
     db/
       client.ts                   # Prisma client
       repo/*.ts                   # load/save helpers used by workflows and routes
@@ -112,12 +112,14 @@ specsoft-loop/
       workflows/
         shared/*.ts               # decision steps, callAgent, stage data
         s1-rephrase.ts ... s10-revise.ts
-        baselines/*.ts            ✚ # baseline pipelines for evaluation
-      scorers/*.ts                ✚
+        baselines/*.ts              # baseline pipelines for evaluation
+      scorers/*.ts
     eval/
       datasets/*.json             # use cases + hidden user profiles, seeded-defect specs, quote pairs
       run-experiments.ts
-      report/                     ✚ # generated evaluation report
+      variants.ts, experiments.ts, measure.ts, report.ts
+      live/*.eval.ts              # evaluation runs against real models
+      report/                       # generated evaluation report
   tests/                          # vitest; scripted-model integration tests
   docs/architecture.md            ✚ # deliverable (derive from this plan)
 ```

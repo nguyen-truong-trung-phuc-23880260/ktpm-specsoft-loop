@@ -47,6 +47,32 @@ export async function callAgent<S extends z.ZodType>(agent: Agent, call: Call<S>
   throw new Error(`${agent.name} gave a reply that does not match the required format. ${problems.join('; ')}`)
 }
 
+/**
+ * A reply in free text (the two baselines write a whole spec that way), streamed like the others
+ * and recorded the same way.
+ */
+export async function callText(agent: Agent, call: Omit<Call<z.ZodType>, 'schema'>): Promise<string> {
+  const started = Date.now()
+  const stream = await agent.stream(call.prompt)
+  const res = await stream.getFullOutput()
+  if (res.error) throw res.error
+  await recordCall(call, await stream.usage, started).catch((e) => console.error('Could not record usage:', e))
+  if (!res.text.trim()) throw new Error(`${agent.name} gave an empty reply.`)
+  return res.text.trim()
+}
+
+async function recordCall(call: Omit<Call<z.ZodType>, 'schema' | 'prompt'>, usage: { inputTokens?: number; outputTokens?: number } | undefined, started: number) {
+  if (!call.projectId) return
+  await stageData().recordUsage({
+    projectId: call.projectId,
+    stage: call.stage,
+    model: modelLabel(call.role),
+    inputTokens: usage?.inputTokens ?? 0,
+    outputTokens: usage?.outputTokens ?? 0,
+    latencyMs: Date.now() - started,
+  })
+}
+
 type Reply<T> = { ok: true; object: T } | { ok: false; text: string; problem: string; withheld?: boolean }
 
 /**
@@ -61,18 +87,7 @@ async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>, unchecked =
   // `jsonPromptInjection` puts the format in the prompt instead of asking the server to enforce it.
   const stream = await agent.stream(call.prompt, { structuredOutput: { schema: call.schema, ...(unchecked && { jsonPromptInjection: true }) } })
   // A rejected reply used tokens too.
-  const record = async () => {
-    if (!call.projectId) return
-    const usage = await stream.usage
-    await stageData().recordUsage({
-      projectId: call.projectId,
-      stage: call.stage,
-      model: modelLabel(call.role),
-      inputTokens: usage?.inputTokens ?? 0,
-      outputTokens: usage?.outputTokens ?? 0,
-      latencyMs: Date.now() - started,
-    })
-  }
+  const record = async () => recordCall(call, await stream.usage, started)
   try {
     const res = await stream.getFullOutput()
     if (res.error) throw res.error

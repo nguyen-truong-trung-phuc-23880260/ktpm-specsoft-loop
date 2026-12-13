@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { CardData, type Statement } from '@/domain/card-data'
 import { autoAnswer } from '@/domain/decisions'
 import {
@@ -17,7 +18,7 @@ import {
   type FixAction,
 } from '@/domain/design'
 import { DESIGN_TYPES, checkDesign, postponedRequirements } from '@/domain/design-checks'
-import { prioritizeQuestions } from '@/domain/question-priority'
+import { NO_BUDGET, prioritizeQuestions } from '@/domain/question-priority'
 import { requirementData } from '@/domain/requirement-checks'
 import { BatchDecisionResult, Card, DecisionMode, DecisionRequest, type BatchDecisionStepInput } from '@/domain/schemas'
 import { solutionDesigner } from '../agents/solution-designer'
@@ -28,6 +29,9 @@ import { cellBlocks, checkRecord, factCells, verifyStatements, type PendingCheck
 import { stageData } from './shared/stage-data'
 import { StageInput } from './shared/stage-input'
 import { refreshStructureIssues } from './shared/structure-issues'
+
+/** A3 asks everything instead of spending a budget. */
+const budget = () => (switches().askEverything ? NO_BUDGET : undefined)
 
 const STAGE = 's6'
 /** The parts the designer writes; technology choices are the advisor's. */
@@ -210,6 +214,7 @@ const adviseTech = createStep({
     const { asked, assumed } = prioritizeQuestions(
       choices.filter((c) => c.options.length > 1).map((c) => ({ ...c, id: c.request.decisionId })),
       (id) => types.get(id),
+      budget(),
     )
     return { ...ctx, choices, asked, assumed }
   },
@@ -272,7 +277,8 @@ const designSolution = createStep({
 
     let best = await design('')
     if (!best.drafts.length) throw new Error('The designer returned no design.')
-    let findings = checkDraft(existing, best)
+    const checked = (d: Awaited<ReturnType<typeof design>>) => (switches().skipRuleChecks ? [] : checkDraft(existing, d))
+    let findings = checked(best)
     const notes: string[] = []
     const repaired = findings.length > 0
     if (repaired) {
@@ -281,7 +287,7 @@ const designSolution = createStep({
         const next = await design(
           `\n\nYour last design:\n${JSON.stringify(best.out)}\n\nIt has these problems. Return the whole design again with them fixed, keeping the same refs:\n${findings.map((f) => `- ${f.description}`).join('\n')}`,
         )
-        const left = checkDraft(existing, next)
+        const left = checked(next)
         // A repair that makes things worse is not taken.
         if (next.drafts.length && left.length <= findings.length) [best, findings] = [next, left]
       } catch (error) {
@@ -310,7 +316,7 @@ const check = createStep({
     const { ctx } = inputData
     const { cards, links } = await refreshStructureIssues(ctx.versionId)
     const byId = new Map(cards.map((c) => [c.id, c]))
-    const findings = checkDesign({ cards, links })
+    const findings = switches().skipRuleChecks ? [] : checkDesign({ cards, links })
     for (const f of findings) {
       if (f.kind === 'conflict' && DESIGN_TYPES.includes(byId.get(f.cardId)!.type)) await stageData().flagCard(ctx.versionId, f.cardId, 'CONFLICT')
     }
@@ -319,7 +325,7 @@ const check = createStep({
       const q = violationQuestion(f, byId.get(f.cardId)!)
       return q ? [{ ...q, id: violationId(f), cardId: f.cardId, affectedCardIds: [], uncertainty: f.impact === 3 ? 0.9 : 0.6 }] : []
     })
-    const { asked, assumed } = prioritizeQuestions(questions, (id) => byId.get(id)?.type)
+    const { asked, assumed } = prioritizeQuestions(questions, (id) => byId.get(id)?.type, budget())
     return { ...inputData, asked, assumed }
   },
 })

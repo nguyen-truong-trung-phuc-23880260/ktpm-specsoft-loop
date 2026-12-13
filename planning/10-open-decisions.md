@@ -14,6 +14,7 @@ remove the entry here.
 | D4 | [Grouping judge findings that are worded differently](#d4-grouping-judge-findings-that-are-worded-differently) |
 | D5 | [Changing a specification after it is confirmed](#d5-changing-a-specification-after-it-is-confirmed) |
 | D6 | [Revising the summary and glossary](#d6-revising-the-summary-and-glossary) |
+| D7 | [Size and models of the evaluation run](#d7-size-and-models-of-the-evaluation-run) |
 
 ## D1. Settings for models that do and don't enforce the reply format
 
@@ -114,3 +115,18 @@ this text can't be resolved and may be raised again.
 - **B. Let the patcher edit them** as part of a change.
 - **C. Keep as now**; running step 1 again rewrites them.
 
+
+## D7. Size and models of the evaluation run
+
+**To decide:** which models the reported run uses, how many use cases and repeats, and the budget.
+
+**Until then:** `npm run eval` takes the models of `src/config/models.ts` or `MODEL_OVERRIDE`, all
+use cases, one repeat.
+
+**Options:**
+
+- **A. Cloud models as configured,** all use cases, 2 repeats. Judges and evaluator are of other
+  families than the writer; needs keys of four providers and a budget.
+- **B. Cloud models, a part of the run:** all variants on 8 to 10 use cases, 2 repeats.
+- **C. One local model.** No cost; very slow; A5 equals FULL and the judge and intent measures are
+  made by the model that wrote the spec.

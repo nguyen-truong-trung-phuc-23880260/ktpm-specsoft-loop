@@ -27,7 +27,19 @@ import type { createMastra } from '@/mastra/create'
 import { publish } from './events'
 
 type MastraInstance = ReturnType<typeof createMastra>
-type WorkflowKey = Parameters<MastraInstance['getWorkflow']>[0]
+/** The stage workflows; the instance also holds the evaluation pipelines, which take other input. */
+type WorkflowKey =
+  | 'dummyStage'
+  | 's1Rephrase'
+  | 's2Decompose'
+  | 's3Research'
+  | 's4Scope'
+  | 's5Requirements'
+  | 's6Design'
+  | 's7Plan'
+  | 's8Assemble'
+  | 's9Judges'
+  | 's10Revise'
 
 type PipelineStage = z.infer<typeof Stage>
 export type StageId = PipelineStage | 'dummy'

@@ -38,7 +38,7 @@ Chat is not part of any variant: it needs a person. It is tested with scripted c
    requirements, personal data without a rule, quote that doesn't support its statement, invented
    product, opportunity supported only by a competitor's page, plan far beyond the resources.
    Ground truth = defect type + location. Used for judges and checks.
-   `seeded-defects.v1.json` has 2 sound specs and 26 items, all about invented products.
+   `seeded-defects.v1.json` has 2 sound specs and 34 items, all about invented products.
    `npm run eval:judges` runs it through the configured judge models and writes, per judge, recall
    on the defects of its area, the share of its MAJOR findings that are about the seeded defect, and
    how harsh it is on the sound specs (`src/eval/seeded-defects.ts`; report in `src/eval/report/`).
@@ -46,6 +46,8 @@ Chat is not part of any variant: it needs a person. It is tested with scripted c
    product page, documentation, review or forum, label) for the verifier, labelled by hand;
    include hard negatives: a changed price or limit, "some users" turned into "users", a planned
    feature presented as existing, a claim about a rival presented as fact.
+   `quote-support.v1.json` has 158 pairs from public documentation and pricing pages. Its labels
+   are a draft until a person has checked them.
 
 ## Metrics → graded claims
 
@@ -113,6 +115,19 @@ export results to `src/eval/report/` for the written report.
 Important: **experiment runs can't answer suspended steps**, which is why every decision point
 has `simulated` and `auto` modes. Each item creates its own project. Mastra tracks dataset
 versions, so experiments are reproducible.
+
+## Running it
+
+`npm run eval` runs everything and writes the report (`src/eval/live/experiments.eval.ts`;
+options in the README). `npm run eval:report` writes the report again from the saved results.
+
+- The variants are the workflows named in `src/eval/variants.ts`; an ablation is the full pipeline
+  with one switch set (`src/config/variant.ts`).
+- Scores come from the neutral text of each spec, without the decision history. The extractor, the
+  intent judge and the developer use the `evaluator` model in `src/config/models.ts`
+  (`src/eval/measure.ts`).
+- Each variant and repeat is one Mastra experiment; its results are saved in
+  `src/eval/report/<run>/raw/`.
 
 ## Human check
 

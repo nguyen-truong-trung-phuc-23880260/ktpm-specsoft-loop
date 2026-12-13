@@ -9,14 +9,13 @@ import { loadUseCases, USE_CASES_DATASET_NAME } from './use-cases'
  * Item input has the shape every pipeline variant takes (`{ idea, resources, mode, userProfile }`);
  * ground truth is the list of must-have facts.
  */
-export async function ensureUseCaseDataset(mastra: Mastra): Promise<string> {
-  const useCases = loadUseCases()
-  const { datasets } = await mastra.datasets.list({ perPage: false, filters: { name: USE_CASES_DATASET_NAME } })
-  const existing = datasets.find((d) => d.name === USE_CASES_DATASET_NAME)
+export async function ensureUseCaseDataset(mastra: Mastra, useCases = loadUseCases(), name = USE_CASES_DATASET_NAME): Promise<string> {
+  const { datasets } = await mastra.datasets.list({ perPage: false, filters: { name } })
+  const existing = datasets.find((d) => d.name === name)
   const dataset = existing
     ? await mastra.datasets.get({ id: existing.id })
     : await mastra.datasets.create({
-        name: USE_CASES_DATASET_NAME,
+        name,
         description: 'App ideas with resources, hidden user profiles and must-have spec facts (planning/06-evaluation.md).',
       })
 

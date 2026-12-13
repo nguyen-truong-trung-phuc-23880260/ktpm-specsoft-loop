@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { modelLabel } from '@/config/models'
 import { judgeInput } from '@/domain/judge-input'
 import { JUDGE_NAMES, judgeOutput, tidyFindings } from '@/domain/judges'
@@ -40,7 +41,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export async function judgeTasks(projectId: string, snapshot: SnapshotRef, judges: readonly JudgeId[]): Promise<JudgeTask[]> {
   const project = await stageData().loadContext(projectId)
   const data = await specStore().load(snapshot.id)
-  const subject = { title: project.title, idea: project.ideaText, data }
+  const subject = { title: project.title, idea: project.ideaText, data, ruleChecks: !switches().skipRuleChecks }
   const idByKey = Object.fromEntries(data.cards.map((c) => [c.key, c.id]))
   const startedAt = new Date().toISOString()
   return judges.map((judge) => ({ projectId, versionId: snapshot.id, versionNumber: snapshot.number, startedAt, judge, prompt: judgeInput(judge, subject), idByKey }))

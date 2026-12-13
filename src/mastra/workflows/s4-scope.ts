@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { CardData, type Statement } from '@/domain/card-data'
 import { autoAnswer } from '@/domain/decisions'
-import { prioritizeQuestions } from '@/domain/question-priority'
+import { NO_BUDGET, prioritizeQuestions } from '@/domain/question-priority'
 import { featurePriority } from '@/domain/requirement-checks'
 import {
   BatchDecisionResult,
@@ -35,6 +36,9 @@ import { cellBlocks, checkRecord, factCells, verifyStatements } from './shared/f
 import { leftOut, syncOutOfScope } from './shared/out-of-scope'
 import { stageData } from './shared/stage-data'
 import { StageInput } from './shared/stage-input'
+
+/** A3 asks everything instead of spending a budget. */
+const budget = () => (switches().askEverything ? NO_BUDGET : undefined)
 
 const STAGE = 's4'
 
@@ -301,6 +305,7 @@ const planScope = createStep({
     const { asked, assumed } = prioritizeQuestions(
       planned.map((p) => ({ ...p, id: `s4-scope:${p.cardId}`, affectedCardIds: [] })),
       () => 'feature',
+      budget(),
     )
     const request = (q: (typeof asked)[number]) => priorityRequest(q.id, byId.get(q.cardId)!, q)
     return { ...inputData, planned, asked: asked.map(request), assumed: assumed.map(request) }

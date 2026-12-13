@@ -1,4 +1,5 @@
 import type { MastraModelConfig } from '@mastra/core/llm'
+import { switches } from './variant'
 
 /** Every model ID lives here so experiments can swap them (planning/05-agents-tools-judges.md). */
 export const MODELS = {
@@ -6,6 +7,7 @@ export const MODELS = {
   fast: 'anthropic/claude-haiku-5-5', // screening, extraction, simulated user, cheap checks
   verifier: 'anthropic/claude-sonnet-5-5', // does this quote support this statement?
   assistant: 'anthropic/claude-sonnet-5-5', // chat
+  evaluator: 'openai/gpt-6.2-sol', // scores finished specs in evaluation: not the generator's family
   judges: {
     scope: 'openai/gpt-6.2-sol',
     requirements: 'google/gemini-3.8-flash',
@@ -15,7 +17,7 @@ export const MODELS = {
   },
 } as const
 
-export type ModelRole = 'generator' | 'fast' | 'verifier' | 'assistant' | `judge:${keyof typeof MODELS.judges}`
+export type ModelRole = 'generator' | 'fast' | 'verifier' | 'assistant' | 'evaluator' | `judge:${keyof typeof MODELS.judges}`
 
 /**
  * Local OpenAI-compatible servers, keyed by the model ID prefix: `strata/<model>` or
@@ -52,7 +54,7 @@ export function getModel(role: ModelRole): MastraModelConfig {
   const injected = overrides.get(role)
   if (injected) return injected
 
-  const id = (process.env.MODEL_OVERRIDE || configured(role)) as `${string}/${string}`
+  const id = chosen(role) as `${string}/${string}`
   const prefix = id.split('/', 1)[0]
   const local = Object.entries(LOCAL_PROVIDERS).find(([name]) => name === prefix)?.[1]
   return local ? { id, url: process.env[local.urlVar] || local.defaultUrl } : id
@@ -61,5 +63,11 @@ export function getModel(role: ModelRole): MastraModelConfig {
 /** The model's name for logs and `generated_by` records: the configured id, or "injected" in tests. */
 export function modelLabel(role: ModelRole): string {
   if (overrides.has(role)) return 'injected'
-  return process.env.MODEL_OVERRIDE || configured(role)
+  return chosen(role)
+}
+
+/** The model ID of a role: `MODEL_OVERRIDE`, else an evaluation switch, else the configured one. */
+function chosen(role: ModelRole): string {
+  const sameForJudges = role.startsWith('judge:') ? switches().judgeModel : undefined
+  return process.env.MODEL_OVERRIDE || sameForJudges || configured(role)
 }

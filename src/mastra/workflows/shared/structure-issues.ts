@@ -1,3 +1,4 @@
+import { switches } from '@/config/variant'
 import { structureFindings, structureIssueScope } from '@/domain/structure'
 import { stageData } from './stage-data'
 
@@ -8,7 +9,7 @@ export async function refreshStructureIssues(versionId: string) {
   const scope = structureIssueScope(cards)
   await data.dropIssues(versionId, ['uncovered'], scope.uncovered)
   await data.dropIssues(versionId, ['conflict'], scope.conflict)
-  const findings = structureFindings({ cards, links })
+  const findings = structureFindings({ cards, links }, { design: !switches().skipRuleChecks })
   await data.saveIssues(versionId, findings.map(({ cardId, kind, description, impact }) => ({ cardId, kind, description, impact })))
   return { cards, links, findings }
 }

@@ -8,8 +8,8 @@ describe('quote-support dataset', () => {
   const data = loadQuoteSupportDataset()
 
   // Loading fails when a passage is not a verbatim part of its page's excerpt.
-  it('has at least 20 items, every label, and passages that are verbatim from real pages', () => {
-    expect(data.items.length).toBeGreaterThanOrEqual(20)
+  it('has at least 100 items, every label, and passages that are verbatim from real pages', () => {
+    expect(data.items.length).toBeGreaterThanOrEqual(100)
     for (const label of VERDICTS) expect(data.items.filter((i) => i.label === label).length).toBeGreaterThanOrEqual(4)
     expect(data.sources.length).toBeGreaterThanOrEqual(8)
     expect(data.sources.every((s) => s.url.startsWith('https://'))).toBe(true)

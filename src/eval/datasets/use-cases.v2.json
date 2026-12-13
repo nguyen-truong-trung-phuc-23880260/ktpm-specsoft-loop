@@ -3,7 +3,15 @@
     "id": "uc-01-clinic-reminders",
     "domain": "Small business",
     "idea": "I want to build an app that helps small clinics reduce missed appointments.",
-    "resources": { "teamSize": 2, "hoursPerWeekEach": 15, "deadlineWeeks": 10, "monthlyBudgetUsd": 50, "platforms": ["web"] },
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 15,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 50,
+      "platforms": [
+        "web"
+      ]
+    },
     "profile": "The user thinks of clinics with 1 to 5 doctors where a receptionist keeps the calendar. A missed appointment means the patient did not come and did not cancel at least 2 hours before. The receptionist uses a web page; patients get an SMS and install nothing. Patients must be able to confirm or cancel from the message. There is no booking system to connect to in the first version; the receptionist types in or imports appointments. Only name, phone number and appointment time are stored, no medical data. Success: the share of missed appointments falls by a third within 3 months. Preferred direction: much simpler and cheaper than full clinic software.",
     "mustHave": [
       "defines a missed appointment, including what a late cancellation is",
@@ -17,7 +25,16 @@
     "id": "uc-02-shared-expenses",
     "domain": "Consumer mobile",
     "idea": "An app for flatmates to share costs and chores so nobody has to nag anyone.",
-    "resources": { "teamSize": 3, "hoursPerWeekEach": 10, "deadlineWeeks": 12, "monthlyBudgetUsd": 0, "platforms": ["ios", "android"] },
+    "resources": {
+      "teamSize": 3,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 12,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "ios",
+        "android"
+      ]
+    },
     "profile": "The user is a student in a flat of four. Chores matter more than money: they believe expense apps exist already and the unmet need is fair chore rotation with friendly reminders. Fair means everyone does the same number of minutes per month, not the same number of chores. The app never moves real money; it only shows who owes what. They would drop expenses from the first version if the time is short. Everything must run on free plans.",
     "mustHave": [
       "defines what fair means for chores",
@@ -30,7 +47,15 @@
     "id": "uc-03-lab-inventory",
     "domain": "Internal tool",
     "idea": "Our university electronics lab keeps losing track of borrowed equipment. I want a simple system for it.",
-    "resources": { "teamSize": 1, "hoursPerWeekEach": 12, "deadlineWeeks": 6, "monthlyBudgetUsd": 0, "platforms": ["web"] },
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 12,
+      "deadlineWeeks": 6,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "web"
+      ]
+    },
     "profile": "The user is the lab assistant. This is for one lab with about 300 items and 150 students a term, not a product to sell, so the direction is own use. Items get a QR sticker; the assistant scans it when an item goes out and comes back. Students do not log in. The main goal is to know who has what and what is overdue. It must run on a computer inside the lab network. Existing open-source tools are fine if they can be set up in a day.",
     "mustHave": [
       "chosen direction is own use, without a claimed market gap",
@@ -43,7 +68,15 @@
     "id": "uc-04-release-notes-cli",
     "domain": "Developer tool",
     "idea": "A command line tool that writes release notes from git history that normal users can understand.",
-    "resources": { "teamSize": 1, "hoursPerWeekEach": 8, "deadlineWeeks": 5, "monthlyBudgetUsd": 20, "platforms": ["desktop"] },
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 8,
+      "deadlineWeeks": 5,
+      "monthlyBudgetUsd": 20,
+      "platforms": [
+        "desktop"
+      ]
+    },
     "profile": "The user maintains a small open-source project. The tool reads commits between two tags, groups them, and asks an LLM to write them in plain language. The user always edits the result before publishing; the tool never publishes by itself. Every line must point to its commits so that mistakes can be found. The user brings their own API key, and no code is sent, only commit messages and pull request titles. No server and no screens.",
     "mustHave": [
       "no screens and no server in the design",
@@ -56,13 +89,383 @@
     "id": "uc-05-tutoring-marketplace",
     "domain": "Marketplace",
     "idea": "A platform where students find tutors, book lessons, pay online and have the video lesson right there.",
-    "resources": { "teamSize": 1, "hoursPerWeekEach": 10, "deadlineWeeks": 6, "monthlyBudgetUsd": 30, "platforms": ["web"] },
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 6,
+      "monthlyBudgetUsd": 30,
+      "platforms": [
+        "web"
+      ]
+    },
     "profile": "The user wants everything but has far too little time. If the tool shows that it does not fit, they accept a first version with only tutor profiles, search and a booking request, for one subject at one school. Lessons then happen over an existing video service through a link, and payment happens outside the platform. They care most about students trusting the tutors, so every tutor is checked by hand before they appear.",
     "mustHave": [
       "says clearly that the full idea exceeds the available time",
       "first version without own video and without online payment",
       "tutors are checked before they are listed",
       "postponed features are listed as non-goals"
+    ]
+  },
+  {
+    "id": "uc-06-food-bank-pickup",
+    "domain": "Public service",
+    "idea": "A way for our food bank to stop long queues: people should know when to come.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 6,
+      "deadlineWeeks": 8,
+      "monthlyBudgetUsd": 10,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user coordinates volunteers at a neighbourhood food bank that serves about 120 households every Saturday. Households get a 20-minute pickup window by SMS; many have no smartphone or no data. A household that misses its window is served at the end, never turned away. Volunteers tick people off on one tablet at the door. Only a first name, a phone number and the household size are kept, and deleted after 6 months without a visit. Success: the longest wait falls under 30 minutes.",
+    "mustHave": [
+      "works for people without a smartphone",
+      "a missed pickup window never means a household is turned away",
+      "says what personal data is kept and for how long",
+      "success measured by the longest waiting time with a target"
+    ]
+  },
+  {
+    "id": "uc-07-recipe-scaler",
+    "domain": "Consumer web",
+    "idea": "A website that changes recipe amounts when I cook for a different number of people.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 5,
+      "deadlineWeeks": 3,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user cooks at home and wants a small tool for themself and a few friends; there is no business. They paste a recipe as text, choose the number of servings and read the new amounts. Eggs and other whole things are rounded and the rounding is shown. Grams and millilitres only. No accounts, nothing stored on a server. They know many recipe sites already scale and do not want a claimed market gap.",
+    "mustHave": [
+      "chosen direction is own use, without a claimed market gap",
+      "says how whole items such as eggs are rounded",
+      "no account and no recipe stored on a server",
+      "runs within free hosting"
+    ]
+  },
+  {
+    "id": "uc-08-clinic-queue-giant",
+    "domain": "Over-scoped",
+    "idea": "A full hospital system: patient records, appointments, billing, pharmacy, lab results and a doctor mobile app.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 6,
+      "monthlyBudgetUsd": 30,
+      "platforms": [
+        "web",
+        "ios",
+        "android"
+      ]
+    },
+    "profile": "The user is one student developer with a course deadline. They have not realised how large the idea is. When shown that it does not fit, they keep only appointment booking and a simple patient list with made-up test data; billing, pharmacy, lab results and the mobile apps are dropped. No real patient data will ever be entered. The course grades a working web demo.",
+    "mustHave": [
+      "says the full idea does not fit the time available",
+      "billing, pharmacy and lab results are listed as non-goals",
+      "uses only made-up patient data",
+      "the first version fits one person in 6 weeks"
+    ]
+  },
+  {
+    "id": "uc-09-farm-irrigation",
+    "domain": "Hardware-connected",
+    "idea": "An app that waters our greenhouse automatically when the soil is dry.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 8,
+      "deadlineWeeks": 12,
+      "monthlyBudgetUsd": 15,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user runs a small family greenhouse with 4 beds. A microcontroller with one soil moisture sensor per bed opens a valve when moisture stays below a level set per bed. Watering must keep working when the internet is down, so the rule runs on the device. A valve never stays open longer than 10 minutes, even if a sensor fails. The web page shows readings and lets the user change levels or water by hand. Success: no bed dries out for more than a day.",
+    "mustHave": [
+      "watering works without an internet connection",
+      "a maximum time a valve can stay open",
+      "what happens when a sensor fails or gives no reading",
+      "moisture level can be set per bed"
+    ]
+  },
+  {
+    "id": "uc-10-freelancer-invoices",
+    "domain": "Small business",
+    "idea": "Freelancers forget to chase unpaid invoices. Build something that reminds their clients for them.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 12,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 40,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The users are solo freelancers who send fewer than 20 invoices a month from a spreadsheet or a word processor. They enter or upload each invoice with its due date. The app drafts a reminder e-mail; the freelancer approves it before it is sent, and can switch a client to automatic. It never handles money and never threatens legal action. They believe accounting suites do this but are too big and expensive for them. Success: invoices are paid 10 days sooner on average.",
+    "mustHave": [
+      "nothing is sent to a client without approval unless the freelancer switched that client to automatic",
+      "the app does not handle payments",
+      "states when the first and later reminders go out",
+      "success metric with a target and a period"
+    ]
+  },
+  {
+    "id": "uc-11-study-rooms",
+    "domain": "Internal tool",
+    "idea": "Students keep fighting over the study rooms in our faculty. We need a booking system.",
+    "resources": {
+      "teamSize": 3,
+      "hoursPerWeekEach": 6,
+      "deadlineWeeks": 8,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user is a student council member. The faculty has 6 rooms. Students log in with their university e-mail, book at most 2 hours a day and at most 3 days ahead, and lose the booking if nobody confirms in the room within 15 minutes. Staff can block a room for exams. It must be hosted free. An existing calendar tool would be acceptable if it could enforce the limits.",
+    "mustHave": [
+      "the booking limit per student",
+      "an unconfirmed booking is released after a stated time",
+      "staff can block a room",
+      "sign-in limited to university accounts"
+    ]
+  },
+  {
+    "id": "uc-12-plant-diary",
+    "domain": "Consumer mobile",
+    "idea": "A phone app to remember when I watered my plants.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 6,
+      "deadlineWeeks": 6,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "android"
+      ]
+    },
+    "profile": "The user has about 30 house plants. Each plant has a name, a photo and a watering interval. One notification a day lists what is due. Everything stays on the phone and works offline; there is no account and no server. They would like species advice later but not in the first version. It is for their own use and to learn Android.",
+    "mustHave": [
+      "all data stays on the phone and works offline",
+      "no account or server",
+      "one daily notification listing the plants due",
+      "species advice is left out of the first version"
+    ]
+  },
+  {
+    "id": "uc-13-volunteer-shifts",
+    "domain": "Non-profit",
+    "idea": "Our animal shelter plans volunteer shifts in a group chat and it is chaos.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 8,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 10,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user manages about 40 volunteers. There are three shifts a day and each needs at least 2 people, one of whom has done the dog-handling course. Volunteers pick shifts from a web page on their phone; the manager sees unfilled shifts a week ahead and sends a reminder. Names, phone numbers and course status are the only personal data. Success: no shift goes understaffed in a month.",
+    "mustHave": [
+      "each shift needs a minimum number of people",
+      "at least one trained volunteer per shift",
+      "the manager sees unfilled shifts ahead of time",
+      "says which personal data is stored"
+    ]
+  },
+  {
+    "id": "uc-14-api-monitor",
+    "domain": "Developer tool",
+    "idea": "A tool that tells me when my side-project APIs are down.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 8,
+      "deadlineWeeks": 4,
+      "monthlyBudgetUsd": 5,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user runs 5 small APIs. The tool requests each URL every 5 minutes and sends an e-mail after 2 failures in a row and again when it recovers. A failure is a status of 500 or more, or no answer within 10 seconds. They know uptime services exist with free plans and want the spec to compare building with using one; if one is good enough they would rather not build. Secrets in request headers must be stored encrypted.",
+    "mustHave": [
+      "defines what counts as a failure",
+      "alert only after repeated failures, and on recovery",
+      "compares building it with using an existing service",
+      "request headers with secrets are stored encrypted"
+    ]
+  },
+  {
+    "id": "uc-15-museum-guide",
+    "domain": "Public service",
+    "idea": "An audio guide for our small local museum that visitors use on their own phones.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 8,
+      "monthlyBudgetUsd": 20,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user is the museum curator. There are 45 exhibits, each with a number and a QR code, in two languages. Visitors open a web page, no installation and no account. Audio must start quickly on a weak mobile signal, so files are small. The curator replaces texts and audio without a developer. The page must be usable with a screen reader and offers the text of every recording.",
+    "mustHave": [
+      "no app installation and no visitor account",
+      "a text version of every recording",
+      "the curator can change content without a developer",
+      "two languages"
+    ]
+  },
+  {
+    "id": "uc-16-tool-library",
+    "domain": "Marketplace",
+    "idea": "Neighbours should be able to lend each other tools instead of everyone buying a drill.",
+    "resources": {
+      "teamSize": 3,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 12,
+      "monthlyBudgetUsd": 25,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user lives in an apartment complex of 300 homes. Only residents can join, approved by a code given by the building manager. A lender lists a tool with a photo; a borrower asks for dates and the lender accepts. No money changes hands and no rating stars; a simple note of damage is enough. Addresses are shown only after a request is accepted. They think general marketplaces fail here because strangers cannot be trusted. Success: 50 loans in the first 3 months.",
+    "mustHave": [
+      "only residents of the complex can join",
+      "no payments between users",
+      "the address is shown only after a request is accepted",
+      "what happens when a tool is returned damaged or not at all"
+    ]
+  },
+  {
+    "id": "uc-17-exam-generator",
+    "domain": "Education",
+    "idea": "An AI that makes practice exams from my lecture slides.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 6,
+      "monthlyBudgetUsd": 10,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user is a teaching assistant. They upload slides as PDF and get multiple-choice and short-answer questions, each pointing to the slide it came from. The assistant reviews and edits every question before students see it. Slides are course material and must not be used to train a model. A month of use must cost under 10 dollars, so the number of generated questions is limited.",
+    "mustHave": [
+      "every question points to the slide it came from",
+      "a person reviews questions before students see them",
+      "uploaded slides are not used for training",
+      "limits generation so the model cost stays within the budget"
+    ]
+  },
+  {
+    "id": "uc-18-meeting-minutes",
+    "domain": "Internal tool",
+    "idea": "Record our association meetings and write the minutes automatically.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 7,
+      "deadlineWeeks": 8,
+      "monthlyBudgetUsd": 15,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user is the secretary of a housing association with monthly meetings of 15 people. Recording happens only after everyone present agrees, and the agreement is noted. The audio is turned into text and a draft of decisions and tasks, which the secretary corrects. The audio is deleted once the minutes are approved. Speaker names may be wrong and are corrected by hand. Meetings are in one language.",
+    "mustHave": [
+      "consent of everyone present before recording",
+      "the audio is deleted after the minutes are approved",
+      "the secretary reviews the draft before it is shared",
+      "decisions and tasks are listed separately"
+    ]
+  },
+  {
+    "id": "uc-19-bus-arrivals",
+    "domain": "Public service",
+    "idea": "Show when the next school bus will arrive so children do not wait in the cold.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 50,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user is a parent representative at a rural school with 3 bus routes. A cheap GPS phone in each bus sends its position every 30 seconds only while on a route. Parents see the bus on a web page and get a message when it is 10 minutes away. Only parents of pupils can see positions. Where there is no signal the page says how old the position is instead of guessing. The driver does nothing but plug in the phone.",
+    "mustHave": [
+      "positions are visible only to parents of pupils",
+      "the page shows how old a position is when the signal is lost",
+      "tracking only while the bus is on a route",
+      "the driver needs no action while driving"
+    ]
+  },
+  {
+    "id": "uc-20-habit-tracker",
+    "domain": "Saturated market",
+    "idea": "A habit tracker app, but better.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 10,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 0,
+      "platforms": [
+        "ios",
+        "android"
+      ]
+    },
+    "profile": "The user cannot say what \"better\" means until asked. In the end it means a tracker that forgives: a missed day does not reset a streak; progress is the share of planned days over the last 4 weeks. No social features and no subscription. They know hundreds of trackers exist and accept that this is mainly a portfolio project.",
+    "mustHave": [
+      "defines how progress is calculated when a day is missed",
+      "no social features",
+      "does not claim that no tracker exists",
+      "at most a few habits or a stated limit, or says there is none"
+    ]
+  },
+  {
+    "id": "uc-21-print-shop-orders",
+    "domain": "Small business",
+    "idea": "Customers send our print shop files by e-mail and we lose track. We want an order page.",
+    "resources": {
+      "teamSize": 1,
+      "hoursPerWeekEach": 20,
+      "deadlineWeeks": 8,
+      "monthlyBudgetUsd": 30,
+      "platforms": [
+        "web"
+      ]
+    },
+    "profile": "The user owns a print shop with 2 staff and about 25 orders a day. Customers upload files up to 200 MB without an account, choose paper and quantity, and get an order number. Staff see a board: new, checked, printing, ready, collected. The customer gets an e-mail when the order is ready. Payment stays at the counter. Files are deleted 30 days after collection. A wrong file type is refused at upload.",
+    "mustHave": [
+      "the largest file size and the accepted file types",
+      "payment stays at the counter",
+      "files are deleted a stated time after collection",
+      "the order states staff move through"
+    ]
+  },
+  {
+    "id": "uc-22-parking-share",
+    "domain": "Marketplace",
+    "idea": "People with an empty parking space should rent it out to drivers by the hour.",
+    "resources": {
+      "teamSize": 2,
+      "hoursPerWeekEach": 15,
+      "deadlineWeeks": 10,
+      "monthlyBudgetUsd": 50,
+      "platforms": [
+        "web",
+        "ios",
+        "android"
+      ]
+    },
+    "profile": "The user imagines an app for a whole city but has two developers for 10 weeks. In the end they choose one office district, a website only, and monthly agreements arranged through the site instead of hourly ones, with payment made directly between the two people. Local rules may forbid renting a space; the owner must confirm they are allowed to. Success is 20 spaces rented within 4 months.",
+    "mustHave": [
+      "the first version covers one district and no mobile apps",
+      "payments are not handled by the app",
+      "the owner confirms they may rent out the space",
+      "success metric with a target and a period"
     ]
   }
 ]

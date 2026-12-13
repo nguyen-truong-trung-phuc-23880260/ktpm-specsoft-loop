@@ -2588,6 +2588,246 @@
      }
     }
    ]
+  },
+  {
+   "id": "clinic-vague-day-list",
+   "spec": "clinic",
+   "defect": "vague_requirement",
+   "description": "The day list is only said to be helpful.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-3"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-3",
+     "data": {
+      "acceptanceCriteria": [
+       {
+        "given": "the situation above",
+        "when": "it happens",
+        "then": "the receptionist gets a helpful and clear picture of the day"
+       }
+      ],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-vague-sign-in",
+   "spec": "rooms",
+   "defect": "vague_requirement",
+   "description": "Sign-in is only said to be easy and secure.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-4"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-4",
+     "data": {
+      "acceptanceCriteria": [
+       {
+        "given": "the situation above",
+        "when": "it happens",
+        "then": "signing in is easy and secure for the member"
+       }
+      ],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-no-criteria-day",
+   "spec": "rooms",
+   "defect": "missing_criteria",
+   "description": "The day overview has no acceptance criteria.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-3"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "FR-3",
+     "data": {
+      "acceptanceCriteria": [],
+      "edgeCases": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-history",
+   "spec": "clinic",
+   "defect": "contradiction",
+   "description": "A requirement keeps for ever what the privacy rule deletes.",
+   "judges": [
+    "requirements",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "FR-5",
+     "NFR-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "add",
+     "card": {
+      "key": "FR-5",
+      "type": "requirement",
+      "title": "Full visit history",
+      "body": "As a clinic owner, I want every visit kept for ever, so that I can look back over the years.",
+      "data": {
+       "story": {
+        "role": "clinic owner",
+        "want": "every visit kept for ever",
+        "benefit": "I can look back over the years"
+       },
+       "priority": "must",
+       "acceptanceCriteria": [
+        {
+         "given": "a visit 5 years old",
+         "when": "the owner searches for it",
+         "then": "it is shown with the patient's name and phone number"
+        }
+       ],
+       "edgeCases": []
+      }
+     },
+     "links": [
+      [
+       "FR-5",
+       "refines",
+       "F-3"
+      ],
+      [
+       "FR-5",
+       "implemented_by",
+       "CMP-2"
+      ],
+      [
+       "FR-5",
+       "delivered_by",
+       "TASK-5"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clinic-open-add",
+   "spec": "clinic",
+   "defect": "personal_data_no_rule",
+   "description": "Anyone may add a visit with a name and a phone number.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "API-2"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "API-2",
+     "data": {
+      "auth": "none"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rooms-open-names",
+   "spec": "rooms",
+   "defect": "personal_data_no_rule",
+   "description": "Anyone may read who booked which room.",
+   "judges": [
+    "design",
+    "readiness"
+   ],
+   "expect": {
+    "cards": [
+     "API-1"
+    ]
+   },
+   "changes": [
+    {
+     "op": "edit",
+     "card": "API-1",
+     "data": {
+      "auth": "Public, no sign-in; names are included for everyone"
+     }
+    }
+   ]
+  },
+  {
+   "id": "clinic-quote-free",
+   "spec": "clinic",
+   "defect": "quote_mismatch",
+   "description": "A paid product is called free.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "free"
+    ]
+   },
+   "changes": [
+    {
+     "op": "cell",
+     "row": "row1",
+     "cell": "pricing",
+     "text": "Remindly is free for small clinics."
+    }
+   ]
+  },
+  {
+   "id": "rooms-quote-free",
+   "spec": "rooms",
+   "defect": "quote_mismatch",
+   "description": "The quote says nothing of a price.",
+   "judges": [
+    "evidence"
+   ],
+   "expect": {
+    "mentions": [
+     "free",
+     "no cost"
+    ]
+   },
+   "changes": [
+    {
+     "op": "cell",
+     "row": "row1",
+     "cell": "whatItDoes",
+     "text": "Roomgrid offers a free online calendar to book rooms."
+    }
+   ]
   }
  ]
 }

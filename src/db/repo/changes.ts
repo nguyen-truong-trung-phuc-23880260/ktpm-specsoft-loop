@@ -1,3 +1,4 @@
+import { switches } from '@/config/variant'
 import { randomUUID } from 'node:crypto'
 import { CardRuleError, contentChanges, historyEntry, type HistoryEntry } from '@/domain/card-rules'
 import { dependentsOfChange, makesFeasibilityStale, makesResearchStale } from '@/domain/dependencies'
@@ -216,6 +217,6 @@ async function recheckStructureTx(tx: Prisma.TransactionClient, versionId: strin
       OR: [{ kind: 'uncovered', cardId: { in: [...scope.uncovered, ...removed] } }, { kind: 'conflict', cardId: { in: [...scope.conflict, ...removed] } }],
     },
   })
-  const data = structureFindings({ cards, links }).map(({ cardId, kind, description, impact }) => ({ id: randomUUID(), versionId, cardId, kind, description, impact }))
+  const data = structureFindings({ cards, links }, { design: !switches().skipRuleChecks }).map(({ cardId, kind, description, impact }) => ({ id: randomUUID(), versionId, cardId, kind, description, impact }))
   if (data.length) await tx.issue.createMany({ data })
 }

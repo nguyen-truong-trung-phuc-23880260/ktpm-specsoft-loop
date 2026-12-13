@@ -1,0 +1,90 @@
+{
+  "B1": {
+    "unsupported-statement-rate": {
+      "n": 1,
+      "mean": 1,
+      "std": 0,
+      "low": 1,
+      "high": 1
+    },
+    "source-validity": null,
+    "differentiator-support": {
+      "n": 1,
+      "mean": 0,
+      "std": 0,
+      "low": 0,
+      "high": 0
+    },
+    "testable-requirement-rate": {
+      "n": 1,
+      "mean": 0.9322033898305084,
+      "std": 0,
+      "low": 0.9322033898305084,
+      "high": 0.9322033898305084
+    },
+    "traceability-coverage": {
+      "n": 1,
+      "mean": 1,
+      "std": 0,
+      "low": 1,
+      "high": 1
+    },
+    "intent-match": {
+      "n": 1,
+      "mean": 0.6,
+      "std": 0,
+      "low": 0.6,
+      "high": 0.6
+    },
+    "open-implementer-questions": {
+      "n": 1,
+      "mean": 14,
+      "std": 0,
+      "low": 14,
+      "high": 14
+    },
+    "tokens": {
+      "n": 1,
+      "mean": 40308,
+      "std": 0,
+      "low": 40308,
+      "high": 40308
+    },
+    "calls": {
+      "n": 1,
+      "mean": 1,
+      "std": 0,
+      "low": 1,
+      "high": 1
+    },
+    "minutes": {
+      "n": 1,
+      "mean": 25.835233333333335,
+      "std": 0,
+      "low": 25.835233333333335,
+      "high": 25.835233333333335
+    },
+    "cost": null,
+    "revision-tokens": null,
+    "asked": {
+      "n": 1,
+      "mean": 0,
+      "std": 0,
+      "low": 0,
+      "high": 0
+    },
+    "assumed": {
+      "n": 1,
+      "mean": 0,
+      "std": 0,
+      "low": 0,
+      "high": 0
+    },
+    "changed": null,
+    "judge-findings": null,
+    "judge-major": null,
+    "judge-score": null,
+    "judge-consensus": null,
+    "judge-disagreements": null
+  }
+}

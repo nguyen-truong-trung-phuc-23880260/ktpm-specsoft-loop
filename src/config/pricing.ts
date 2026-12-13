@@ -16,3 +16,10 @@ export const ASSUMED_PRICES = {
 
 export type CostKind = keyof typeof ASSUMED_PRICES
 export const COST_KINDS = Object.keys(ASSUMED_PRICES) as [CostKind, ...CostKind[]]
+
+/**
+ * What a model costs, in dollars per million tokens, for the cost column of the evaluation report.
+ * Keys are model IDs as in `models.ts`. Copy the providers' current prices here before a run: with a
+ * model missing, its cost is left out.
+ */
+export const MODEL_PRICES: Record<string, { inputPerM: number; outputPerM: number }> = {}

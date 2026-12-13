@@ -51,7 +51,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M10. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M11. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -104,7 +104,7 @@ With `npm run dev` running, create a project at <http://localhost:3000/projects/
 workspace page has a dev-only **dummy stage** with three buttons: run it in `human` mode (it
 suspends and shows the `DecisionForm`; answer it and the run resumes, even after a server
 restart), or in `auto` / `simulated` mode (it completes by itself). `POST /api/eval/dataset`
-(dev only) loads the 5 evaluation use cases into a Mastra dataset visible in Studio; with
+(dev only) loads the evaluation use cases into a Mastra dataset visible in Studio; with
 `?name=quote-support` it loads the pairs that test the support check.
 
 ## Trying the first vertical slice (steps 1 and 2)
@@ -227,3 +227,41 @@ A confirmed specification can't be changed any more. An unattended run never con
 **Read and export the specification** offers Markdown, JSON and PDF for each saved version. The PDF
 is printed by an installed Chrome or Edge; set `PDF_BROWSER` to the path of another one.
 **Versions** compares any two versions, and **Decisions** lists what was asked and answered.
+
+## Running the evaluation
+
+`npm run eval` compares the pipeline with its two baselines and six ablations (planning/06) and
+writes the report. It needs Postgres, the model keys (or `MODEL_OVERRIDE`) and web search. In one
+run it:
+
+1. measures the support check on the quote-support pairs,
+2. measures the judges on the seeded-defect specs,
+3. runs every variant on every use case as a Mastra experiment and scores each specification,
+4. writes `src/eval/report/<run>/report.md` with tables, `results.json` and SVG plots, and a blind
+   packet for people to rate.
+
+A full run is 9 variants × 22 use cases, so it takes many hours and costs money with cloud models.
+Start small:
+
+```bash
+EVAL_RUN=try EVAL_VARIANTS=B1,B2 EVAL_LIMIT=2 EVAL_SKIP=verifier,judges npm run eval
+```
+
+| Variable | Meaning (default) |
+|---|---|
+| `EVAL_RUN` | Folder of the run (`main`) |
+| `EVAL_VARIANTS` | Some of `B1,B2,FULL,A1`…`A6` (all) |
+| `EVAL_ITEMS`, `EVAL_LIMIT` | Use case ids, or only the first n (all) |
+| `EVAL_REPEATS` | Times each variant runs; 2 or more shows the variance (1) |
+| `EVAL_CONCURRENCY` | Use cases run at once (1) |
+| `EVAL_SKIP` | `verifier`, `judges`, or both |
+
+What is already in the folder is not run again, so a stopped run goes on where it was; a variant
+that was stopped half way starts again. Web pages are kept in Postgres and read from there, so all
+variants see the same pages.
+
+The cost column needs prices: fill `MODEL_PRICES` in `src/config/pricing.ts`. For the human check,
+have 2 or 3 people fill in the sheets in `<run>/human-check/`, then run `npm run eval:report`,
+which rewrites the report without calling a model. With `MODEL_OVERRIDE` set, every role runs on
+one model: the judges and the evaluator are then not independent of the writer, and A5 is the same
+as FULL.

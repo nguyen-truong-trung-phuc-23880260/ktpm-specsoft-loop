@@ -1,4 +1,5 @@
 import { modelLabel } from '@/config/models'
+import { switches } from '@/config/variant'
 import { findQuote, passageAround, sourceWords } from '@/domain/quotes'
 import {
   CELL_KEYS,
@@ -126,6 +127,8 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
     stage: ctx.stage,
   })
 
+  // A1 takes the model's quote and page as they are.
+  const unchecked = switches().skipEvidenceChecks
   const cells = emptyCells()
   const toJudge: { id: CellKey; subject: string; statement: string; quote: string; passage: string }[] = []
   for (const key of CELL_KEYS) {
@@ -134,8 +137,8 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
     if (!text && !quote) continue
     const page = pages.find((p) => p.id === extraction[key].page.trim())
     // The quote has to be on the page the extractor named; finding it elsewhere would not do.
-    const match = page ? findQuote(page.text, quote, key === 'pricing' ? { price: { statement: text } } : {}) : undefined
-    const found = match?.found ?? false
+    const match = page && !unchecked ? findQuote(page.text, quote, key === 'pricing' ? { price: { statement: text } } : {}) : undefined
+    const found = unchecked ? !!quote : (match?.found ?? false)
     const words = page && match?.found ? sourceWords(page.text, match) : quote
     // "Flexible pricing" is not a price: the pages don't state one, so the cell stays empty.
     if (key === 'pricing' && found && !statesPrice(words, subject.kind)) continue
@@ -149,6 +152,7 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
       url: page?.url,
       status: cellStatus({ text, quote, found }),
     }
+    if (unchecked && found) Object.assign(cells[key], { problem: undefined, verdict: 'SUPPORTS', status: cellStatus({ text, quote, found, verdict: 'SUPPORTS' }) })
     if (match?.found) toJudge.push({ id: key, subject: subject.name, statement: text, quote: words, passage: cells[key].passage! })
   }
 
@@ -183,7 +187,7 @@ export async function buildRow(ctx: Ctx, subject: { name: string; kind: SubjectK
       // A quote that is not on the page has no verdict to give: the statement is simply unsupported.
       verdict: cell.found ? (cell.verdict ?? 'NOT_ENOUGH_INFO') : 'NOT_ENOUGH_INFO',
       rationale: cell.found ? (cell.rationale ?? 'The quote was found; no support check was available.') : (cell.problem ?? PROBLEMS.not_found),
-      checkerModel: cell.found && cell.verdict ? modelLabel('verifier') : 'quote-match',
+      checkerModel: unchecked ? 'not-checked' : cell.found && cell.verdict ? modelLabel('verifier') : 'quote-match',
       url: cell.url ?? pages[0].url,
     })
   }

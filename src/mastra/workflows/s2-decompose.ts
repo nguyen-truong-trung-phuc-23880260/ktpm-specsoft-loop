@@ -1,5 +1,6 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import { autoAnswer } from '@/domain/decisions'
 import {
   AmbiguityOutput,
@@ -10,7 +11,7 @@ import {
   ensureCoreTypes,
   normalizeDrafts,
 } from '@/domain/decompose'
-import { prioritizeQuestions, type QuestionCandidate } from '@/domain/question-priority'
+import { NO_BUDGET, prioritizeQuestions, type QuestionCandidate } from '@/domain/question-priority'
 import { RephrasingRecord } from '@/domain/rephrase'
 import { missingResourceDrafts } from '@/domain/resources'
 import {
@@ -27,6 +28,9 @@ import { batchDecisionStep } from './shared/batch-decision-step'
 import { callAgent, provenance } from './shared/call-agent'
 import { stageData } from './shared/stage-data'
 import { StageInput } from './shared/stage-input'
+
+/** A3 asks everything instead of spending a budget. */
+const budget = () => (switches().askEverything ? NO_BUDGET : undefined)
 
 const STAGE = 's2'
 
@@ -213,7 +217,7 @@ const prioritize = createStep({
   execute: async ({ inputData, writer }) => {
     const types = new Map(inputData.cards.map((c) => [c.id, c.type]))
     const candidates: (Question & QuestionCandidate)[] = inputData.candidates
-    const { asked, assumed, merged } = prioritizeQuestions(candidates, (id) => types.get(id))
+    const { asked, assumed, merged } = prioritizeQuestions(candidates, (id) => types.get(id), budget())
 
     const all = [...asked, ...assumed]
     const cardTitle = new Map(inputData.cards.map((c) => [c.id, c.title]))

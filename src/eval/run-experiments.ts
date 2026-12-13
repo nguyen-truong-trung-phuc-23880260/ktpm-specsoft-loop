@@ -13,9 +13,8 @@ export type UseCaseRun = {
 }
 
 /**
- * Stub of the evaluation runner: one fresh project per use case, then the pipeline unattended.
- * Without an explicit stage list it runs every pipeline stage implemented so far (S1 and S2 at M3).
- * M9 replaces this with Mastra experiments.
+ * A quick check without scoring: one fresh project per use case, then the pipeline unattended, up
+ * to the stages named. The evaluation itself is `experiments.ts`.
  */
 export async function runAllUseCases(
   options: {

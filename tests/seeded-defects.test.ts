@@ -10,8 +10,9 @@ import { scores } from './helpers/scripted-s89'
 const data = loadSeededDataset()
 
 describe('the seeded-defect set', () => {
-  it('has at least 20 items covering every kind of defect', () => {
-    expect(data.items.length).toBeGreaterThanOrEqual(20)
+  it('has 30 to 60 items covering every kind of defect', () => {
+    expect(data.items.length).toBeGreaterThanOrEqual(30)
+    expect(data.items.length).toBeLessThanOrEqual(60)
     expect(new Set(data.items.map((i) => i.defect))).toEqual(
       new Set(['vague_requirement', 'missing_criteria', 'uncovered_must', 'contradiction', 'personal_data_no_rule', 'quote_mismatch', 'invented_product', 'competitor_only_opportunity', 'unrealistic_plan']),
     )

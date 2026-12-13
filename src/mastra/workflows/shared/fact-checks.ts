@@ -1,4 +1,5 @@
 import { modelLabel } from '@/config/models'
+import { switches } from '@/config/variant'
 import type { CardCheckInput } from '@/db/repo/evidence'
 import { CELL_KEYS, CELL_LABELS, FIELD_NAMES, SupportOutput, isShownAsFact } from '@/domain/research'
 import type { EvidenceVerdict } from '@/domain/schemas'
@@ -64,7 +65,9 @@ export type CheckOutcome = Pick<CardCheckInput, 'id' | 'statement' | 'sourceId' 
  */
 export async function verifyStatements(projectId: string, stage: string, pending: PendingCheck[]): Promise<CheckOutcome[]> {
   const verdicts = new Map<string, { verdict: EvidenceVerdict; rationale: string }>()
-  if (pending.length) {
+  const unchecked = switches().skipEvidenceChecks
+  if (unchecked) for (const p of pending) verdicts.set(p.id, { verdict: 'SUPPORTS', rationale: 'Not checked.' })
+  if (pending.length && !unchecked) {
     // Short ids for the model: it has to copy them back.
     const byShortId = new Map(pending.map((p, i) => [`k${i + 1}`, p]))
     const checks = [...byShortId].map(([id, p]) => ({ id, subject: p.cell.subject, statement: p.statement, quote: p.cell.quote, passage: p.cell.passage }))
@@ -86,7 +89,7 @@ export async function verifyStatements(projectId: string, stage: string, pending
     quoteFound: true,
     verdict: verdicts.get(p.id)?.verdict ?? 'NOT_ENOUGH_INFO',
     rationale: verdicts.get(p.id)?.rationale ?? 'No support check was available.',
-    checkerModel: verdicts.has(p.id) ? modelLabel('verifier') : 'quote-match',
+    checkerModel: unchecked ? 'not-checked' : verdicts.has(p.id) ? modelLabel('verifier') : 'quote-match',
     pageKind: p.cell.pageKind,
   }))
 }

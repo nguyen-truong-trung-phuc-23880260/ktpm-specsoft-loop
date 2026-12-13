@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
+import { switches } from '@/config/variant'
 import type { CardCheckInput } from '@/db/repo/evidence'
 import type { Statement } from '@/domain/card-data'
 import { aggregateJudges, Cluster, JUDGES, JUDGE_NAMES } from '@/domain/judges'
@@ -266,7 +267,7 @@ async function carryOut(
   const after = await working(projectId)
   const written = new Set([...change.added, ...change.updated])
   const touched = after.cards.filter((c) => written.has(c.id) && (c.type === 'requirement' || c.type === 'quality_requirement'))
-  if (touched.length) {
+  if (touched.length && !switches().skipRuleChecks) {
     const { ideaText } = await data.loadContext(projectId)
     const byId = new Map(after.cards.map((c) => [c.id, c]))
     const ids = new Set(touched.map((c) => c.id))
@@ -350,7 +351,9 @@ const judgeAgain = createStep({
     let asked: string[] = []
 
     if (before && after) {
-      const judges = judgesToRerun(changedTypes(await specStore().load(before.id), await specStore().load(after.id)))
+      const { rerunAllJudges, judges: allowed = JUDGES } = switches()
+      const affected = rerunAllJudges ? JUDGES : judgesToRerun(changedTypes(await specStore().load(before.id), await specStore().load(after.id)))
+      const judges = affected.filter((judge) => allowed.includes(judge))
       if (judges.length) {
         await progress(`Judging again: ${judges.map((j) => JUDGE_NAMES[j]).join(', ')}`)
         const tasks = await judgeTasks(state.projectId, after, judges)

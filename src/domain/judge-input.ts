@@ -9,7 +9,13 @@ import { structureFindings } from './structure'
  * area. It is a function of the spec alone, so no judge can see what another one found.
  */
 
-export type JudgeSubject = { title: string; idea: string; data: SpecData }
+export type JudgeSubject = {
+  title: string
+  idea: string
+  data: SpecData
+  /** False leaves out the requirement and design checks in code (evaluation ablation A6). */
+  ruleChecks?: boolean
+}
 
 const none = (lines: string[]) => (lines.length ? lines.join('\n') : '(nothing found)')
 
@@ -32,6 +38,7 @@ function checksFor(subject: JudgeSubject, include: (c: SpecCheck) => boolean): s
 }
 
 function requirementResults(subject: JudgeSubject): string[] {
+  if (subject.ruleChecks === false) return []
   const { cards, links } = subject.data
   const key = keys(subject)
   return checkRequirements({ cards, links, idea: subject.idea }).map((f) => {
@@ -49,7 +56,7 @@ const RULE_RESULTS: Record<JudgeId, (subject: JudgeSubject) => [title: string, l
   requirements: (subject) => ['Results of the requirement checks in code', requirementResults(subject)],
   design: (subject) => [
     'Results of the design and plan checks in code (the traceability matrix is section 13)',
-    structureFindings(subject.data).map((f) => `- ${inline(f.description)}`),
+    structureFindings(subject.data, { design: subject.ruleChecks !== false }).map((f) => `- ${inline(f.description)}`),
   ],
   evidence: (subject) => ['All evidence checks, including the failed ones', checksFor(subject, () => true)],
   readiness: ({ data }) => {

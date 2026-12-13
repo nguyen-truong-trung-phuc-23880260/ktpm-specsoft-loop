@@ -35,6 +35,11 @@ import { s7Plan } from './workflows/s7-plan'
 import { s8Assemble } from './workflows/s8-assemble'
 import { s9Judges } from './workflows/s9-judges'
 import { s10Revise } from './workflows/s10-revise'
+import { baselineSingleShot } from './workflows/baselines/single-shot'
+import { baselineResearch } from './workflows/baselines/research-pass'
+import { pipelineVariants } from './workflows/baselines/full'
+import { baselineWriter, developer, intentJudge, researchWriter, specExtractor } from './agents/evaluation'
+import { scorers } from './scorers'
 
 /**
  * A factory so tests can build a second instance on the same database to simulate a server
@@ -42,8 +47,9 @@ import { s10Revise } from './workflows/s10-revise'
  */
 export function createMastra(options: { storage?: MastraCompositeStore } = {}) {
   return new Mastra({
-    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant, opportunityFinder, scopePlanner, requirementWriter, requirementChecker, techAdvisor, solutionDesigner, planner, planAdvisor, editor, judgeScope: judges.scope, judgeRequirements: judges.requirements, judgeDesign: judges.design, judgeEvidence: judges.evidence, judgeReadiness: judges.readiness, revisionPlanner, patcher },
-    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research, s4Scope, s5Requirements, s6Design, s7Plan, s8Assemble, s9Judges, s10Revise },
+    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant, opportunityFinder, scopePlanner, requirementWriter, requirementChecker, techAdvisor, solutionDesigner, planner, planAdvisor, editor, judgeScope: judges.scope, judgeRequirements: judges.requirements, judgeDesign: judges.design, judgeEvidence: judges.evidence, judgeReadiness: judges.readiness, revisionPlanner, patcher, baselineWriter, researchWriter, specExtractor, intentJudge, developer },
+    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research, s4Scope, s5Requirements, s6Design, s7Plan, s8Assemble, s9Judges, s10Revise, baselineSingleShot, baselineResearch, ...pipelineVariants },
+    scorers,
     tools: webTools,
     storage:
       options.storage ??
