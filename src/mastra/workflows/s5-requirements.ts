@@ -6,9 +6,9 @@ import {
   checkRequirements,
   featurePriority,
   requirementData,
-  type RequirementFinding,
   type TextField,
   type VagueFinding,
+  describeFinding,
 } from '@/domain/requirement-checks'
 import {
   CheckerOutput,
@@ -212,13 +212,6 @@ const save = createStep({
     return { ctx: { ...ctx, cards: await data.listCards(ctx.versionId) }, notes }
   },
 })
-
-function describeFinding(f: RequirementFinding, cards: Map<string, Card>): string {
-  if (f.kind === 'missing') return f.description
-  const card = cards.get(f.cardId)!
-  if (f.kind === 'vague') return `${card.key} "${card.title}": "${f.words[0]}" can't be checked in "${f.text}"`
-  return `${card.key} "${card.title}" is a must, but its feature ${cards.get(f.featureId)?.key} is ${f.featurePriority.replace('_', ' ')}.`
-}
 
 const STATUS_FOR = { vague: 'AMBIGUOUS', ambiguous: 'AMBIGUOUS', conflict: 'CONFLICT', over_scoped: 'CONFLICT' } as const
 

@@ -166,6 +166,13 @@ function group<T extends JudgeFinding>(findings: T[]): T[][] {
   }
 }
 
+/** The groups that hold no point the user has already decided on, in whatever words it comes back. */
+export function withoutSettled(clusters: Cluster[], settled: JudgeFinding[]): Cluster[] {
+  if (!settled.length) return clusters
+  const alike = similarity([...clusters.flatMap((c) => c.findings), ...settled])
+  return clusters.filter((c) => !c.findings.some((f) => settled.some((s) => s.issue === f.issue || alike(f, s) >= SAME_POINT)))
+}
+
 const highest = (findings: { severity: Severity }[]) => findings.reduce<Severity>((top, f) => (LEVEL[f.severity] > LEVEL[top] ? f.severity : top), 'SUGGESTION')
 
 /** Similar findings, grouped. Deterministic: the order the judges finished in does not matter. */

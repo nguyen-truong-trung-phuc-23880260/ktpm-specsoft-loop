@@ -14,6 +14,7 @@ import { PlanView } from '@/components/plan-view'
 import { RephraseView } from '@/components/rephrase-view'
 import { RequirementsTable } from '@/components/requirements-table'
 import { ResearchMatrix } from '@/components/research-matrix'
+import { RevisionView, type Revision } from '@/components/revision-view'
 import { Button } from '@/components/ui/button'
 import type { ChatFocus } from '@/db/repo/chat'
 import type { CardCheckView } from '@/db/repo/evidence'
@@ -38,6 +39,7 @@ const STEPS = [
   { id: 's7', needs: 's6', title: '7. Plan and feasibility', blurb: 'Plan the work, and check it against your time and budget.' },
   { id: 's8', needs: 's7', title: '8. Specification', blurb: 'Put everything into one specification and save it as a version.' },
   { id: 's9', needs: 's8', title: '9. Independent judges', blurb: 'Five judges review the saved version, each on its own.' },
+  { id: 's10', needs: 's9', title: '10. Revise and confirm', blurb: 'Decide what to change, see what changed, and confirm the final version.' },
 ] as const
 
 const EVENTS = ['stage-started', 'progress', 'decision-pending', 'decision-answered', 'stage-finished', 'stage-failed', 'data-changed']
@@ -69,6 +71,8 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [checks, setChecks] = useState<CardCheckView[]>([])
   const [feasibility, setFeasibility] = useState<FeasibilityReport | null>(null)
   const [judgeRound, setJudgeRound] = useState<JudgeRoundView | null>(null)
+  const [revision, setRevision] = useState<Revision | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
   const [log, setLog] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
@@ -82,15 +86,16 @@ export function Workspace({ projectId }: { projectId: string }) {
   const refresh = useCallback(async () => {
     setRefreshKey((k) => k + 1)
     try {
-      const [list, project, cardList, linkList, rows, checkList, report, judged] = await Promise.all([
+      const [list, project, cardList, linkList, rows, checkList, report, judged, revised] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
-        call<{ rephrasing: unknown }>(`/api/projects/${projectId}`),
+        call<{ rephrasing: unknown; status: string }>(`/api/projects/${projectId}`),
         call<Card[]>(`/api/projects/${projectId}/cards`),
         call<CardLinkView[]>(`/api/projects/${projectId}/links`),
         call<ResearchRowView[]>(`/api/projects/${projectId}/research`),
         call<CardCheckView[]>(`/api/projects/${projectId}/checks`),
         call<FeasibilityReport | null>(`/api/projects/${projectId}/feasibility`),
         call<JudgeRoundView | null>(`/api/projects/${projectId}/judges`),
+        call<Revision | null>(`/api/projects/${projectId}/revision`),
       ])
       setRuns(list)
       const parsed = RephrasingRecord.safeParse(project.rephrasing)
@@ -101,6 +106,8 @@ export function Workspace({ projectId }: { projectId: string }) {
       setChecks(checkList)
       setFeasibility(report)
       setJudgeRound(judged)
+      setRevision(revised)
+      setConfirmed(project.status === 'confirmed')
       const waiting = list.find((r) => r.status === 'suspended')
       if (!waiting) return setPending(null)
       const { request } = await call<{ request: PendingRequest }>(`/api/projects/${projectId}/decisions/${waiting.runId}`)
@@ -183,6 +190,11 @@ export function Workspace({ projectId }: { projectId: string }) {
             </select>
           </label>
         </div>
+        {confirmed && (
+          <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900">
+            The specification is confirmed as final. It can be read and exported, and no longer changed.
+          </p>
+        )}
         <ol className="flex flex-col gap-2">
           {STEPS.map((step) => {
             const state = stepState(runs, step.id)
@@ -200,7 +212,7 @@ export function Workspace({ projectId }: { projectId: string }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-sm ${state.tone}`}>{state.label}</span>
-                  <Button type="button" size="sm" variant="outline" disabled={blocked || active} title={blocked ? `Finish step ${step.needs?.slice(1)} first` : undefined} onClick={() => void start(step.id, mode)}>
+                  <Button type="button" size="sm" variant="outline" disabled={blocked || active || confirmed} title={blocked ? `Finish step ${step.needs?.slice(1)} first` : undefined} onClick={() => void start(step.id, mode)}>
                     {state.label === 'Not started' ? 'Start' : 'Run again'}
                   </Button>
                 </div>
@@ -208,11 +220,23 @@ export function Workspace({ projectId }: { projectId: string }) {
             )
           })}
         </ol>
-        {succeeded('s8') && (
-          <Link href={`/projects/${projectId}/spec`} className="self-start text-sm font-medium underline underline-offset-2">
-            Read the specification
-          </Link>
-        )}
+        <nav aria-label="Project pages" className="flex flex-wrap gap-4 text-sm font-medium">
+          {succeeded('s8') && (
+            <Link href={`/projects/${projectId}/spec`} className="underline underline-offset-2">
+              Read and export the specification
+            </Link>
+          )}
+          {succeeded('s8') && (
+            <Link href={`/projects/${projectId}/versions`} className="underline underline-offset-2">
+              Versions
+            </Link>
+          )}
+          {runs.length > 0 && (
+            <Link href={`/projects/${projectId}/decisions`} className="underline underline-offset-2">
+              Decisions
+            </Link>
+          )}
+        </nav>
       </section>
 
       {error && (
@@ -240,9 +264,11 @@ export function Workspace({ projectId }: { projectId: string }) {
           />
         ))}
 
+      <RevisionView projectId={projectId} revision={revision} cards={cards} />
+
       {rephrasing && <RephraseView rephrasing={rephrasing} />}
 
-      {(researchRows.length > 0 || succeeded('s2')) && <ResearchMatrix projectId={projectId} rows={researchRows} onChange={() => void refresh()} />}
+      {(researchRows.length > 0 || succeeded('s2')) && <ResearchMatrix projectId={projectId} rows={researchRows} onChange={() => void refresh()} readOnly={confirmed} />}
 
       <OpportunityView cards={cards} checks={checks} />
 
@@ -254,9 +280,9 @@ export function Workspace({ projectId }: { projectId: string }) {
 
       <JudgePanel round={judgeRound} cards={cards} />
 
-      <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} onAsk={(cardId) => ask({ cardId })} />
+      <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} onAsk={(cardId) => ask({ cardId })} readOnly={confirmed} />
 
-      {dev && (
+      {dev && !confirmed && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Dummy stage (framework check)</h2>
           <div className="flex flex-wrap gap-2">

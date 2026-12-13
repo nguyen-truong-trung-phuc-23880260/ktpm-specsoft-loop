@@ -58,6 +58,7 @@ const REGISTRY: Partial<Record<StageId, StageDefinition>> = {
   s7: { workflow: 's7Plan', title: 'Plan and feasibility', pipeline: true, requires: ['s6'] },
   s8: { workflow: 's8Assemble', title: 'Assemble the specification', pipeline: true, requires: ['s7'] },
   s9: { workflow: 's9Judges', title: 'Independent judges', pipeline: true, requires: ['s8'] },
+  s10: { workflow: 's10Revise', title: 'Revise and confirm', pipeline: true, requires: ['s9'] },
   dummy: { workflow: 'dummyStage', title: 'Dummy stage (framework check)', pipeline: false, devOnly: true },
 }
 
@@ -123,6 +124,7 @@ export async function startStage(
 ) {
   const def = definition(stage)
   const project = await getProject(projectId)
+  if (project.status === 'confirmed') throw new ConflictError('The specification is final and read-only.')
   await assertWithinBudget(project)
   for (const need of def.requires ?? []) {
     if (!(await hasSucceeded(projectId, need))) {

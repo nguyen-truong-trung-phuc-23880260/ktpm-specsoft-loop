@@ -122,3 +122,11 @@ export function checkRequirements({ cards, links, idea }: RequirementState): Req
   }
   return findings
 }
+
+/** A finding as the text of an issue. */
+export function describeFinding(f: RequirementFinding, cards: Map<string, Card>): string {
+  if (f.kind === 'missing') return f.description
+  const card = cards.get(f.cardId)!
+  if (f.kind === 'vague') return `${card.key} "${card.title}": "${f.words[0]}" can't be checked in "${f.text}"`
+  return `${card.key} "${card.title}" is a must, but its feature ${cards.get(f.featureId)?.key} is ${f.featurePriority.replace('_', ' ')}.`
+}

@@ -189,3 +189,15 @@ export async function diffVersions(fromVersionId: string, toVersionId: string) {
   const [before, after] = await Promise.all([loadSpecData(from.id), loadSpecData(to.id)])
   return diffSpecs(before, after)
 }
+
+/** The frozen copies on both sides of the last revision round, and what differs between them. */
+export async function latestRevision(projectId: string) {
+  const versions = await listVersions(projectId)
+  const after = versions.findLast((v) => v.summary.startsWith('After revision round '))
+  if (!after) return null
+  const round = after.summary.slice('After revision round '.length)
+  const before = versions.findLast((v) => v.number < after.number && v.summary === `Before revision round ${round}`)
+  if (!before) return null
+  const ref = ({ id, number }: typeof after) => ({ id, number })
+  return { before: ref(before), after: ref(after), diff: await diffVersions(before.id, after.id) }
+}

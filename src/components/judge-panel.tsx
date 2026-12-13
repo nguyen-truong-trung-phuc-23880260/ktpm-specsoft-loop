@@ -77,7 +77,7 @@ export function JudgePanel({ round, cards }: { round: JudgeRoundView | null; car
       <p className="text-sm text-muted-foreground">
         Round {round.round}, on version {round.versionNumber} of the specification. Each judge read it without seeing the others.
       </p>
-      {round.outdated && <p className="text-sm text-amber-700">The spec changed since this version was saved. Run steps 8 and 9 again to judge it as it is now.</p>}
+      {round.outdated && <p className="text-sm text-amber-700">The spec changed since this version was judged. Run steps 8 and 9 again to judge it as it is now.</p>}
 
       <div className="flex flex-col gap-2 text-sm">
         <h3 className="font-semibold">Agreed by two or more judges</h3>
@@ -119,6 +119,7 @@ export function JudgePanel({ round, cards }: { round: JudgeRoundView | null; car
           <article key={r.judge} className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-sm">
             <h3 className="font-semibold">{JUDGE_NAMES[r.judge]}</h3>
             <span className="break-all font-mono text-xs text-muted-foreground">{r.model}</span>
+            {r.carriedFrom && <span className="text-xs text-muted-foreground">Kept from round {r.carriedFrom}: nothing in this judge&apos;s area changed.</span>}
             {r.error ? (
               <p className="text-destructive">No report: {r.error}</p>
             ) : (

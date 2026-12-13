@@ -189,6 +189,10 @@ like) in their prompt files. A judge names cards by their keys; code turns them 
 | Evidence | support |
 | Build Readiness | clarity, completeness, consistency, feasibility, testability |
 
+A judge is "affected" by a revision when a card of a type in its row changed in content, or a link
+of the specification (not of the plan) to such a card was added or removed. Status and stale marks
+do not count.
+
 ### Independence protocol
 
 - Run in parallel via `.foreach(runJudge, { concurrency: 5 })`; each call has its own model and

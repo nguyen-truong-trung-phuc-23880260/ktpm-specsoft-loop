@@ -24,7 +24,7 @@ export type ProjectContext = {
 }
 
 export type NewIssueInput = { cardId: string | null; kind: string; description: string; impact: number }
-export type LinkView = { fromCardId: string; toCardId: string; relation: string }
+export type LinkView = { id?: string; fromCardId: string; toCardId: string; relation: string }
 export type CardChange = { title?: string; body?: string; data?: Record<string, unknown> }
 
 /**

@@ -4,7 +4,7 @@ import { historyEntry, initialStatus } from '@/domain/card-rules'
 import { resourceConstraints } from '@/domain/resources'
 import type { CreateProjectInput, UpdateProjectInput } from '@/domain/schemas'
 import { nextKeys } from './cards'
-import { NotFoundError } from './errors'
+import { ConflictError, NotFoundError } from './errors'
 
 /**
  * Creates the project together with its first working version, atomically. Each resource the user
@@ -58,7 +58,10 @@ export function listProjects(userId: string) {
 }
 
 export async function updateProject(id: string, input: UpdateProjectInput) {
-  await getProject(id)
+  const project = await getProject(id)
+  if (project.status === 'confirmed' && (input.title !== undefined || input.ideaText !== undefined || input.status !== undefined)) {
+    throw new ConflictError('The specification is final and read-only.')
+  }
   return db().project.update({ where: { id }, data: input })
 }
 

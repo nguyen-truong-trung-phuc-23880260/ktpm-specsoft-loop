@@ -223,6 +223,7 @@ everything; see `06`, ablation A4).
 - Diff = structured diff of cards and links by stable id (added / removed / changed fields,
   including `data`) + a word-level text diff of each rendered section.
 - Export renders a snapshot: Markdown (15 sections), JSON (full data), PDF.
+- A judge report kept from an earlier round says so in `raw` (`carriedFrom`).
 - `prose` holds the editor's wording. The renderer uses it for a card only while the card's text is
   still the one that was reworded and the card is not `CONFIRMED`.
 

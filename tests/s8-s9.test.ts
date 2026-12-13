@@ -51,6 +51,10 @@ function setup(script: S89Script = {}, cards = CARDS) {
     },
     latestSnapshot: async () => (saved.snapshots.length ? { id: `s${saved.snapshots.length}`, number: saved.snapshots.length + 1 } : null),
     saveJudgeRound: async (_v, round) => saved.rounds.push(round),
+    // Only the revision loop uses these; its test runs against Postgres.
+    latestRound: async () => null,
+    applyRevision: async () => ({ updated: [], added: [], removed: [], stale: [], further: 0 }),
+    clearStale: async () => [],
   })
   const agents = scriptedS89(script)
   setModel('generator', scriptedModel(agents.respond))

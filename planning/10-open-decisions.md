@@ -12,6 +12,8 @@ remove the entry here.
 | D2 | [Changing the limits of a plan after the project is created](#d2-changing-the-limits-of-a-plan-after-the-project-is-created) |
 | D3 | [Judge models when a provider has no API key](#d3-judge-models-when-a-provider-has-no-api-key) |
 | D4 | [Grouping judge findings that are worded differently](#d4-grouping-judge-findings-that-are-worded-differently) |
+| D5 | [Changing a specification after it is confirmed](#d5-changing-a-specification-after-it-is-confirmed) |
+| D6 | [Revising the summary and glossary](#d6-revising-the-summary-and-glossary) |
 
 ## D1. Settings for models that do and don't enforce the reply format
 
@@ -87,4 +89,28 @@ points, but it lists many points raised by several judges as separate ones.
 - **A. A model call that only says which findings are the same point**, checked by code.
 - **B. Embeddings** of the findings, with a threshold.
 - **C. Keep it as now.**
+
+## D5. Changing a specification after it is confirmed
+
+**To decide:** whether the user can go on working once the final version exists.
+
+**Until then:** a confirmed project is read-only: no stage, edit or proposal.
+
+**Options:**
+
+- **A. "Start a new draft"** copies the final version into a new working version.
+- **B. Keep it as now**; a change means a new project.
+
+## D6. Revising the summary and glossary
+
+**To decide:** how the summary and glossary of the specification follow later decisions.
+
+**Until then:** they hold the text of step 1. Step 10 changes cards only, so a judge's point about
+this text can't be resolved and may be raised again.
+
+**Options:**
+
+- **A. Write them again** from the cards after a revision round that changed them.
+- **B. Let the patcher edit them** as part of a change.
+- **C. Keep as now**; running step 1 again rewrites them.
 

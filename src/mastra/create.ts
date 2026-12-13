@@ -23,6 +23,7 @@ import { solutionDesigner } from './agents/solution-designer'
 import { techAdvisor } from './agents/tech-advisor'
 import { editor } from './agents/editor'
 import { judges } from './agents/judges'
+import { patcher, revisionPlanner } from './agents/revision'
 import { dummyStage } from './workflows/dummy-stage'
 import { s1Rephrase } from './workflows/s1-rephrase'
 import { s2Decompose } from './workflows/s2-decompose'
@@ -33,6 +34,7 @@ import { s6Design } from './workflows/s6-design'
 import { s7Plan } from './workflows/s7-plan'
 import { s8Assemble } from './workflows/s8-assemble'
 import { s9Judges } from './workflows/s9-judges'
+import { s10Revise } from './workflows/s10-revise'
 
 /**
  * A factory so tests can build a second instance on the same database to simulate a server
@@ -40,8 +42,8 @@ import { s9Judges } from './workflows/s9-judges'
  */
 export function createMastra(options: { storage?: MastraCompositeStore } = {}) {
   return new Mastra({
-    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant, opportunityFinder, scopePlanner, requirementWriter, requirementChecker, techAdvisor, solutionDesigner, planner, planAdvisor, editor, judgeScope: judges.scope, judgeRequirements: judges.requirements, judgeDesign: judges.design, judgeEvidence: judges.evidence, judgeReadiness: judges.readiness },
-    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research, s4Scope, s5Requirements, s6Design, s7Plan, s8Assemble, s9Judges },
+    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant, opportunityFinder, scopePlanner, requirementWriter, requirementChecker, techAdvisor, solutionDesigner, planner, planAdvisor, editor, judgeScope: judges.scope, judgeRequirements: judges.requirements, judgeDesign: judges.design, judgeEvidence: judges.evidence, judgeReadiness: judges.readiness, revisionPlanner, patcher },
+    workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research, s4Scope, s5Requirements, s6Design, s7Plan, s8Assemble, s9Judges, s10Revise },
     tools: webTools,
     storage:
       options.storage ??

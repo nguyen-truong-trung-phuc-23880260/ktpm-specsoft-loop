@@ -51,9 +51,20 @@ async function Spec({ params, searchParams }: Props) {
               {label(v)}
             </Link>
           ))}
-          <a href={`/api/projects/${id}/versions/${version.id}/spec`} className="ml-auto underline underline-offset-2">
-            Open as Markdown
-          </a>
+          {version.kind === 'working' ? (
+            <a href={`/api/projects/${id}/versions/${version.id}/spec`} className="ml-auto underline underline-offset-2">
+              Open as Markdown
+            </a>
+          ) : (
+            <span className="ml-auto flex items-center gap-3">
+              Export:
+              {(['md', 'json', 'pdf'] as const).map((format) => (
+                <a key={format} href={`/api/projects/${id}/export?format=${format}&version=${version.id}`} className="underline underline-offset-2">
+                  {format === 'md' ? 'Markdown' : format.toUpperCase()}
+                </a>
+              ))}
+            </span>
+          )}
         </nav>
         {!versions.some((v) => v.kind !== 'working') && <p className="text-sm text-muted-foreground">Step 8 saves a version of the specification. This is how it stands now.</p>}
       </header>

@@ -51,7 +51,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M9. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M10. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -215,3 +215,15 @@ To measure the judges on specs with one injected defect each, run `npm run eval:
 the real models (140 calls for the whole set; `EVAL_LIMIT=4` or `EVAL_ASK=expected` runs less) and
 writes a report to `src/eval/report/`.
 
+## Trying revisions, versions and export (step 10)
+
+Step 10 needs step 9. It asks about the points the judges raised: each question shows their words
+and offers ways to deal with it, "Leave it as it is", or your own direction. Your answers change
+the cards, the page shows exactly what changed, and only the judges whose area changed read the
+specification again. Then you confirm the final version, ask for another round, or stop.
+
+A confirmed specification can't be changed any more. An unattended run never confirms.
+
+**Read and export the specification** offers Markdown, JSON and PDF for each saved version. The PDF
+is printed by an installed Chrome or Edge; set `PDF_BROWSER` to the path of another one.
+**Versions** compares any two versions, and **Decisions** lists what was asked and answered.

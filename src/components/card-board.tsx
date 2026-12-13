@@ -21,12 +21,15 @@ export function CardBoard({
   links,
   onChange,
   onAsk,
+  readOnly = false,
 }: {
   projectId: string
   cards: Card[]
   links: CardLinkView[]
   onChange: () => void
   onAsk: (cardId: string) => void
+  /** The specification is final: nothing can be confirmed or edited. */
+  readOnly?: boolean
 }) {
   const [view, setView] = useState<'list' | 'graph'>('list')
   const [editing, setEditing] = useState<string | null>(null)
@@ -138,22 +141,24 @@ export function CardBoard({
                         </>
                       ) : (
                         <>
-                          {(card.status !== 'CONFIRMED' || card.stale) && (
+                          {!readOnly && (card.status !== 'CONFIRMED' || card.stale) && (
                             <Button type="button" size="sm" variant="outline" onClick={() => void act(() => send(`/api/projects/${projectId}/cards/${card.id}/confirm`, 'POST'))}>
                               {card.status === 'CONFIRMED' ? 'Still correct' : 'Confirm'}
                             </Button>
                           )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setDraft({ title: card.title, body: card.body })
-                              setEditing(card.id)
-                            }}
-                          >
-                            Edit
-                          </Button>
+                          {!readOnly && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setDraft({ title: card.title, body: card.body })
+                                setEditing(card.id)
+                              }}
+                            >
+                              Edit
+                            </Button>
+                          )}
                           <Button type="button" size="sm" variant="ghost" onClick={() => onAsk(card.id)}>
                             Ask about this
                           </Button>

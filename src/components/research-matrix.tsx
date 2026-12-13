@@ -84,7 +84,7 @@ function Cell({ label, cell, source, warnings }: { label: string; cell: CellReco
   )
 }
 
-function SubjectRow({ row, onRemove }: { row: ResearchRowView; onRemove: () => void }) {
+function SubjectRow({ row, onRemove }: { row: ResearchRowView; onRemove?: () => void }) {
   const sources = new Map(row.sources.map((s) => [s.id, s]))
   const primary = sources.get(row.primarySourceId)
   const now = new Date()
@@ -102,9 +102,11 @@ function SubjectRow({ row, onRemove }: { row: ResearchRowView; onRemove: () => v
             {row.addedBy === 'user' ? ' · added by you' : ''}
           </p>
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${row.subjectName}`}>
-          Remove
-        </Button>
+        {onRemove && (
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${row.subjectName}`}>
+            Remove
+          </Button>
+        )}
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
         {CELL_KEYS.map((k) => (
@@ -116,7 +118,7 @@ function SubjectRow({ row, onRemove }: { row: ResearchRowView; onRemove: () => v
 }
 
 /** S3: the comparison table. Every statement is backed by a quote from a web page, or marked as not verified. */
-export function ResearchMatrix({ projectId, rows, onChange }: { projectId: string; rows: ResearchRowView[]; onChange: () => void }) {
+export function ResearchMatrix({ projectId, rows, onChange, readOnly = false }: { projectId: string; rows: ResearchRowView[]; onChange: () => void; readOnly?: boolean }) {
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -165,19 +167,21 @@ export function ResearchMatrix({ projectId, rows, onChange }: { projectId: strin
         )}
       </header>
 
-      <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label className="flex flex-[2] flex-col gap-1 text-sm">
-          Add a product or technology you know
-          <input className="rounded-md border bg-background px-3 py-1.5" placeholder="Link to its page" value={url} onChange={(e) => setUrl(e.target.value)} disabled={busy} />
-        </label>
-        <label className="flex flex-1 flex-col gap-1 text-sm">
-          Name (optional)
-          <input className="rounded-md border bg-background px-3 py-1.5" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} disabled={busy} />
-        </label>
-        <Button type="submit" variant="outline" disabled={busy || !url.trim()}>
-          {busy ? 'Reading the page…' : 'Add'}
-        </Button>
-      </form>
+      {!readOnly && (
+        <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label className="flex flex-[2] flex-col gap-1 text-sm">
+            Add a product or technology you know
+            <input className="rounded-md border bg-background px-3 py-1.5" placeholder="Link to its page" value={url} onChange={(e) => setUrl(e.target.value)} disabled={busy} />
+          </label>
+          <label className="flex flex-1 flex-col gap-1 text-sm">
+            Name (optional)
+            <input className="rounded-md border bg-background px-3 py-1.5" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} disabled={busy} />
+          </label>
+          <Button type="submit" variant="outline" disabled={busy || !url.trim()}>
+            {busy ? 'Reading the page…' : 'Add'}
+          </Button>
+        </form>
+      )}
       {message && (
         <p role={message.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${message.kind === 'error' ? 'text-destructive' : 'text-green-800'}`}>
           {message.text}
@@ -193,7 +197,7 @@ export function ResearchMatrix({ projectId, rows, onChange }: { projectId: strin
             <h3 className="font-semibold">{title}</h3>
             <ul className="flex flex-col gap-3">
               {group.map((r) => (
-                <SubjectRow key={r.id} row={r} onRemove={() => void remove(r.id)} />
+                <SubjectRow key={r.id} row={r} onRemove={readOnly ? undefined : () => void remove(r.id)} />
               ))}
             </ul>
           </div>

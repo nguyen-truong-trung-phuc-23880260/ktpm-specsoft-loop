@@ -133,6 +133,46 @@ export async function acceptProposal(projectId: string, id: string): Promise<{ p
   return outcome
 }
 
+/**
+ * A change of the revision loop: the user decided on it by answering the question it came from, so
+ * it is stored as an accepted proposal and applied by the same code. Called from inside step 10,
+ * which is why it does not wait for the running stage like `acceptProposal`.
+ */
+export async function applyRevision(input: {
+  projectId: string
+  summary: string
+  reason: string
+  patch: SpecPatch
+  actor: 'user' | 'system'
+}): Promise<ChangeResult> {
+  const change = await db().$transaction(async (tx) => {
+    const project = await lockProject(tx, input.projectId)
+    const versionId = project.currentVersionId
+    if (!versionId) throw new ConflictError('The project has no working version.')
+    const state = await patchState(tx, versionId)
+    const problems = checkPatch(state, input.patch)
+    if (problems.length) throw new ConflictError(problems.join('. '))
+    const targets = new Set(input.patch.ops.flatMap((o) => (o.op === 'update_card' || o.op === 'remove_card' ? [o.cardId] : [])))
+    const row = await tx.changeProposal.create({
+      data: {
+        projectId: input.projectId,
+        versionId,
+        origin: 'revision',
+        summary: input.summary,
+        reason: input.reason,
+        patch: input.patch as Prisma.InputJsonValue,
+        base: Object.fromEntries(state.rows.filter((r) => targets.has(r.id)).map((r) => [r.id, r.updatedAt.toISOString()])),
+        preview: previewPatch(state, input.patch) as unknown as Prisma.InputJsonValue,
+        status: 'accepted',
+        decidedAt: new Date(),
+      },
+    })
+    return applyPatchTx(tx, input.projectId, input.patch, { proposalId: row.id, actor: input.actor })
+  })
+  publish({ type: 'data-changed', projectId: input.projectId, stage: 's10' })
+  return change
+}
+
 export async function rejectProposal(projectId: string, id: string): Promise<{ proposal: ProposalView }> {
   const proposal = await db().$transaction(async (tx) => {
     await lockProject(tx, projectId)

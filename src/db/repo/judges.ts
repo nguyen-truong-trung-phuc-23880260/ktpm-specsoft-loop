@@ -16,6 +16,8 @@ export type NewJudgeReport = {
   raw: unknown
   /** Why this judge gave no report. */
   error?: string
+  /** The round this report is kept from: the judge was not asked again. */
+  carriedFrom?: number
 }
 
 export type NewJudgeRound = { startedAt: Date; reports: NewJudgeReport[]; aggregate: Aggregate }
@@ -36,7 +38,7 @@ export async function saveJudgeRound(versionId: string, round: NewJudgeRound): P
           promptVersion: r.promptVersion,
           findings: r.findings,
           scores: r.scores,
-          raw: (r.error ? { error: r.error } : r.raw) as Prisma.InputJsonValue,
+          raw: (r.error ? { error: r.error } : r.carriedFrom ? { carriedFrom: r.carriedFrom } : r.raw) as Prisma.InputJsonValue,
         })),
       },
       aggregates: {
@@ -56,7 +58,15 @@ export type JudgeRoundView = {
   versionId: string
   versionNumber: number
   finishedAt: string | null
-  reports: { judge: JudgeId; model: string; findings: JudgeFinding[]; scores: Record<string, number>; error: string | null }[]
+  reports: {
+    judge: JudgeId
+    model: string
+    promptVersion: string
+    findings: JudgeFinding[]
+    scores: Record<string, number>
+    error: string | null
+    carriedFrom: number | null
+  }[]
   consensus: Cluster[]
   disagreements: Disagreement[]
   stats: AgreementStats
@@ -95,9 +105,11 @@ export async function latestJudgeRound(projectId: string): Promise<JudgeRoundVie
     .map((r) => ({
       judge: JudgeId.parse(r.judge),
       model: r.model,
+      promptVersion: r.promptVersion,
       findings: z.array(Finding).parse(r.findings),
       scores: z.record(z.string(), z.number()).parse(r.scores),
       error: z.object({ error: z.string() }).safeParse(r.raw).data?.error ?? null,
+      carriedFrom: z.object({ carriedFrom: z.number() }).safeParse(r.raw).data?.carriedFrom ?? null,
     }))
     .sort((a, b) => JUDGES.indexOf(a.judge) - JUDGES.indexOf(b.judge))
   return {

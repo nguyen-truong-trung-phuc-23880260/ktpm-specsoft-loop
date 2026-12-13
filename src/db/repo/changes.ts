@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { contentChanges, historyEntry, type HistoryEntry } from '@/domain/card-rules'
+import { CardRuleError, contentChanges, historyEntry, type HistoryEntry } from '@/domain/card-rules'
 import { dependentsOfChange, makesFeasibilityStale, makesResearchStale } from '@/domain/dependencies'
 import { DESIGN_TYPES } from '@/domain/design-checks'
 import { checkPatch, newCardData, updatedCardData, type SpecPatch } from '@/domain/patch'
-import type { CardType } from '@/domain/schemas'
+import type { Actor, CardType } from '@/domain/schemas'
 import { structureFindings, structureIssueScope } from '@/domain/structure'
 import type { Prisma } from '@/generated/prisma/client'
 import { nextKeys, toCard } from './cards'
@@ -35,16 +35,18 @@ export async function patchState(tx: Prisma.TransactionClient, versionId: string
 }
 
 /**
- * Applies a whole patch as the user (planning/02-architecture.md, "Chat path"): cards they changed
- * or added are CONFIRMED, and the direct dependents of what changed are marked stale.
+ * Applies a whole patch (planning/02-architecture.md, "Chat path") and marks the direct dependents
+ * of what changed stale. As the user (the default), cards they changed or added are CONFIRMED. As
+ * the system (an unattended revision), they stay PROPOSED and no CONFIRMED card may be touched.
  * Call it inside a transaction.
  */
 export async function applyPatchTx(
   tx: Prisma.TransactionClient,
   projectId: string,
   patch: SpecPatch,
-  meta: { proposalId?: string } = {},
+  meta: { proposalId?: string; actor?: Actor } = {},
 ): Promise<ChangeResult> {
+  const actor = meta.actor ?? 'user'
   const project = await lockProject(tx, projectId)
   const versionId = project.currentVersionId
   if (!versionId) throw new ConflictError('The project has no working version.')
@@ -56,11 +58,19 @@ export async function applyPatchTx(
   if (problems.length) throw new BadRequestError(problems.join('. '))
 
   const rows = new Map(state.rows.map((r) => [r.id, r]))
+  if (actor === 'system') {
+    const locked = patch.ops.flatMap((o) => {
+      const row = o.op === 'update_card' || o.op === 'remove_card' ? rows.get(o.cardId) : undefined
+      return row?.status === 'CONFIRMED' ? [row.key] : []
+    })
+    if (locked.length) throw new CardRuleError(`The system cannot change the confirmed cards ${locked.join(', ')}.`)
+  }
+  const status = actor === 'user' ? 'CONFIRMED' : 'PROPOSED'
   const types = new Set<CardType>()
   const changedIds: string[] = []
   const result: ChangeResult = { updated: [], added: [], removed: [], stale: [], further: 0 }
   const entry = (action: HistoryEntry['action'], changes: HistoryEntry['changes']) =>
-    historyEntry('user', action, changes, meta.proposalId) as Prisma.InputJsonObject
+    historyEntry(actor, action, changes, meta.proposalId) as Prisma.InputJsonObject
 
   const refs = new Map<string, string>()
   const adds = patch.ops.flatMap((o) => (o.op === 'add_card' ? [o] : []))
@@ -79,7 +89,7 @@ export async function applyPatchTx(
         title: op.title,
         body: op.body,
         data: newCardData(op.type, op.data) as Prisma.InputJsonValue | undefined,
-        status: 'CONFIRMED',
+        status,
         history: [entry('created', {})],
         createdAt: new Date(Date.now() + i), // keeps them in the order of the patch
       },
@@ -95,12 +105,12 @@ export async function applyPatchTx(
     let given = op.data
     if (given && type === 'feature' && 'priority' in given) {
       const changed = given.priority !== (row.data as { priority?: string } | null)?.priority
-      given = { ...(changed && { reason: '' }), ...given, byUser: true }
+      given = { ...(changed && { reason: '' }), ...given, ...(actor === 'user' && { byUser: true }) }
     }
     const data = given ? updatedCardData({ type, data: row.data ?? undefined }, given) : undefined
     const content = contentChanges({ title: row.title, body: row.body, data: row.data ?? undefined }, { ...op, data })
     const changes: HistoryEntry['changes'] = { ...content }
-    if (row.status !== 'CONFIRMED') changes.status = { from: row.status, to: 'CONFIRMED' }
+    if (row.status !== status) changes.status = { from: row.status, to: status }
     if (row.stale) changes.stale = { from: true, to: false }
     if (!Object.keys(changes).length) continue
     const edited = Object.keys(content).length > 0
@@ -115,7 +125,7 @@ export async function applyPatchTx(
         title: op.title,
         body: op.body,
         data: data as Prisma.InputJsonValue | undefined,
-        status: 'CONFIRMED',
+        status,
         stale: false,
         updatedAt: edited ? new Date() : row.updatedAt,
         history: [...(row.history as Prisma.InputJsonValue[]), entry('edited', changes)],
@@ -171,6 +181,26 @@ export async function applyPatchTx(
   if (makesFeasibilityStale([...types])) await tx.feasibilityReport.updateMany({ where: { versionId }, data: { stale: true } })
   await recheckStructureTx(tx, versionId, state.cards, result.removed)
   return result
+}
+
+/**
+ * Clears the stale mark of the given cards, once checked again, unless an issue is open on them
+ * (planning/03-data-model.md, "Links, traceability and staleness"). The content is not touched.
+ */
+export async function clearStaleTx(tx: Prisma.TransactionClient, versionId: string, cardIds: string[]): Promise<string[]> {
+  const open = new Set((await tx.issue.findMany({ where: { versionId, status: 'open' } })).map((i) => i.cardId))
+  const rows = (await tx.card.findMany({ where: { versionId, stale: true, id: { in: cardIds } } })).filter((r) => !open.has(r.id))
+  for (const row of rows) {
+    await tx.card.update({
+      where: { versionId_id: { versionId, id: row.id } },
+      data: {
+        stale: false,
+        updatedAt: row.updatedAt,
+        history: [...(row.history as Prisma.InputJsonValue[]), historyEntry('system', 'status', { stale: { from: true, to: false } }) as Prisma.InputJsonObject],
+      },
+    })
+  }
+  return rows.map((r) => r.id)
 }
 
 /** The design and plan checks again after a change, so that taking away a design or a task shows at once. */

@@ -227,20 +227,34 @@ createWorkflow({ id: 's9-judges', ... })
 
 ### S10. Revision loop (Step 10)
 
-1. `revision-planner` creates one decision per MAJOR or consensus finding (MINOR ones grouped):
-   the issue, the reason, and options such as narrow the requirement / extend the design /
-   postpone / Other.
-2. Decision batch.
-3. `patcher` turns the answers into a `SpecPatch`. Code checks it and saves it as a
-   `change_proposals` row with origin `revision`, accepted by the decision that caused it, and
-   applies it with **the same code as chat proposals**. Dependents become stale.
-4. Snapshot, then show the diff against the previous snapshot.
-5. **Re-run only the checks that are needed:** for the stale items, run the evidence,
-   requirement and design checks and the estimate.
-6. **Judges re-check:** only judges whose area changed (mapping in `05`), plus Build Readiness.
-7. Decision: "Confirm final version" / "Revise more" / Other. Loop with
-   `.dountil(round, confirmed || round >= maxRounds)`.
-8. On confirm: snapshot with `kind = 'final'`, project status `confirmed`, export enabled.
+One round, repeated until the user confirms (at most 3 rounds, `.dountil`):
+
+1. **Points.** The reports of the newest judge round are grouped (`05`). A point gets its own
+   question when it is MAJOR or two judges raised it, agreed points first, at most 8 a round. The
+   single MINOR ones share one question. A point the user has decided on is not asked about again,
+   even when a later report words it differently.
+2. **Decision batch.** `revision-planner` writes each question and 2 or 3 ways to deal with it,
+   such as narrow the requirement / extend the design / postpone. Code adds "Leave it as it is";
+   "Other" takes the user's own direction. The judges' own words are shown with the question.
+3. **Changes.** A frozen copy is taken. For each decided point, `patcher` is shown the cards the
+   point names and their neighbours and replies with changes by card key. Code turns them into a
+   `SpecPatch`, refuses changes to cards it was not shown, asks once for a repair, saves it as an
+   accepted `change_proposals` row with origin `revision`, and applies it with **the same code as
+   chat proposals**. Dependents become stale. A reworded statement about another product or a
+   technology is checked again against its quotes.
+4. **Checks**, for what changed only: requirement checks on the requirements written, design and
+   plan checks (part of applying), the estimate when a task or constraint changed. Stale marks this
+   round set are cleared where no issue is open. Another frozen copy is taken, and the UI shows the difference.
+5. **Judges re-check:** only those whose area changed (mapping in `05`), plus Build Readiness. The
+   other reports are kept in the new round, marked with the round they come from. When nothing
+   changed, nobody is asked.
+6. **Confirm:** "Confirm the final version" / "Another round" / "Stop for now" / Other (a direction
+   for the next round). On confirm: a snapshot with `kind = 'final'`, project status `confirmed`.
+   After that no stage runs and nothing can be edited.
+
+Only a user can confirm. An `auto` or `simulated` run answers the questions, changes cards as the
+system (they stay `PROPOSED`, and `CONFIRMED` cards are left alone), and stops after one round
+without a final version.
 
 ## Chat and proposals (any time)
 

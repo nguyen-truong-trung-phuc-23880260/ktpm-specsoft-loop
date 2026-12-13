@@ -55,7 +55,7 @@ describe.skipIf(!available)('M8: S8 Spec + S9 Judges against Postgres (scripted 
 
     const project = await createProject(userId, { title: 'M8 demo', ideaText: loadUseCases()[0].idea, resources: EXAMPLE })
     const id = project.id
-    const outcomes = await runAll(id, 'auto')
+    const outcomes = await runAll(id, 'auto', { stages: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'] })
     expect(outcomes.map((o) => `${o.status} ${o.error ?? ''}`.trim())).toEqual(Array(9).fill('success'))
 
     const snapshot = (await listVersions(id)).find((v) => v.kind === 'snapshot')!

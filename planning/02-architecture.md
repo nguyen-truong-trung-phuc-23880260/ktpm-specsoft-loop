@@ -15,7 +15,7 @@ a web-research provider. Chat ends in *proposals*, never in direct edits.
 | Web research | **Tavily** Search + Extract, behind our own `WebPort` interface | One API gives search results and clean page text; works without a key in dev; replaceable |
 | Graph UI | `@xyflow/react` (React Flow) | Card graph, traceability links by drag-and-drop |
 | Diff | `diff` (jsdiff) + a small JSON diff | Version diffs, before/after view of a proposal |
-| Export | Markdown (canonical) → PDF via a headless renderer, + JSON | "Export final spec" |
+| Export | Markdown (canonical) and JSON; PDF printed by an installed Chrome or Edge, run headless | "Export final spec", with no extra dependency |
 | Auth | Auth.js (not built yet; every request acts as `DEV_USER_ID`) | `userId` becomes Mastra `resourceId` |
 | Node | ≥ 22.13 | Required by Mastra |
 
@@ -78,7 +78,8 @@ specsoft-loop/
       api/projects/[id]/chat/route.ts            ✚     # GET history, POST message (streamed reply)
       api/projects/[id]/proposals/[proposalId]/route.ts ✚  # accept / reject
       api/projects/[id]/judges/route.ts
-      api/projects/[id]/export/route.ts          ✚
+      api/projects/[id]/export/route.ts
+      api/projects/[id]/revision/route.ts                # what the last revision round changed
       projects/[id]/...           # pages (see 07-ui.md)
     components/                   # UI (card board, decision forms, matrix, chat panel, diff...)
     config/
