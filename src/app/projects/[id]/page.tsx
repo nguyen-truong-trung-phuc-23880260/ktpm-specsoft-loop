@@ -6,7 +6,7 @@ import { getProject } from '@/db/repo/projects'
 
 export default function ProjectPage(props: PageProps<'/projects/[id]'>) {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-10">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Workspace params={props.params} />
       </Suspense>

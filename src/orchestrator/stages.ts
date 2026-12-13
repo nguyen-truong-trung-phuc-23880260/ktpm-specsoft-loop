@@ -1,5 +1,7 @@
 import { createWorkflowStateReader } from '@mastra/core/workflows'
 import type { z } from 'zod'
+import { db } from '@/db/client'
+import { applyPatchTx } from '@/db/repo/changes'
 import { BadRequestError, ConflictError, NotFoundError } from '@/db/repo/errors'
 import { getProject } from '@/db/repo/projects'
 import {
@@ -11,6 +13,7 @@ import {
   recordStageRun,
 } from '@/db/repo/runs'
 import { answerProblem, batchAnswerProblem } from '@/domain/decisions'
+import type { SpecPatch } from '@/domain/patch'
 import {
   BatchDecisionRequest,
   DecisionRequest,
@@ -89,8 +92,8 @@ function definition(stage: string): StageDefinition {
   return def
 }
 
-/** Refuses to start a stage once the project's token or dollar budget is used up. */
-async function assertWithinBudget(project: { id: string; budgetTokens: number | null; budgetUsd: number | null }) {
+/** Refuses to start a stage or a chat reply once the project's token or dollar budget is used up. */
+export async function assertWithinBudget(project: { id: string; budgetTokens: number | null; budgetUsd: number | null }) {
   if (project.budgetTokens == null && project.budgetUsd == null) return
   const used = await projectUsage(project.id)
   if (project.budgetTokens != null && used.tokens >= project.budgetTokens) {
@@ -210,6 +213,16 @@ export async function runAll(
     if (outcome.status !== 'success') break
   }
   return outcomes
+}
+
+/**
+ * A change the user makes to the spec outside a stage run (an inline edit; an accepted proposal
+ * goes through the same `applyPatchTx`): saves it, marks dependents stale and says so.
+ */
+export async function applyUserChange(projectId: string, patch: SpecPatch) {
+  const result = await db().$transaction((tx) => applyPatchTx(tx, projectId, patch))
+  publish({ type: 'data-changed', projectId, stage: 'edit' })
+  return result
 }
 
 type SettleContext = { stageRunId: string; projectId: string; stage: string; runId: string; workflow: WorkflowKey }

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { isDeepStrictEqual } from 'node:util'
 import { db } from '../client'
 import { KEY_PREFIX, parseCardData } from '@/domain/card-data'
 import type { Prisma } from '@/generated/prisma/client'
 import {
   assertStatusChange,
+  contentChanges,
   historyEntry,
   initialStatus,
   statusAfterEdit,
@@ -114,15 +114,7 @@ export async function updateCard(versionId: string, id: string, input: UpdateCar
 
   const data = input.data === undefined ? undefined : (parseCardData(current.type as CardType, input.data) as Prisma.InputJsonObject)
 
-  const changes: HistoryEntry['changes'] = {}
-  for (const field of ['title', 'body'] as const) {
-    if (input[field] !== undefined && input[field] !== current[field]) {
-      changes[field] = { from: current[field], to: input[field] }
-    }
-  }
-  if (data !== undefined && !isDeepStrictEqual(data, current.data)) {
-    changes.data = { from: current.data === null ? null : JSON.stringify(current.data), to: JSON.stringify(data) }
-  }
+  const changes = contentChanges({ title: current.title, body: current.body, data: current.data ?? undefined }, { ...input, data })
   if (status !== current.status) changes.status = { from: current.status, to: status }
   if (!Object.keys(changes).length) return toCard(current)
 
@@ -144,16 +136,20 @@ export async function setCardStatus(versionId: string, id: string, to: CardStatu
   await assertWorking(versionId)
   const current = await findCard(versionId, id)
   assertStatusChange(actor, current.status as CardStatus, to)
-  if (current.status === to) return toCard(current)
+  // A user who confirms a stale card has checked it.
+  const checked = actor === 'user' && to === 'CONFIRMED' && current.stale
+  if (current.status === to && !checked) return toCard(current)
 
+  const changes: HistoryEntry['changes'] = {}
+  if (current.status !== to) changes.status = { from: current.status, to }
+  if (checked) changes.stale = { from: true, to: false }
   const row = await db().card.update({
     where: { versionId_id: { versionId, id } },
     data: {
       status: to,
-      history: [
-        ...(current.history as HistoryEntry[]),
-        historyEntry(actor, 'status', { status: { from: current.status, to } }),
-      ],
+      stale: checked ? false : undefined,
+      updatedAt: current.updatedAt, // the content did not change, so open proposals stay valid
+      history: [...(current.history as HistoryEntry[]), historyEntry(actor, 'status', changes)],
     },
   })
   return toCard(row)

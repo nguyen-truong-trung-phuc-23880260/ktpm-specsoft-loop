@@ -20,11 +20,13 @@ export function CardBoard({
   cards,
   links,
   onChange,
+  onAsk,
 }: {
   projectId: string
   cards: Card[]
   links: CardLinkView[]
   onChange: () => void
+  onAsk: (cardId: string) => void
 }) {
   const [view, setView] = useState<'list' | 'graph'>('list')
   const [editing, setEditing] = useState<string | null>(null)
@@ -84,7 +86,7 @@ export function CardBoard({
                 const style = STATUS_STYLE[card.status]
                 const isEditing = editing === card.id
                 return (
-                  <article key={card.id} className={`flex flex-col gap-2 rounded-lg border-2 p-3 ${style.card}`}>
+                  <article key={card.id} id={`card-${card.key}`} className={`flex scroll-mt-4 flex-col gap-2 rounded-lg border-2 p-3 target:ring-2 target:ring-primary ${style.card}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {isEditing ? (
                         <input
@@ -136,9 +138,9 @@ export function CardBoard({
                         </>
                       ) : (
                         <>
-                          {card.status !== 'CONFIRMED' && (
+                          {(card.status !== 'CONFIRMED' || card.stale) && (
                             <Button type="button" size="sm" variant="outline" onClick={() => void act(() => send(`/api/projects/${projectId}/cards/${card.id}/confirm`, 'POST'))}>
-                              Confirm
+                              {card.status === 'CONFIRMED' ? 'Still correct' : 'Confirm'}
                             </Button>
                           )}
                           <Button
@@ -151,6 +153,9 @@ export function CardBoard({
                             }}
                           >
                             Edit
+                          </Button>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => onAsk(card.id)}>
+                            Ask about this
                           </Button>
                         </>
                       )}

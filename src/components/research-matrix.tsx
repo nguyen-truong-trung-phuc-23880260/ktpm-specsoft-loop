@@ -160,6 +160,9 @@ export function ResearchMatrix({ projectId, rows, onChange }: { projectId: strin
         <p className="text-sm text-muted-foreground">
           Existing products and the technologies your features need. Each statement carries a quote from a web page; if the quote could not be found, the statement is marked as not verified.
         </p>
+        {rows.some((r) => r.stale) && (
+          <p className="text-sm text-orange-900">The problem or the target users changed since this research. Run step 3 again to check it.</p>
+        )}
       </header>
 
       <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-end">

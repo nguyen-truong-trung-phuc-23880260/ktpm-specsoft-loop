@@ -25,7 +25,7 @@ diffs, snapshots, traceability, chat proposals and judge findings (`targetCardId
 | `feasibility_reports` | (version_id, id), inputs (json), estimates (json), verdict (`fits` / `tight` / `exceeds`), suggestions (json), stale | Step 7 |
 | `judge_rounds`, `judge_reports`, `judge_aggregates` | see `prisma/schema.prisma` | Step 9 |
 | `chat_messages` | id, project_id, role (`user` / `assistant`), content, focus (json: `{ cardId?, decisionId? }`), interrupted, created_at | Project-level, not copied into snapshots |
-| `change_proposals` | id, project_id, version_id, origin (`chat` / `revision`), message_id?, summary, reason, patch (json SpecPatch), base (json: cardId → updated_at), status, created_at, decided_at | status: `pending` / `accepted` / `rejected` / `superseded` |
+| `change_proposals` | id, project_id, version_id, origin (`chat` / `revision`), message_id?, summary, reason, patch (json SpecPatch), base (json: cardId → updated_at), preview (json: before and after), status, created_at, decided_at | status: `pending` / `accepted` / `rejected` / `superseded` |
 | `stage_runs` | id, project_id, version_id, stage, run_id, workflow_id, status, mode, started_at, finished_at, error | Links app state to Mastra runs |
 | `usage_events` | id, project_id, stage (`s1`..`s10`, `chat`), model, input_tokens, output_tokens, cost_usd, latency_ms, created_at | Cost tracking and evaluation |
 

@@ -31,3 +31,21 @@ export function layeredLayout(
   }
   return positions
 }
+
+type Placed = { id: string; position: { x: number; y: number } }
+
+/**
+ * The new layout applied to the nodes on screen. A node the user has dragged (it is not where
+ * the previous layout put it) stays where they left it; every other node follows the new layout.
+ */
+export function keepDragged<T extends Placed>(next: T[], onScreen: T[], previous: T[]): T[] {
+  const shown = new Map(onScreen.map((n) => [n.id, n]))
+  const laid = new Map(previous.map((n) => [n.id, n.position]))
+  return next.map((node) => {
+    const current = shown.get(node.id)
+    const before = laid.get(node.id)
+    if (!current || !before) return node
+    const dragged = current.position.x !== before.x || current.position.y !== before.y
+    return { ...current, ...node, position: dragged ? current.position : node.position }
+  })
+}

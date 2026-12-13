@@ -50,7 +50,7 @@ Snippets are patterns, not the full implementation.
 
 ## How to start
 
-Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M5. Keep
+Read `01` → `02` → `03` → `04` once, then follow `planning/08-milestones.md` from M6. Keep
 `planning/09-mastra-reference.md` open while coding. Mastra ships its docs inside the package at
 `node_modules/@mastra/core/dist/docs/references/` and they match the installed version;
 prefer them over memory or older web examples.
@@ -128,3 +128,22 @@ expect half an hour.
 
 Read the quotes before relying on a row: the checks catch invented quotes and unsupported
 sentences, not every page that says little or is wrong.
+
+## Trying the chat
+
+The chat sits beside the steps on the project page (on a narrow screen, the **Chat** button opens
+it). Ask about your project, press **Ask about this** on a card, or **Discuss in chat** under a
+question. It can suggest an answer, which only fills the form until you confirm it.
+
+Describe a change, for example "make reminders also work by email", and it makes a proposal that
+shows every card before and after, and which other cards may be affected. Nothing changes until
+you press **Accept**; accepting is possible only when no step is running or waiting. A proposal
+is outdated once a card it changes has been edited.
+
+When a card changes, by a proposal, an edit or a delete, the cards that depend on it directly are
+marked **stale**. Edit such a card, or press **Confirm** or **Still correct** on it, to clear the
+mark.
+
+With a local model the assistant sometimes returns nothing; the panel says so, and you can send
+the message again.
+

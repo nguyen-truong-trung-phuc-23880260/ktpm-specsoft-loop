@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { DecisionFields } from '@/components/decision-form'
+import { DecisionFields, SuggestedNote } from '@/components/decision-form'
 import { Button } from '@/components/ui/button'
-import type { BatchDecisionAnswer, BatchDecisionRequest } from '@/domain/schemas'
+import type { BatchDecisionAnswer, BatchDecisionRequest, DecisionAnswer } from '@/domain/schemas'
 import { describeAnswer, draftFromAnswer, draftToAnswer, initialDraft, type Draft } from '@/lib/decision-draft'
 
 function without<T>(all: Record<string, T>, key: string): Record<string, T> {
@@ -18,10 +18,15 @@ export function BatchDecisionForm({
   request,
   onSubmit,
   disabled = false,
+  suggestions,
+  onDiscuss,
 }: {
   request: BatchDecisionRequest
   onSubmit: (answer: BatchDecisionAnswer) => void | Promise<void>
   disabled?: boolean
+  /** Drafts from the chat by question id; they fill the form and nothing more. */
+  suggestions?: Record<string, DecisionAnswer>
+  onDiscuss?: (decisionId: string) => void
 }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(request.items.map((item) => [item.decisionId, initialDraft(item)])),
@@ -31,6 +36,18 @@ export function BatchDecisionForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [applied, setApplied] = useState<Record<string, DecisionAnswer>>({})
+
+  const fresh = Object.entries(suggestions ?? {}).filter(([id, answer]) => applied[id] !== answer)
+  if (fresh.length) {
+    setApplied((all) => ({ ...all, ...Object.fromEntries(fresh) }))
+    for (const [id, answer] of fresh) {
+      const item = request.items.find((q) => q.decisionId === id)
+      const assumed = request.assumed.find((a) => a.request.decisionId === id)
+      if (item) setDrafts((all) => ({ ...all, [id]: draftFromAnswer(item, answer) }))
+      else if (assumed) setChanged((all) => ({ ...all, [id]: draftFromAnswer(assumed.request, answer) }))
+    }
+  }
 
   async function submit() {
     const found: Record<string, string> = {}
@@ -88,6 +105,12 @@ export function BatchDecisionForm({
               draft={drafts[item.decisionId]}
               onChange={(d) => setDrafts((all) => ({ ...all, [item.decisionId]: d }))}
             />
+            <SuggestedNote draft={drafts[item.decisionId]} suggestion={applied[item.decisionId]} />
+            {onDiscuss && (
+              <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => onDiscuss(item.decisionId)}>
+                Discuss in chat
+              </Button>
+            )}
             {errors[item.decisionId] && (
               <p role="alert" className="text-sm text-destructive">
                 {errors[item.decisionId]}
@@ -122,6 +145,7 @@ export function BatchDecisionForm({
                   {draft && (
                     <fieldset className="mt-3" disabled={disabled || busy}>
                       <DecisionFields heading="h3" request={q} draft={draft} onChange={(d) => setChanged((all) => ({ ...all, [q.decisionId]: d }))} />
+                      <SuggestedNote draft={draft} suggestion={applied[q.decisionId]} />
                       <Button
                         type="button"
                         variant="ghost"

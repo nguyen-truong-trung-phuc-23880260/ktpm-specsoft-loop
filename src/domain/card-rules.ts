@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { Actor, CardStatus } from './schemas'
 
 /** Thrown when a rule from planning/03-data-model.md "Card status rules" is violated. */
@@ -6,8 +7,10 @@ export class CardRuleError extends Error {}
 export type HistoryEntry = {
   at: string
   actor: Actor
-  action: 'created' | 'edited' | 'status'
+  action: 'created' | 'edited' | 'status' | 'stale'
   changes: Record<string, { from: string | number | boolean | null; to: string | number | boolean | null }>
+  /** The accepted change proposal this entry came from. */
+  proposalId?: string
 }
 
 /** User-authored cards are CONFIRMED; system suggestions start PROPOSED. */
@@ -39,6 +42,23 @@ export function historyEntry(
   actor: Actor,
   action: HistoryEntry['action'],
   changes: HistoryEntry['changes'],
+  proposalId?: string,
 ): HistoryEntry {
-  return { at: new Date().toISOString(), actor, action, changes }
+  return { at: new Date().toISOString(), actor, action, changes, ...(proposalId && { proposalId }) }
+}
+
+/** What an edit changes in a card's content, for its history. `data` must be parsed already. */
+export function contentChanges(
+  current: { title: string; body: string; data?: unknown },
+  next: { title?: string; body?: string; data?: unknown },
+): HistoryEntry['changes'] {
+  const changes: HistoryEntry['changes'] = {}
+  for (const field of ['title', 'body'] as const) {
+    const value = next[field]
+    if (value !== undefined && value !== current[field]) changes[field] = { from: current[field], to: value }
+  }
+  if (next.data !== undefined && !isDeepStrictEqual(next.data, current.data)) {
+    changes.data = { from: current.data == null ? null : JSON.stringify(current.data), to: JSON.stringify(next.data) }
+  }
+  return changes
 }

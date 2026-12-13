@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { DecisionAnswer, DecisionRequest } from '@/domain/schemas'
-import { draftToAnswer, initialDraft, pickOption, pickOther, startEdit, type Draft } from '@/lib/decision-draft'
+import { draftFromAnswer, draftToAnswer, initialDraft, pickOption, pickOther, startEdit, type Draft } from '@/lib/decision-draft'
 
 /**
  * One question: context, option cards (explanation, example, "recommended" badge), an Edit box
@@ -87,19 +87,36 @@ export function DecisionFields({
   )
 }
 
+/** Says that the form holds the assistant's draft, until the user changes or submits it. */
+export function SuggestedNote({ draft, suggestion }: { draft: Draft; suggestion?: DecisionAnswer }) {
+  const current = draftToAnswer(draft)
+  if (!suggestion || !('answer' in current) || JSON.stringify(current.answer) !== JSON.stringify(suggestion)) return null
+  return <p className="text-sm text-amber-700">Suggested by the assistant. It counts only when you confirm it.</p>
+}
+
 /** A single decision: the fields plus a Confirm button that validates before sending. */
 export function DecisionForm({
   request,
   onSubmit,
   disabled = false,
+  suggestion,
+  onDiscuss,
 }: {
   request: DecisionRequest
   onSubmit: (answer: DecisionAnswer) => void | Promise<void>
   disabled?: boolean
+  /** A draft from the chat; it fills the form and nothing more. */
+  suggestion?: DecisionAnswer
+  onDiscuss?: () => void
 }) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(request))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [applied, setApplied] = useState<DecisionAnswer>()
+  if (suggestion && suggestion !== applied) {
+    setApplied(suggestion)
+    setDraft(draftFromAnswer(request, suggestion))
+  }
 
   async function submit() {
     const result = draftToAnswer(draft)
@@ -133,15 +150,21 @@ export function DecisionForm({
           }}
         />
       </fieldset>
+      <SuggestedNote draft={draft} suggestion={applied} />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <div>
+      <div className="flex gap-2">
         <Button type="submit" disabled={disabled || busy}>
           {busy ? 'Sending…' : 'Confirm answer'}
         </Button>
+        {onDiscuss && (
+          <Button type="button" variant="ghost" onClick={onDiscuss}>
+            Discuss in chat
+          </Button>
+        )}
       </div>
     </form>
   )

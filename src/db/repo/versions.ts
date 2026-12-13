@@ -1,6 +1,6 @@
 import { db } from '../client'
 import { diffSpecs } from '@/domain/diff'
-import type { DecisionData, ResearchData, SpecData } from '@/domain/render-spec'
+import type { DecisionData, ProposalData, ResearchData, SpecData } from '@/domain/render-spec'
 import { RephrasingRecord } from '@/domain/rephrase'
 import { CELL_KEYS } from '@/domain/research'
 import { cellWarnings } from '@/domain/web-page'
@@ -45,16 +45,32 @@ async function decisionHistory(projectId: string, until: Date | null): Promise<D
   })
 }
 
+/** The change proposals the user accepted or rejected up to `until`. */
+async function proposalHistory(projectId: string, until: Date | null): Promise<ProposalData[]> {
+  const rows = await db().changeProposal.findMany({
+    where: { projectId, status: { in: ['accepted', 'rejected'] }, decidedAt: until ? { lte: until } : { not: null } },
+  })
+  return rows.map((p) => ({
+    id: p.id,
+    origin: p.origin,
+    summary: p.summary,
+    status: p.status as ProposalData['status'],
+    decidedAt: p.decidedAt!.toISOString(),
+  }))
+}
+
 /** Everything the renderer and the differ need for one version. */
 export async function loadSpecData(versionId: string): Promise<SpecData> {
   const version = await getVersion(versionId)
-  const [project, cards, links, issues, decisions] = await Promise.all([
+  // A frozen version shows the history as it was when the version was made.
+  const until = version.kind === 'working' ? null : version.createdAt
+  const [project, cards, links, issues, decisions, proposals] = await Promise.all([
     db().project.findUniqueOrThrow({ where: { id: version.projectId } }),
     db().card.findMany({ where: { versionId }, orderBy: { createdAt: 'asc' } }),
     db().cardLink.findMany({ where: { versionId } }),
     db().issue.findMany({ where: { versionId } }),
-    // A frozen version shows the history as it was when the version was made.
-    decisionHistory(version.projectId, version.kind === 'working' ? null : version.createdAt),
+    decisionHistory(version.projectId, until),
+    proposalHistory(version.projectId, until),
   ])
   const rephrasing = RephrasingRecord.safeParse(project.rephrasing)
   const rows = await research().listRows(versionId)
@@ -67,13 +83,14 @@ export async function loadSpecData(versionId: string): Promise<SpecData> {
     rephrasing: rephrasing.success ? rephrasing.data : null,
     issues: issues.map((i) => ({ id: i.id, description: i.description, status: i.status })),
     decisions,
+    proposals,
   }
 }
 
 /**
  * Immutable copy of the working version. Rows keep their ids, so a later diff matches them.
  * The working version stays current and mutable. `kind: 'final'` also confirms the project.
- * Later milestones add the other version-scoped tables (proposals, feasibility...) to the copy list
+ * Later milestones add the other version-scoped tables (feasibility, judges...) to the copy list
  * below.
  */
 export async function createSnapshot(projectId: string, input: z.infer<typeof CreateSnapshotInput>, createdBy: 'system' | 'user') {

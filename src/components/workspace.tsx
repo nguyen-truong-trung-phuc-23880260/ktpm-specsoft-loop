@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BatchDecisionForm } from '@/components/batch-decision-form'
 import { CardBoard } from '@/components/card-board'
+import { ChatPanel, type AnswerSuggestion } from '@/components/chat-panel'
 import type { CardLinkView } from '@/components/card-graph'
 import { DecisionForm } from '@/components/decision-form'
 import { RephraseView } from '@/components/rephrase-view'
 import { ResearchMatrix } from '@/components/research-matrix'
 import { Button } from '@/components/ui/button'
+import type { ChatFocus } from '@/db/repo/chat'
 import { RephrasingRecord } from '@/domain/rephrase'
-import type { AnyDecisionAnswer, Card, DecisionMode, PendingRequest } from '@/domain/schemas'
+import type { AnyDecisionAnswer, Card, DecisionAnswer, DecisionMode, PendingRequest } from '@/domain/schemas'
 import { isBatchRequest } from '@/domain/schemas'
 import type { ResearchRowView } from '@/research/store'
 
@@ -40,7 +42,7 @@ function stepState(runs: StageRun[], stage: string): { label: string; tone: stri
   return { label: 'Failed', tone: 'text-destructive', error: latest.error ?? undefined }
 }
 
-/** The project workspace: stage steps, the pending decision, the rephrasing, the cards, and a live activity log. */
+/** The project workspace: the chat beside stage steps, the pending decision, the rephrasing, the cards, and a live activity log. */
 export function Workspace({ projectId }: { projectId: string }) {
   const [runs, setRuns] = useState<StageRun[]>([])
   const [pending, setPending] = useState<Pending | null>(null)
@@ -52,8 +54,14 @@ export function Workspace({ projectId }: { projectId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<DecisionMode>('human')
   const dev = process.env.NODE_ENV !== 'production'
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [chatOpen, setChatOpen] = useState(false) // narrow screens only
+  const [focus, setFocus] = useState<ChatFocus | null>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const [suggested, setSuggested] = useState<{ runId: string; answers: Record<string, DecisionAnswer> }>({ runId: '', answers: {} })
 
   const refresh = useCallback(async () => {
+    setRefreshKey((k) => k + 1)
     try {
       const [list, project, cardList, linkList, rows] = await Promise.all([
         call<StageRun[]>(`/api/projects/${projectId}/stages`),
@@ -116,11 +124,28 @@ export function Workspace({ projectId }: { projectId: string }) {
     setPending(null)
   }
 
+  function ask(about: ChatFocus) {
+    setFocus(about)
+    setChatOpen(true)
+    setFocusRequest((n) => n + 1)
+  }
+
+  function suggest({ runId, decisionId, answer }: AnswerSuggestion) {
+    setSuggested((s) => ({ runId, answers: { ...(s.runId === runId ? s.answers : {}), [decisionId]: answer } }))
+  }
+
+  const suggestions = pending && suggested.runId === pending.runId ? suggested.answers : undefined
+  const blocked = runs.some((r) => r.status === 'suspended')
+    ? 'Answer the open question first.'
+    : runs.some((r) => r.status === 'running')
+      ? 'Wait until the running step is finished.'
+      : null
   const succeeded = (stage: string) => runs.some((r) => r.stage === stage && r.status === 'success')
   const active = runs.some((r) => r.status === 'running' || r.status === 'suspended')
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-8">
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Steps</h2>
@@ -169,21 +194,33 @@ export function Workspace({ projectId }: { projectId: string }) {
 
       {pending &&
         (isBatchRequest(pending.request) ? (
-          <BatchDecisionForm key={pending.runId + pending.request.decisionId} request={pending.request} onSubmit={(a) => answer(pending.runId, a)} />
+          <BatchDecisionForm
+            key={pending.runId + pending.request.decisionId}
+            request={pending.request}
+            onSubmit={(a) => answer(pending.runId, a)}
+            suggestions={suggestions}
+            onDiscuss={(decisionId) => ask({ decisionId })}
+          />
         ) : (
-          <DecisionForm key={pending.runId + pending.request.decisionId} request={pending.request} onSubmit={(a) => answer(pending.runId, a)} />
+          <DecisionForm
+            key={pending.runId + pending.request.decisionId}
+            request={pending.request}
+            onSubmit={(a) => answer(pending.runId, a)}
+            suggestion={suggestions?.[pending.request.decisionId]}
+            onDiscuss={() => ask({ decisionId: pending.request.decisionId })}
+          />
         ))}
 
       {rephrasing && <RephraseView rephrasing={rephrasing} />}
 
       {(researchRows.length > 0 || succeeded('s2')) && <ResearchMatrix projectId={projectId} rows={researchRows} onChange={() => void refresh()} />}
 
-      <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} />
+      <CardBoard projectId={projectId} cards={cards} links={links} onChange={() => void refresh()} onAsk={(cardId) => ask({ cardId })} />
 
       {dev && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Dummy stage (framework check)</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(['human', 'auto', 'simulated'] as const).map((m) => (
               <Button key={m} variant="outline" disabled={active} onClick={() => void start('dummy', m)}>
                 Run in {m} mode
@@ -213,6 +250,25 @@ export function Workspace({ projectId }: { projectId: string }) {
         <h2 className="text-lg font-semibold">Activity</h2>
         <ul className="font-mono text-xs text-muted-foreground">{log.length === 0 ? <li>No activity yet.</li> : log.map((line, i) => <li key={i}>{line}</li>)}</ul>
       </section>
+      </div>
+
+      {/* One panel, so the conversation survives: a column when wide, a drawer when narrow. */}
+      <aside className={`${chatOpen ? 'fixed inset-y-0 right-0 z-20 w-full max-w-md bg-background p-3 pb-16' : 'hidden'} lg:sticky lg:inset-auto lg:top-4 lg:z-auto lg:block lg:h-[calc(100vh-9rem)] lg:w-auto lg:max-w-none lg:p-0`}>
+        <ChatPanel
+          projectId={projectId}
+          refreshKey={refreshKey}
+          cards={cards}
+          focus={focus}
+          focusRequest={focusRequest}
+          onClearFocus={() => setFocus(null)}
+          blocked={blocked}
+          questionPending={pending !== null}
+          onSuggestion={suggest}
+        />
+      </aside>
+      <Button type="button" className="fixed right-4 bottom-4 z-30 shadow-lg lg:hidden" onClick={() => setChatOpen((open) => !open)}>
+        {chatOpen ? 'Close chat' : 'Chat'}
+      </Button>
     </div>
   )
 }

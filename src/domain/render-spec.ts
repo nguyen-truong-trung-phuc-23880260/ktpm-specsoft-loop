@@ -22,7 +22,10 @@ export type DecisionData = {
   createdAt: string
 }
 
-/** Everything the renderer needs. Later milestones add feasibility, proposals, etc. */
+/** A change proposal the user decided on. */
+export type ProposalData = { id: string; origin: string; summary: string; status: 'accepted' | 'rejected'; decidedAt: string }
+
+/** Everything the renderer needs. Later milestones add feasibility, etc. */
 export type SpecData = {
   cards: Card[]
   links: { id: string; fromCardId: string; toCardId: string; relation: string }[]
@@ -30,6 +33,7 @@ export type SpecData = {
   rephrasing?: { plainLanguage: string; confirmed: boolean; glossary: { term: string; definition: string }[] } | null
   issues?: { id: string; description: string; status: string }[]
   decisions?: DecisionData[]
+  proposals?: ProposalData[]
 }
 
 export type RenderedSection = { title: string; markdown: string }
@@ -101,11 +105,24 @@ function answerText(request: DecisionRequest, answer: DecisionAnswer): string {
   return answer.kind === 'select' ? title : `${title} (edited: ${answer.text})`
 }
 
-function historySection(decisions: DecisionData[] | undefined): string {
-  if (!decisions?.length) return PENDING
-  return [...decisions]
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-    .map((d) => `- ${d.stage.toUpperCase()}: ${d.request.question} → ${answerText(d.request, d.answer)} (${d.decidedBy})`)
+/** Answered decisions and decided change proposals, oldest first. */
+function historySection(decisions: DecisionData[] = [], proposals: ProposalData[] = []): string {
+  const entries = [
+    ...decisions.map((d) => ({
+      at: d.createdAt,
+      id: d.id,
+      line: `- ${d.stage.toUpperCase()}: ${d.request.question} → ${answerText(d.request, d.answer)} (${d.decidedBy})`,
+    })),
+    ...proposals.map((p) => ({
+      at: p.decidedAt,
+      id: p.id,
+      line: `- ${p.origin.toUpperCase()}: proposed change "${inline(p.summary)}" → ${p.status} (user)`,
+    })),
+  ]
+  if (!entries.length) return PENDING
+  return entries
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
+    .map((e) => e.line)
     .join('\n')
 }
 
@@ -162,7 +179,7 @@ export function renderSections(data: SpecData): RenderedSection[] {
     { title: 'Build plan and estimate', markdown: list('milestone', 'task') },
     { title: 'Traceability matrix', markdown: traceabilitySection(data) },
     { title: 'Risks, assumptions and open issues', markdown: risksSection(data) },
-    { title: 'Decision history', markdown: historySection(data.decisions) },
+    { title: 'Decision history', markdown: historySection(data.decisions, data.proposals) },
   ]
 }
 

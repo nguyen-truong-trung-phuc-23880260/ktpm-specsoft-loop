@@ -10,7 +10,8 @@ automated tests.
 | M0 Setup, M1 Data model, M2 Decisions + orchestrator | Done |
 | M3 S1 + S2 | Done |
 | M4 S3 + evidence checks | Done |
-| M5 to M11 | Not started |
+| M5 Chat, change proposals, staleness | Done |
+| M6 to M11 | Not started |
 
 ## M0. Project setup (done)
 Next.js, Mastra, Postgres via Docker, Prisma, model config, scripted-model test helper, CI.
@@ -35,7 +36,7 @@ Repositories, zod schemas, project CRUD, versions (working + snapshot), structur
   can't be read is refused (422) and an outage gives 503; a price without a matching currency is
   not shown as a fact; no test uses the network.
 
-## M5. Chat, change proposals and staleness
+## M5. Chat, change proposals and staleness (done)
 - `SpecPatch` (check, apply, before/after view), `change_proposals`, `chat_messages`;
   `dependencies.ts`; `applyUserChange` used by inline edits and proposals; the `assistant` agent
   with its 4 tools; chat route with a streamed reply; ChatPanel; "Ask about this"; answer drafts

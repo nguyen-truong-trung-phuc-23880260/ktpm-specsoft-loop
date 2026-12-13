@@ -4,6 +4,7 @@ import { PostgresStore } from '@mastra/pg'
 import { databaseUrl } from '@/db/url'
 import { helloAgent } from './agents/hello'
 import { simulatedUser } from './agents/simulated-user'
+import { assistant } from './agents/assistant'
 import { ambiguityChecker } from './agents/ambiguity-checker'
 import { decomposer } from './agents/decomposer'
 import { extractor } from './agents/extractor'
@@ -23,7 +24,7 @@ import { s3Research } from './workflows/s3-research'
  */
 export function createMastra(options: { storage?: MastraCompositeStore } = {}) {
   return new Mastra({
-    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier },
+    agents: { hello: helloAgent, simulatedUser, rephraser, decomposer, ambiguityChecker, queryPlanner, screener, extractor, verifier, assistant },
     workflows: { dummyStage, s1Rephrase, s2Decompose, s3Research },
     tools: webTools,
     storage:

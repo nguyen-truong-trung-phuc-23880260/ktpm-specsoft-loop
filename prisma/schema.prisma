@@ -36,6 +36,8 @@ model Project {
   decisions      Decision[]
   stageRuns      StageRun[]
   usageEvents    UsageEvent[]
+  chatMessages   ChatMessage[]
+  proposals      ChangeProposal[]
 
   @@index([userId])
   @@map("projects")
@@ -301,4 +303,41 @@ model UsageEvent {
 
   @@index([projectId, stage])
   @@map("usage_events")
+}
+
+// Project-level, not copied into snapshots.
+model ChatMessage {
+  id          String   @id @default(uuid())
+  projectId   String   @map("project_id")
+  role        String // user | assistant
+  content     String
+  focus       Json? // { cardId?, decisionId? }
+  interrupted Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("chat_messages")
+}
+
+model ChangeProposal {
+  id        String    @id @default(uuid())
+  projectId String    @map("project_id")
+  versionId String    @map("version_id")
+  origin    String // chat | revision
+  messageId String?   @map("message_id") // the assistant message that made it
+  summary   String
+  reason    String
+  patch     Json // SpecPatch, with card ids
+  base      Json // cardId -> updated_at of the cards it changes, when it was made
+  preview   Json // PatchPreview: before and after, as shown to the user
+  status    String    @default("pending") // pending | accepted | rejected | superseded
+  createdAt DateTime  @default(now()) @map("created_at")
+  decidedAt DateTime? @map("decided_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("change_proposals")
 }

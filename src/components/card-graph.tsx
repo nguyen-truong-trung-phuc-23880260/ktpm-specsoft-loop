@@ -5,6 +5,7 @@ import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } fro
 import { useMemo } from 'react'
 import type { Card } from '@/domain/schemas'
 import { CARD_TYPE_ORDER, STATUS_STYLE } from '@/lib/card-style'
+import { useDraggableNodes } from '@/lib/use-draggable-nodes'
 import { useMounted } from '@/lib/use-mounted'
 
 const COLUMNS = 4
@@ -14,11 +15,11 @@ export type CardLinkView = { id: string; fromCardId: string; toCardId: string; r
 
 /** Graph view of the board: cards coloured by status, arrows for the links between cards. */
 export function CardGraph({ cards, links }: { cards: Card[]; links: CardLinkView[] }) {
-  const { nodes, edges } = useMemo(() => {
+  const { layout, edges } = useMemo(() => {
     // Cards in board order, wrapped into rows of four so the graph stays readable at full size.
     const order = new Map(CARD_TYPE_ORDER.map((t, i) => [t.type, i]))
     const sorted = [...cards].sort((x, y) => (order.get(x.type) ?? 99) - (order.get(y.type) ?? 99))
-    const nodes: Node[] = sorted.map((c, i) => {
+    const layout: Node[] = sorted.map((c, i) => {
       const status = STATUS_STYLE[c.status]
       return {
         id: c.id,
@@ -40,15 +41,16 @@ export function CardGraph({ cards, links }: { cards: Card[]; links: CardLinkView
       label: l.relation.replace('_', ' '),
       markerEnd: { type: MarkerType.ArrowClosed },
     }))
-    return { nodes, edges }
+    return { layout, edges }
   }, [cards, links])
+  const { nodes, onNodesChange } = useDraggableNodes(layout)
 
   const mounted = useMounted()
 
   return (
     <div className="h-[32rem] w-full rounded-lg border" aria-label="Card graph">
       {mounted && (
-        <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.15, maxZoom: 1 }} forceColorMode="light" nodesConnectable={false}>
+        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} fitView fitViewOptions={{ padding: 0.15, maxZoom: 1 }} forceColorMode="light" nodesConnectable={false}>
           <Background />
           <Controls showInteractive={false} />
         </ReactFlow>
