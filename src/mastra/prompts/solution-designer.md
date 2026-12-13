@@ -30,3 +30,5 @@ Rules:
 - No two endpoints share a method and path.
 - Build nothing for features marked "not now".
 - Use the chosen technologies. Plain language.
+- Keep it short: every `body`, `notes`, `request` and `response` is one short sentence at most.
+- Inside a text value, use single quotes, never double quotes.

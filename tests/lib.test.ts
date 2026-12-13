@@ -3,7 +3,7 @@ import { CardType, CardStatus } from '@/domain/schemas'
 import type { DecisionRequest } from '@/domain/schemas'
 import { CARD_TYPE_ORDER, STATUS_STYLE } from '@/lib/card-style'
 import { describeAnswer, draftFromAnswer, draftToAnswer, editPrefill, initialDraft, pickOption, pickOther, startEdit } from '@/lib/decision-draft'
-import { layeredLayout } from '@/lib/graph-layout'
+import { gridLayout, layeredLayout } from '@/lib/graph-layout'
 
 const request: DecisionRequest = {
   decisionId: 'd',
@@ -64,6 +64,18 @@ describe('layeredLayout', () => {
     expect(p.c.x).toBe(480)
     expect(p.d.x).toBe(240)
     expect(p.b.y).not.toBe(p.d.y)
+  })
+
+  it('keeps boxes of different heights from overlapping', () => {
+    const height = (id: string) => (id === 'a' ? 300 : 80)
+    const column = layeredLayout(['a', 'b'], [], { x: 240, y: 0 }, height)
+    expect(column.b.y).toBeGreaterThan(300)
+
+    const grid = gridLayout(['a', 'b', 'c'], height, 2)
+    expect(grid.a.y).toBe(grid.b.y)
+    expect(grid.b.x).toBeGreaterThan(grid.a.x)
+    expect(grid.c.x).toBe(grid.a.x)
+    expect(grid.c.y).toBeGreaterThan(300)
   })
 
   it('survives cycles and edges to unknown nodes', () => {

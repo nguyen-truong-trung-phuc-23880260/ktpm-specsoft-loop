@@ -213,8 +213,8 @@ export function shrinkPlan(ctx: PlanContext, change: Shrink) {
   for (const l of ctx.links) if (l.relation === 'delivered_by') delivers.set(l.toCardId, [...(delivers.get(l.toCardId) ?? []), l.fromCardId])
   const tasks = ctx.cards.filter((c) => c.type === 'task')
 
-  // Tasks that only served what is postponed go with it.
-  const removed = new Set(tasks.filter((t) => delivers.get(t.id)?.every((r) => postponedRequirements.has(r))).map((t) => t.id))
+  // Tasks that only served what is postponed go with it. A task the user confirmed stays, and is counted.
+  const removed = new Set(tasks.filter((t) => t.status !== 'CONFIRMED' && delivers.get(t.id)?.every((r) => postponedRequirements.has(r))).map((t) => t.id))
   const coveredWithout = (id: string) => [...must].every((r) => tasks.some((t) => t.id !== id && !removed.has(t.id) && delivers.get(t.id)?.includes(r)) || !delivers.get(id)?.includes(r))
   for (const id of change.removeTaskIds) {
     if (byId.get(id)?.type === 'task' && byId.get(id)!.status !== 'CONFIRMED' && coveredWithout(id)) removed.add(id)

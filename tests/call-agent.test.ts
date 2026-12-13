@@ -99,6 +99,34 @@ describe('callAgent', () => {
     expect(calls).toBe(2)
   })
 
+  it('takes a rejected reply as text the second time, and escapes the quotes left bare in it', async () => {
+    setStageData(memoryStageData({ ideaText: 'idea' }).data)
+    const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
+    const prompts: string[] = []
+    const doStream = async (o: { prompt: unknown }) => {
+      prompts.push(JSON.stringify(o.prompt))
+      const error = Object.assign(new Error('model did not return valid JSON'), { code: 'structured_output_failed' })
+      const text = '{"cards": [{"title": "The "one tap" reply, then done", "status": "PROPOSED"}]}'
+      const parts =
+        prompts.length === 1
+          ? [{ type: 'stream-start', warnings: [] }, { type: 'error', error }]
+          : [
+              { type: 'stream-start', warnings: [] },
+              { type: 'text-start', id: 't' },
+              { type: 'text-delta', id: 't', delta: text },
+              { type: 'text-end', id: 't' },
+              { type: 'finish', finishReason: 'stop', usage },
+            ]
+      return { stream: new ReadableStream({ start: (c) => (parts.forEach((p) => c.enqueue(p)), c.close()) }) }
+    }
+    const agent = new Agent({ id: 'a', name: 'Decomposer', instructions: 'x', model: { ...scriptedModel(() => ({})), doStream } as never })
+    const out = await callAgent(agent, { role: 'generator', prompt: 'x', schema, projectId: 'p1', stage: 's2' })
+    expect(out.cards).toEqual([{ title: 'The "one tap" reply, then done', status: 'PROPOSED', recommended: false }])
+    // The format is in the prompt only when the server is not asked to enforce it.
+    expect(prompts[0]).not.toContain('recommended')
+    expect(prompts[1]).toContain('recommended')
+  })
+
   it('does not repeat a call that failed for another reason', async () => {
     setStageData(memoryStageData({ ideaText: 'idea' }).data)
     let calls = 0

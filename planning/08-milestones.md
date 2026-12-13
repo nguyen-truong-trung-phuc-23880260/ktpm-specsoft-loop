@@ -12,7 +12,8 @@ automated tests.
 | M4 S3 + evidence checks | Done |
 | M5 Chat, change proposals, staleness | Done |
 | M6 S4 Opportunity and scope + S5 Requirements | Done |
-| M7 to M11 | Not started |
+| M7 S6 Design + S7 Plan and feasibility | Done |
+| M8 to M11 | Not started |
 
 ## M0. Project setup (done)
 Next.js, Mastra, Postgres via Docker, Prisma, model config, scripted-model test helper, CI.

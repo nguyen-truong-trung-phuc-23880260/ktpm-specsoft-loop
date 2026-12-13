@@ -238,7 +238,7 @@ const applyChoice = createStep({
       // What waited for a removed task now waits for what that one waited for.
       const before = new Set(estimateTasks(state).flatMap((t) => t.dependsOn.map((d) => `${t.id} ${d}`)))
       const bridges = result.tasks.flatMap((t) => t.dependsOn.filter((d) => !before.has(`${t.id} ${d}`)).map((d) => ({ from: t.id, to: d, relation: 'depends_on' })))
-      await data.removeCards(ctx.versionId, result.removed.filter((id) => state.cards.find((c) => c.id === id)!.status !== 'CONFIRMED'))
+      await data.removeCards(ctx.versionId, result.removed)
       if (bridges.length) await data.addCards(ctx.versionId, STAGE, [], bridges, provenance('generator', 'planner'))
 
       for (const feature of result.postponed) await data.setPriority(ctx.versionId, feature.id, 'not_now', 'Left for later so that the plan fits your limits.', byUser)

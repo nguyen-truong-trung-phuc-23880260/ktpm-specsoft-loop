@@ -17,7 +17,8 @@ type Call<S extends z.ZodType> = { role: ModelRole; prompt: string; schema: S; p
  * The result always matches the schema. A local model server may not hold the model to it, so a
  * reply that does not match is repaired: its valid parts are kept and only the broken fields are
  * asked for. A reply that can't be repaired (not JSON, cut off, or withheld by a server that checks
- * it itself) is asked for once more in full.
+ * it itself) is asked for once more in full. A server that withheld it is then given the format in
+ * the prompt only, so that the text arrives and can be repaired.
  */
 export async function callAgent<S extends z.ZodType>(agent: Agent, call: Call<S>): Promise<z.infer<S>> {
   let reply = await ask(agent, call)
@@ -25,7 +26,8 @@ export async function callAgent<S extends z.ZodType>(agent: Agent, call: Call<S>
 
   let value = readJson(reply.text)
   if (value === undefined || brokenFields(call.schema, value) === null) {
-    reply = await ask(agent, { ...call, prompt: `${call.prompt}\n\nYour last reply did not match the required format. Give every required field.\n${reply.problem}` })
+    const prompt = `${call.prompt}\n\nYour last reply did not match the required format. Give every required field. Inside a text, use single quotes, never double quotes.\n${reply.problem}`
+    reply = await ask(agent, { ...call, prompt }, reply.withheld)
     if (reply.ok) return reply.object
     value = readJson(reply.text)
   }
@@ -44,7 +46,7 @@ export async function callAgent<S extends z.ZodType>(agent: Agent, call: Call<S>
   throw new Error(`${agent.name} gave a reply that does not match the required format. ${problems.join('; ')}`)
 }
 
-type Reply<T> = { ok: true; object: T } | { ok: false; text: string; problem: string }
+type Reply<T> = { ok: true; object: T } | { ok: false; text: string; problem: string; withheld?: boolean }
 
 /**
  * One model call. A reply that does not match the schema is returned as text; anything else that
@@ -53,9 +55,10 @@ type Reply<T> = { ok: true; object: T } | { ok: false; text: string; problem: st
  * The reply is streamed: a slow local model can take longer than the HTTP client waits for a
  * reply sent in one piece.
  */
-async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>): Promise<Reply<z.infer<S>>> {
+async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>, unchecked = false): Promise<Reply<z.infer<S>>> {
   const started = Date.now()
-  const stream = await agent.stream(call.prompt, { structuredOutput: { schema: call.schema } })
+  // `jsonPromptInjection` puts the format in the prompt instead of asking the server to enforce it.
+  const stream = await agent.stream(call.prompt, { structuredOutput: { schema: call.schema, ...(unchecked && { jsonPromptInjection: true }) } })
   // A rejected reply used tokens too.
   const record = async () => {
     const usage = await stream.usage
@@ -76,7 +79,7 @@ async function ask<S extends z.ZodType>(agent: Agent, call: Call<S>): Promise<Re
   } catch (error) {
     const { id, code, message } = error as { id?: string; code?: string; message: string }
     // Strata checks the reply itself and sends only an error for one it rejects.
-    if (code === 'structured_output_failed') return { ok: false, text: '', problem: message }
+    if (code === 'structured_output_failed') return { ok: false, text: '', problem: message, withheld: true }
     if (id !== 'STRUCTURED_OUTPUT_SCHEMA_VALIDATION_FAILED') throw error
     return { ok: false, text: await stream.text, problem: message.slice(0, 1500) }
   } finally {

@@ -17,11 +17,39 @@ export type BrokenField = {
   problem: string
 }
 
+/** What may follow the quote that closes a string: punctuation, then the next key or value. */
+const AFTER_STRING = /^\s*(?:$|[:}\]]|,\s*(?:["{[\d\-}\]]|true\b|false\b|null\b))/
+
+/**
+ * Escapes the quotes and line breaks that models leave bare inside a text, the usual reason a long
+ * reply is not JSON. A guess, so it is only tried on a reply that does not parse as it is.
+ */
+function escapeStrayQuotes(json: string): string {
+  let out = ''
+  let inString = false
+  for (let i = 0; i < json.length; i++) {
+    const char = json[i]
+    if (!inString) {
+      inString = char === '"'
+      out += char
+    } else if (char === '\\') {
+      out += char + (json[++i] ?? '')
+    } else if (char === '"') {
+      inString = !AFTER_STRING.test(json.slice(i + 1, i + 40))
+      out += inString ? '\\"' : char
+    } else {
+      out += char === '\n' ? '\\n' : char === '\r' ? '\\r' : char === '\t' ? '\\t' : char
+    }
+  }
+  return out
+}
+
 /** The JSON value in a reply, which may be wrapped in a code fence or in prose. */
 export function readJson(text: string): unknown {
   const from = text.indexOf('{')
   const to = text.lastIndexOf('}')
-  for (const candidate of [text.trim(), from < 0 ? '' : text.slice(from, to + 1)]) {
+  const object = from < 0 ? '' : text.slice(from, to + 1)
+  for (const candidate of [text.trim(), object, escapeStrayQuotes(object)]) {
     try {
       return JSON.parse(candidate)
     } catch {

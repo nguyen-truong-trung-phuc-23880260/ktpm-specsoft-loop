@@ -85,6 +85,14 @@ describe('smaller plans', () => {
     expect(result.tasks.find((t) => t.id === 't2')!.dependsOn).toEqual(['t0'])
   })
 
+  it('keeps and counts a task the user confirmed, even when its feature is postponed', () => {
+    const s = context()
+    s.cards = s.cards.map((c) => (c.id === 't1' ? { ...c, status: 'CONFIRMED' as const } : c))
+    const result = shrinkPlan(s, { ...change, postponeFeatureIds: ['f1'] })
+    expect(result.removed).toEqual([])
+    expect(result.tasks.map((t) => t.id)).toContain('t1')
+  })
+
   it('never postpones a must feature or removes its last task', () => {
     const s = context()
     const result = shrinkPlan(s, { ...change, postponeFeatureIds: ['f0'], removeTaskIds: ['t0'] })

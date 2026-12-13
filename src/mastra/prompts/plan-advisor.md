@@ -12,3 +12,4 @@ Give `options`: 1 to 3 different ways to shrink it. Each has:
   code, each with `taskId` and the new `hours` (`low`, `likely`, `high`).
 
 Do not state totals, weeks or costs: code computes them for every option.
+Keep every text short, and inside it use single quotes, never double quotes.
